@@ -11,6 +11,7 @@ export * as Host from "./host.js"
 
 import { Storage } from "@bymorning/core/storage"
 import type { Auth } from "@bymorning/core/auth"
+import type { AwsCredential } from "@bymorning/core/aws-credential"
 import type { Cipher } from "@bymorning/core/cipher"
 import type { AuthProvider } from "@bymorning/schema/auth-provider"
 import type { Config as Installation } from "@bymorning/schema/config"
@@ -58,6 +59,8 @@ export interface Selection<R = never> {
   readonly storage: Record<string, StorageFactory>
   /** Credential key backends by `CIPHER_BACKEND` value. */
   readonly cipher: Record<string, CipherFactory>
+  /** The deployment's own AWS credentials (Bedrock deployment Connections), whatever the cloud. */
+  readonly awsCredential: AwsCredential.Source
   /** Database supplier; omit for DATABASE_URL (required) with optional DATABASE_CA. */
   readonly database?: DatabaseFactory<R>
   /** Process identity dependency; production fails closed (`identity`). */
@@ -391,6 +394,7 @@ export const resolve = <R = never>(selection: Selection<R>) =>
         // the Secure `__Host-` cookie policy.
         cookiePolicy: loopback ? WebCookie.local : WebCookie.secure,
         cipher: backend,
+        awsCredential: selection.awsCredential,
         // The image root is read-only and not owned by the runtime user, and
         // the image ships no bun: cache Plugin materialization under the
         // writable temp directory and never install packages. Development keeps

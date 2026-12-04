@@ -42,6 +42,7 @@ import { Config } from "../src/config.js"
 import { Tool } from "../src/tool.js"
 import { PluginHooks } from "../src/plugin/hooks.js"
 import { agentService, configService, minimalConfig } from "./service-fixtures.js"
+import { AwsCredential } from "../src/aws-credential.js"
 
 const client: Credential.Client = {
   configured: () => Effect.succeed([]),
@@ -152,8 +153,12 @@ const busLayer = Layer.effect(
 )
 
 const processLayer = LayerNode.compile(AppProcess.node)
-const layer = Integration.layer.pipe(Layer.provideMerge(Layer.mergeAll(credentialLayer, busLayer, processLayer)))
+const layer = Integration.layer.pipe(
+  Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
+  Layer.provideMerge(Layer.mergeAll(credentialLayer, busLayer, processLayer)),
+)
 const failingLayer = Integration.layer.pipe(
+  Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
   Layer.provideMerge(Layer.mergeAll(failingCredentialLayer, busLayer, processLayer)),
 )
 
@@ -175,6 +180,7 @@ const refreshCredential = new Credential.Info({
 
 function refreshFailureLayer(resolve: Credential.Client["resolve"]) {
   return Integration.layer.pipe(
+    Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.succeed(
@@ -403,6 +409,7 @@ describe("Integration", () => {
       }),
     ).pipe(Layer.provide(credentialLayer))
     const configuredLayer = Integration.layer.pipe(
+      Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
       Layer.provideMerge(Layer.mergeAll(busLayer, processLayer, configuredApplications)),
     )
     return Effect.gen(function* () {

@@ -15,6 +15,7 @@ import { node as registryNode } from "../src/plugin/registry-service.js"
 import { PluginHooks } from "../src/plugin/hooks.js"
 import { Tool } from "../src/tool.js"
 import { AppProcess } from "../src/util/process.js"
+import { AwsCredential } from "../src/aws-credential.js"
 
 const busLayer = Layer.effect(
   Bus.Service,
@@ -144,6 +145,7 @@ describe("PluginActivation", () => {
     ).pipe(
       Effect.provide(
         Integration.layer.pipe(
+          Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
           Layer.provide(
             Layer.mergeAll(
               Layer.succeed(Credential.Service, credentials),

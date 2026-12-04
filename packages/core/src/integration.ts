@@ -1,6 +1,5 @@
 export * as Integration from "./integration.js"
 
-import { BedrockAuth } from "@opencode-ai/ai/protocols/utils/bedrock-auth"
 import { AwsRegion } from "@bymorning/schema/aws-region"
 
 import {
@@ -24,6 +23,7 @@ import {
 import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/app-node"
 import { Workspace } from "@bymorning/schema/workspace"
 import { Integration } from "@bymorning/schema/integration"
+import { AwsCredential } from "./aws-credential.js"
 import { Credential } from "./credential.js"
 import { State } from "./state.js"
 import { Bus } from "./bus.js"
@@ -337,6 +337,7 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
     Service,
     Effect.gen(function* () {
       const credentials = yield* Credential.Service
+      const awsCredential = yield* AwsCredential.Service
       const clientConfigurations = credentials.client
       const bus = yield* Bus.Service
       // The bound member's Role authorizes Workspace-scope Connection writes and
@@ -1054,9 +1055,9 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
           }),
           resolve: Effect.fn("Integration.connection.resolve")(function* (connection) {
             if (connection.type === "regional-deployment") {
-              const value = yield* BedrockAuth.defaultChain({ region: connection.region }).pipe(
-                Effect.mapError(() => new AuthorizationError({ cause: "AWS deployment credentials unavailable" })),
-              )
+              const value = yield* awsCredential
+                .resolve(connection.region)
+                .pipe(Effect.mapError(() => new AuthorizationError({ cause: "AWS deployment credentials unavailable" })))
               return Credential.AwsSigV4.make({ type: "aws-sigv4", ...value, region: connection.region })
             }
             if (connection.type === "env") {
@@ -1389,7 +1390,7 @@ export const layer = layerWith()
 export const node = makeWorkspaceNode({
   service: Service,
   layer: Layer.unwrap(Effect.map(State.Service, (coordinator) => layerWith(undefined, coordinator))),
-  deps: [Credential.node, Bus.node, AppProcess.node, State.node, Actor.binding],
+  deps: [Credential.node, AwsCredential.node, Bus.node, AppProcess.node, State.node, Actor.binding],
 })
 
 /** @deprecated Compose the canonical `node`; retained while callers migrate. */
@@ -1401,5 +1402,5 @@ export const workspaceNodes = <E>(
   makeWorkspaceNode({
     service: Service,
     layer: layerWith(publisher),
-    deps: [Credential.workspaceNodes(workspaceID), bus, AppProcess.node],
+    deps: [Credential.workspaceNodes(workspaceID), AwsCredential.node, bus, AppProcess.node],
   })

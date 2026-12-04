@@ -47,10 +47,11 @@ resolution, and changed credentials on successive signatures.
 - `ModelResolver.native` rejects regional execution; Gateway currently calls
   it for every request.
 - Installed `@opencode-ai/ai@0.0.0-beta-19192` exports Converse and Mantle
-  providers, canonical `LLMRequest`/`LLMEvent` types, an Effect LLM client,
-  and `BedrockAuth.defaultChain`/`sigV4`. The installed auth implementation
-  resolves the AWS chain per request. The inspected `../opencode` checkout
-  differs and does not contain that native-package credential-chain addition.
+  providers, canonical `LLMRequest`/`LLMEvent` types, and an Effect LLM client.
+  ByMorning does not use the library's Bedrock authentication: deployment
+  credentials come from Core's `AwsCredential` (the host binds the AWS SDK
+  default chain from `@bymorning/backend-aws`, resolved per request), and the
+  middleware signs with `SigV4.sign` (`@bymorning/util/aws/sigv4`, `aws4fetch`).
 - That package provides outbound request lowering and inbound provider event
   parsing. Gateway caller-request decoding and caller-response encoding remain
   ByMorning responsibilities.
@@ -100,7 +101,8 @@ Bedrock provider is sufficient to make that source eligible. No new environment
 variable or deployment-auth activation flag is required. Optional package
 settings are non-secret execution metadata. The current Integration deployment
 projection selects `AWS_REGION`, then `AWS_DEFAULT_REGION`, then `us-east-1`.
-The installed default chain handles AWS profile selection and credential refresh.
+The host-bound default chain (`@bymorning/backend-aws/credential`) handles AWS
+profile selection and credential refresh.
 
 ### Connection
 
@@ -291,8 +293,8 @@ server/handlers/llm-gateway.ts
     private Exchange
       LLMClient.stream(canonical request, final authentication)
         Integration.resolve(selected connection)
-          installed BedrockAuth.defaultChain when deployment auth is selected
-        installed BedrockAuth.sigV4 -> RequestExecutor -> AWS
+          AwsCredential.resolve when deployment auth is selected
+        SigV4.sign -> RequestExecutor -> AWS
         package provider parser -> LLMEvent
       Usage.record + Limiter.charge + Budget.settle
       gateway adapter -> caller-native reply

@@ -1,6 +1,6 @@
 import type { AwsRegion } from "@bymorning/schema/aws-region"
 import type { HttpMiddleware } from "@opencode-ai/ai/route/executor"
-import { BedrockAuth } from "@opencode-ai/ai/protocols/utils/bedrock-auth"
+import { SigV4 } from "@bymorning/util/aws/sigv4"
 import { Effect, Option } from "effect"
 import { Headers, HttpClientRequest } from "effect/unstable/http"
 import type { BedrockConnection } from "../catalog.js"
@@ -83,15 +83,15 @@ export const middleware =
       if (credential?.type !== "aws-sigv4" || credential.region !== input.region)
         return yield* new Provider.FailureError({ cause: "Provider credential is unavailable" })
 
-      const signed = yield* BedrockAuth.sigV4(credential, { service: input.service ?? "bedrock" })
-        .apply({
-          request: {},
-          method: "POST",
-          url: physical.value.toString(),
-          headers: unsigned.headers,
-          body: new TextDecoder().decode(body),
-        })
-        .pipe(Effect.mapError(() => new Provider.FailureError({ cause: "Provider request signing failed" })))
+      const signed = yield* SigV4.sign({
+        method: "POST",
+        url: physical.value.toString(),
+        headers: { ...unsigned.headers, "content-type": "application/json" },
+        body,
+        service: input.service ?? "bedrock",
+        region: credential.region,
+        credential,
+      }).pipe(Effect.mapError(() => new Provider.FailureError({ cause: "Provider request signing failed" })))
       return yield* handler(HttpClientRequest.setHeaders(unsigned, Headers.fromInput(signed)))
     })
   }

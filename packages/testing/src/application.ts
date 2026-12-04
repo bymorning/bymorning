@@ -4,6 +4,7 @@ export * as TestApp from "./application.js"
 import { ByMorning, type ByMorningClient } from "@bymorning/client"
 import { Actor } from "@bymorning/core/actor"
 import { Auth } from "@bymorning/core/auth"
+import type { AwsCredential } from "@bymorning/core/aws-credential"
 import { Cipher } from "@bymorning/core/cipher"
 import { CodeInterpreter } from "@bymorning/core/code-interpreter"
 import { Config } from "@bymorning/core/config"
@@ -92,6 +93,8 @@ export interface Input {
   readonly seed?: AuthProviderSchema.Seed
   /** Credential-at-rest Cipher backend; defaults to an ephemeral local key. */
   readonly cipher?: Cipher.Backend
+  /** The deployment's AWS credential source; defaults to unavailable, as on a host without AWS. */
+  readonly awsCredential?: AwsCredential.Source
   /**
    * Parent of the Application's resource directory; defaults to the OS temporary
    * directory. Materialized Project plugins are imported from beneath it, and the
@@ -199,6 +202,7 @@ const acquire = (options: Input) =>
             Effect.provide(NodeCrypto.layer),
             Effect.mapError((cause) => new SetupError({ stage: "cipher", cause })),
           )),
+        ...(options.awsCredential === undefined ? {} : { awsCredential: options.awsCredential }),
         directory,
         installPackage: false,
         configuration: installation,

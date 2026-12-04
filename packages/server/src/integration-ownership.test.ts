@@ -1,5 +1,6 @@
 import { Bus } from "@bymorning/core/bus"
 import { Actor } from "@bymorning/core/actor"
+import { AwsCredential } from "@bymorning/core/aws-credential"
 import { Cipher } from "@bymorning/core/cipher"
 import { Database, UserTable, WorkspaceTable } from "@bymorning/core/database"
 import { Integration } from "@bymorning/core/integration"
@@ -48,6 +49,7 @@ it("keeps personal connection events local while broadcasting shared changes", a
               LayerNode.compile(LayerNode.group([bus, integration]), {
                 replacements: [
                   Database.node.replace(Layer.succeed(Database.Service, database)),
+                  AwsCredential.node.replace(AwsCredential.configured(AwsCredential.unavailable)),
                   Cipher.node.replace(
                     Cipher.configured(
                       Effect.runSync(

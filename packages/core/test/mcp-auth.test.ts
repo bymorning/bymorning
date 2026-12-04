@@ -17,6 +17,7 @@ import * as AppProcess from "../src/util/process.js"
 import { server } from "./mcp/auth.js"
 import { auth } from "@modelcontextprotocol/client"
 import { request } from "../src/mcp/http.js"
+import { AwsCredential } from "../src/aws-credential.js"
 
 const client: Credential.Client = {
   configured: () => Effect.succeed([]), resolve: () => Effect.succeed({}), put: () => Effect.void, remove: () => Effect.succeed(false),
@@ -54,6 +55,7 @@ const credentialLayer = Layer.effect(Credential.Service, Effect.gen(function* ()
 const busLayer = Bus.layer.pipe(Layer.provide(NodeCrypto.layer), Layer.orDie)
 
 const layer = Integration.layer.pipe(
+  Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
   Layer.provideMerge(Layer.mergeAll(credentialLayer, busLayer, LayerNode.compile(AppProcess.node))),
 )
 const owner = { accountID: Account.ID.make("acc_mcp_auth"), workspaceID: Workspace.ID.make("wrk_mcp_auth"), pluginID: "test" }
