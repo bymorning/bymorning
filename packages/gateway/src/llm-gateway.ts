@@ -5,12 +5,13 @@ export { StreamError, UnavailableError } from "./llm-gateway/failure.js"
 import type { Provider as ProviderSchema } from "@bymorning/schema/provider"
 import type { Model as ModelSchema } from "@bymorning/schema/model"
 import type { Principal } from "@bymorning/schema/usage"
-import { Message } from "@opencode-ai/ai/schema/messages"
+import { Message } from "@opencode/ai"
 import type { Workspace } from "@bymorning/schema/workspace"
 import { makeGlobalNode } from "@bymorning/util/effect/app-node"
 import { LayerNodePlatform } from "@bymorning/util/effect/app-node-platform"
-import { Context, Crypto, Effect, Exit, Layer, Option, Scope, Stream } from "effect"
-import { Headers, HttpClient, HttpServerRequest } from "effect/unstable/http"
+import { Context, Effect, Exit, Layer, Option, Scope, Stream } from "effect"
+import { SecureRandom } from "effect/crypto"
+import { Headers, HttpClient, HttpServerRequest } from "effect/http"
 import { Plugin } from "@bymorning/core/plugin"
 import { ModelResolver } from "@bymorning/core/model-resolver"
 import { KV } from "@bymorning/core/kv"
@@ -95,7 +96,7 @@ export { node as lease } from "./llm-gateway/lease.js"
 export const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     const exchange = yield* Exchange.Service
     const retained = yield* Lease.Service
     // Routing pins judged Tiers across a caller's Tool steps in the shared KV; graphs without KV never pin.
@@ -155,7 +156,7 @@ export const layer = Layer.effect(
                       workspaceID: input.workspaceID,
                       principal: input.principal,
                       protocol: "openai-chat",
-                      requestID: () => crypto.randomUUIDv4.pipe(Effect.orDie),
+                      requestID: () => crypto.uuidV4().pipe(Effect.orDie),
                       reserve,
                     })(judged).pipe(Effect.provideContext(runtime)),
                 }),
@@ -193,7 +194,7 @@ export const layer = Layer.effect(
                                 workspaceID: input.workspaceID,
                                 principal: input.principal,
                                 protocol: original.protocol,
-                                requestID: () => crypto.randomUUIDv4.pipe(Effect.orDie),
+                                requestID: () => crypto.uuidV4().pipe(Effect.orDie),
                                 reserve,
                               })(judged).pipe(Effect.provideContext(runtime)),
                           }),
@@ -243,7 +244,7 @@ export const layer = Layer.effect(
                   }
             if (target.type === "native" && !compatible(request.protocol, target.destination.format))
               return yield* new NotFoundError({ model: request.model })
-            const requestID = yield* crypto.randomUUIDv4.pipe(
+            const requestID = yield* crypto.uuidV4().pipe(
               Effect.mapError(() => new UnavailableError({ reason: "Request ID unavailable" })),
             )
             const invocation = yield* hooks

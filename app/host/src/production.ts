@@ -43,7 +43,7 @@ export const evaluation = {
 
 /** BYMORNING_EVALUATION is exactly "true" or "false"; unset is "false". */
 export const choose = Effect.gen(function* () {
-  const value = Option.getOrElse(yield* Config.option(Config.string("BYMORNING_EVALUATION")), () => "false")
+  const value = Option.getOrElse(yield* Config.option(Config.String("BYMORNING_EVALUATION")), () => "false")
   if (value === "true") return evaluation
   if (value === "false") return selection
   return yield* new Host.ConfigError({ setting: "BYMORNING_EVALUATION", reason: 'must be "true" or "false"' })

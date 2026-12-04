@@ -6,30 +6,31 @@ import * as Account from "./account.js"
 import * as AuthProvider from "./auth-provider.js"
 import { ascending } from "./identifier.js"
 import { statics } from "./schema.js"
+import { brand } from "./brand.js"
 
 /** Durable Linked Subject row identity. */
-export const ID = Schema.String.check(Schema.isStartsWith("aut_")).pipe(
-  Schema.brand("Auth.ID"),
+export const ID = Schema.String.check(Schema.isStartingWith("aut_")).pipe(
+  brand("Auth.ID"),
   statics((schema) => ({ create: () => schema.make("aut_" + ascending()) })),
 )
 /** Durable Linked Subject row identity. */
 export type ID = typeof ID.Type
 
 /** Durable Login Session record identity. */
-export const SessionID = Schema.String.check(Schema.isStartsWith("lgs_")).pipe(
-  Schema.brand("Auth.SessionID"),
+export const SessionID = Schema.String.check(Schema.isStartingWith("lgs_")).pipe(
+  brand("Auth.SessionID"),
   statics((schema) => ({ create: () => schema.make("lgs_" + ascending()) })),
 )
 /** Durable Login Session record identity. */
 export type SessionID = typeof SessionID.Type
 
 /** Stable external subject string asserted by an Auth Provider or Local Login. */
-export const Sub = Schema.NonEmptyString.pipe(Schema.brand("Auth.Sub"))
+export const Sub = Schema.NonEmptyString.pipe(brand("Auth.Sub"))
 /** Stable external subject string. */
 export type Sub = typeof Sub.Type
 
 /** @deprecated Identity key label used by the current auth table. Prefer AuthProvider.ID. */
-export const Provider = Schema.NonEmptyString.pipe(Schema.brand("Auth.Provider"))
+export const Provider = Schema.NonEmptyString.pipe(brand("Auth.Provider"))
 /** @deprecated Identity key label used by the current auth table. */
 export type Provider = typeof Provider.Type
 
@@ -57,7 +58,7 @@ export const Email = Schema.String.pipe(
     encode: SchemaGetter.transform((value) => value),
   }),
   Schema.check(Schema.isMaxLength(254), Schema.isPattern(/^[^\s@\u0000-\u001f\u007f]+@[^\s@\u0000-\u001f\u007f]+$/)),
-  Schema.brand("Auth.Email"),
+  brand("Auth.Email"),
 )
 /** Normalized email attribute. */
 export type Email = typeof Email.Type

@@ -4,7 +4,8 @@ export * as AuthProvider from "./auth-provider.js"
 import { AuthProvider } from "@bymorning/schema/auth-provider"
 import { makeGlobalNode } from "@bymorning/util/effect/app-node"
 import { crypto } from "@bymorning/util/effect/app-node-platform"
-import { Context, Crypto, Effect, Layer, Redacted, Result } from "effect"
+import { Context, Effect, Layer, Redacted, Result } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { Audit } from "./audit.js"
@@ -156,7 +157,7 @@ export const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const database = yield* Database.Service
-    const cryptoService = yield* Crypto.Crypto
+    const cryptoService = yield* SecureRandom.SecureRandom
     const installation = yield* Installation.Service
     const audit = yield* Audit.Service
     const cipher = yield* Cipher.Service
@@ -237,7 +238,7 @@ export const layer = Layer.effect(
         const generated =
           input?.token !== undefined
             ? Redacted.value(input.token)
-            : yield* AuthProviderToken.create().pipe(Effect.provideService(Crypto.Crypto, cryptoService))
+            : yield* AuthProviderToken.create().pipe(Effect.provideService(SecureRandom.SecureRandom, cryptoService))
         yield* store.saveToken(digest(generated))
         const winner = yield* store.setupToken()
         if (winner === undefined)
@@ -292,7 +293,7 @@ export const layer = Layer.effect(
             } else {
               // The digest cannot be re-revealed and the reveal is gone, so the
               // recovery path would be lost: rotate to a fresh token and reveal it.
-              const rotated = yield* AuthProviderToken.create().pipe(Effect.provideService(Crypto.Crypto, cryptoService))
+              const rotated = yield* AuthProviderToken.create().pipe(Effect.provideService(SecureRandom.SecureRandom, cryptoService))
               if (yield* store.replaceToken(stored, digest(rotated))) {
                 stored = digest(rotated)
                 plaintext = rotated

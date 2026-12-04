@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Option } from "effect"
+import { ByteSize, Effect, FileSystem, Option } from "effect"
 import { describe, expect, test } from "vitest"
 import { write, type Output } from "../src/index.js"
 
@@ -92,7 +92,7 @@ describe("write", () => {
                 uid: Option.none(),
                 gid: Option.none(),
                 rdev: Option.none(),
-                size: FileSystem.Size(0),
+                size: ByteSize.bytes(0),
                 blksize: Option.none(),
                 blocks: Option.none(),
               }),

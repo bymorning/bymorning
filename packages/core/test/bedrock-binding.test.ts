@@ -22,8 +22,8 @@ describe("Bedrock executable bindings", () => {
           expect(selection.info.apiID).toBe(candidate.apiID)
           expect(selection.package).toBe(
             candidate.transport === "mantle-responses"
-              ? "@opencode-ai/ai/providers/amazon-bedrock/mantle"
-              : "@opencode-ai/ai/providers/amazon-bedrock",
+              ? "@opencode/ai/providers/amazon-bedrock/mantle"
+              : "@opencode/ai/providers/amazon-bedrock",
           )
         }
       }).pipe(Effect.provide(Model.layer)),

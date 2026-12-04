@@ -1,4 +1,4 @@
-import type { Usage as ProviderUsage } from "@opencode-ai/ai/schema/events"
+import type { Usage as ProviderUsage } from "@opencode/ai"
 import type { Cost } from "@bymorning/schema/model"
 import { Usage } from "@bymorning/schema/usage"
 import { Array, Option } from "effect"
@@ -18,7 +18,9 @@ export const normalize = (provider: ProviderUsage | undefined, pricing: Cost): U
     reasoningValue === undefined || !Number.isFinite(reasoningValue) || reasoningValue < 0
       ? 0
       : Math.min(Number.MAX_SAFE_INTEGER, Math.trunc(reasoningValue))
-  const outputValue = provider?.visibleOutputTokens
+  // Visible output excludes reasoning, as the library's Usage.visibleOutputTokens computes it.
+  const outputValue =
+    provider === undefined ? undefined : Math.max(0, (provider.outputTokens ?? 0) - (provider.reasoningTokens ?? 0))
   const output =
     outputValue === undefined || !Number.isFinite(outputValue) || outputValue < 0
       ? 0

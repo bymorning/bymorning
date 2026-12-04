@@ -6,7 +6,8 @@ import { add, normalize } from "../../src/session/usage.js"
 const usage = {
   inputTokens: 10,
   nonCachedInputTokens: 4,
-  visibleOutputTokens: 3,
+  // Output includes reasoning: 3 visible + 2 reasoning.
+  outputTokens: 5,
   reasoningTokens: 2,
   cacheReadInputTokens: 1,
   cacheWriteInputTokens: 0,
@@ -24,7 +25,7 @@ describe("Session usage pricing", () => {
   it("does not make zero-token unknown dimensions incomplete", () => {
     expect(
       normalize(
-        { ...usage, visibleOutputTokens: 0, reasoningTokens: 0, cacheWriteInputTokens: 0 },
+        { ...usage, outputTokens: 0, reasoningTokens: 0, cacheWriteInputTokens: 0 },
         Cost.make({ input: 2, cache: { read: 5 } }),
       ).costComplete,
     ).toBe(true)

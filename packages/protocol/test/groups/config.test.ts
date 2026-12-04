@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { HttpApi } from "effect/unstable/httpapi"
+import { HttpApi } from "effect/http-api"
 import { describe, expect, test } from "vitest"
 import { Api } from "../../src/api.js"
 

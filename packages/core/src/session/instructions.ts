@@ -6,7 +6,8 @@ import { Session } from "@bymorning/schema/session"
 import { SessionEvent } from "@bymorning/schema/session-event"
 import { SessionInbox } from "@bymorning/schema/session-inbox"
 import type { Workspace } from "@bymorning/schema/workspace"
-import { Context, Crypto, DateTime, Effect, Layer, Option, Ref, Schema, Stream } from "effect"
+import { Context, DateTime, Effect, Layer, Option, Ref, Schema, Stream } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { Bus } from "../bus.js"
 import { Database, SessionInboxTable, SessionTable } from "../database.js"
 import { and, eq } from "drizzle-orm"
@@ -32,7 +33,7 @@ export const make = (workspaceID: Workspace.ID) =>
   Effect.gen(function* () {
     const database = yield* Database.Service
     const bus = yield* Bus.Service
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     const inFlight = yield* Ref.make<Map<Session.ID, Set<ProjectDirectory.Path>>>(new Map())
 
     return (directory: ProjectDirectory.Interface): Interface => {
@@ -92,7 +93,7 @@ export const make = (workspaceID: Workspace.ID) =>
           const readable = files.flatMap(Option.toArray)
           if (readable.length === 0) return
           const paths = readable.map((file) => file.path)
-          const id = yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie)
+          const id = yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie)
           const created = yield* DateTime.nowAsDate
           const item = SessionInbox.Info.make({
             id,

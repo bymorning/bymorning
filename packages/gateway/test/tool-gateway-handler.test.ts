@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Ref } from "effect"
-import { HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
+import { HttpServerRequest, HttpServerResponse } from "effect/http"
 import type { Tool } from "@bymorning/core/tool"
 import { ToolGateway, UnavailableError } from "../src/tool-gateway.js"
 import { CurrentActor } from "../src/contract.js"

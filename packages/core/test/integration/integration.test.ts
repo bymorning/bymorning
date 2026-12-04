@@ -13,23 +13,10 @@ import { Account } from "@bymorning/schema/account"
 import { User } from "@bymorning/schema/user"
 import { Server, WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server"
 import { and, eq, sql } from "drizzle-orm"
-import {
-  Context,
-  Crypto,
-  Effect,
-  Exit,
-  Fiber,
-  Latch,
-  Layer,
-  PubSub,
-  Redacted,
-  Ref,
-  Schema,
-  Scope,
-  Stream,
-} from "effect"
-import { HttpClient, HttpClientResponse } from "effect/unstable/http"
-import type { SqlError } from "effect/unstable/sql/SqlError"
+import { Context, Effect, Exit, Fiber, Latch, Layer, PubSub, Redacted, Ref, Schema, Scope, Stream } from "effect"
+import { SecureRandom } from "effect/crypto"
+import { HttpClient, HttpClientResponse } from "effect/http"
+import type { SqlError } from "effect/sql/SqlError"
 import { createServer } from "node:http"
 import { createHash } from "node:crypto"
 import { beforeAll, describe, expect, it } from "vitest"
@@ -99,7 +86,7 @@ let mcpIntegrationLayer: Layer.Layer<
   | Policy.Service
   | Storage.Service
   | Database.Service
-  | Crypto.Crypto
+  | SecureRandom.SecureRandom
   | Binding.Service
   | Skill.Service
   | Form.Service

@@ -5,6 +5,7 @@ import * as Model from "./model.js"
 import { NonNegativeInt, Timestamp } from "./schema.js"
 import * as ServiceAccount from "./service-account.js"
 import * as User from "./user.js"
+import { brand } from "./brand.js"
 
 const Amount = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))
 
@@ -62,7 +63,7 @@ export const Info = Schema.Struct({
 export interface Info extends Schema.Schema.Type<typeof Info> {}
 
 /** Identifier for one immutable provider usage observation. */
-export const ID = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("Usage.ID"))
+export const ID = Schema.String.check(Schema.isUUID()).pipe(brand("Usage.ID"))
 export type ID = typeof ID.Type
 
 /** One immutable provider usage observation persisted for a Workspace. */
@@ -82,7 +83,7 @@ export const Record = Schema.Struct({
 export interface Record extends Schema.Schema.Type<typeof Record> {}
 
 /** Positive number of UTC calendar days included in an overview. */
-export const Days = Schema.Int.check(Schema.isGreaterThan(0)).pipe(Schema.brand("Usage.Days"))
+export const Days = Schema.Int.check(Schema.isGreaterThan(0)).pipe(brand("Usage.Days"))
 export type Days = typeof Days.Type
 
 /** Summed usage with total tokens derived from the five persisted token categories. */

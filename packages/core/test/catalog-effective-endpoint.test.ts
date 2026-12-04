@@ -52,7 +52,7 @@ const dependencies = Layer.merge(
           info: model,
           format: "oa-compat" as const,
           options: {},
-          package: "@opencode-ai/ai/providers/openai-compatible",
+          package: "@opencode/ai/providers/openai-compatible",
           settings: {},
         }),
       list: Effect.succeed([model]),

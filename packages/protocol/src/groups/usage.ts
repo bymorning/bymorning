@@ -1,7 +1,7 @@
 import * as Usage from "@bymorning/schema/usage"
 import { User } from "@bymorning/schema/user"
 import { Schema, SchemaTransformation } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { InputError, InternalError, InvalidCursorError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

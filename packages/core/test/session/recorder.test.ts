@@ -1,4 +1,4 @@
-import { LLMEvent } from "@opencode-ai/ai/schema/events"
+import { StreamEvent } from "@opencode/ai"
 import { Agent } from "@bymorning/schema/agent"
 import type { Event } from "@bymorning/schema/event"
 import { Assistant, ID } from "@bymorning/schema/message"
@@ -55,7 +55,7 @@ const window = Duration.sum(SessionRecorder.FlushWindow, Duration.millis(1))
 const deltas = (recorder: SessionRecorder.Interface, id: string, count: number) =>
   Effect.forEach(
     Array.from({ length: count }, (_, index) => `${index} `),
-    (text) => recorder.write(LLMEvent.textDelta({ id, text })),
+    (text) => recorder.write(StreamEvent.textDelta({ id, text })),
     { discard: true },
   )
 const text = (database: ReturnType<typeof recorderDatabase>, id: string) =>
@@ -76,8 +76,8 @@ describe("Session Recorder streaming writes", () => {
         workspaceID,
         assistant,
       })
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.textStart({ id: "answer" }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.textStart({ id: "answer" }))
       // A reconnecting client hydrates the part as soon as it starts.
       expect(database.writes()).toBe(1)
       expect(text(database, "answer")).toEqual({ type: "text", id: "answer", text: "" })
@@ -115,47 +115,47 @@ describe("Session Recorder streaming writes", () => {
         workspaceID,
         assistant,
       })
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.textStart({ id: "answer" }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.textStart({ id: "answer" }))
       yield* deltas(recorder, "answer", 10)
       const beforeEnd = database.writes()
-      yield* recorder.write(LLMEvent.textEnd({ id: "answer" }))
+      yield* recorder.write(StreamEvent.textEnd({ id: "answer" }))
       expect(database.writes()).toBe(beforeEnd + 1)
       expect(text(database, "answer")?.text).toBe(Array.from({ length: 10 }, (_, index) => `${index} `).join(""))
       expect(published.at(-1)).toMatchObject({ type: SessionEvent.TextEnded.type })
 
-      yield* recorder.write(LLMEvent.reasoningStart({ id: "thought" }))
-      yield* recorder.write(LLMEvent.reasoningDelta({ id: "thought", text: "hmm" }))
+      yield* recorder.write(StreamEvent.reasoningStart({ id: "thought" }))
+      yield* recorder.write(StreamEvent.reasoningDelta({ id: "thought", text: "hmm" }))
       const beforeReasoning = database.writes()
-      yield* recorder.write(LLMEvent.reasoningEnd({ id: "thought" }))
+      yield* recorder.write(StreamEvent.reasoningEnd({ id: "thought" }))
       expect(database.writes()).toBe(beforeReasoning + 1)
       expect(database.message().content[1]).toMatchObject({ type: "reasoning", text: "hmm" })
 
-      yield* recorder.write(LLMEvent.toolInputStart({ id: "call", name: "read" }))
-      yield* recorder.write(LLMEvent.toolInputDelta({ id: "call", name: "read", text: '{"path":' }))
-      yield* recorder.write(LLMEvent.toolInputDelta({ id: "call", name: "read", text: '"notes.txt"}' }))
+      yield* recorder.write(StreamEvent.toolInputStart({ id: "call", name: "read" }))
+      yield* recorder.write(StreamEvent.toolInputDelta({ id: "call", name: "read", text: '{"path":' }))
+      yield* recorder.write(StreamEvent.toolInputDelta({ id: "call", name: "read", text: '"notes.txt"}' }))
       expect(database.message().content[2]).toMatchObject({ type: "tool", state: { status: "streaming", input: "" } })
       const beforeInputEnd = database.writes()
-      yield* recorder.write(LLMEvent.toolInputEnd({ id: "call", name: "read" }))
+      yield* recorder.write(StreamEvent.toolInputEnd({ id: "call", name: "read" }))
       expect(database.writes()).toBe(beforeInputEnd + 1)
       expect(database.message().content[2]).toMatchObject({
         type: "tool",
         state: { status: "streaming", input: '{"path":"notes.txt"}' },
       })
-      yield* recorder.write(LLMEvent.toolCall({ id: "call", name: "read", input: { path: "notes.txt" } }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "call", name: "read", input: { path: "notes.txt" } }))
       expect(database.message().content[2]).toMatchObject({ type: "tool", state: { status: "running" } })
 
       const beforeFinish = database.writes()
       yield* recorder.write(
-        LLMEvent.stepFinish({
+        StreamEvent.stepFinish({
           index: 0,
-          reason: { normalized: "tool-calls" },
+          reason: "tool-calls",
           usage: { inputTokens: 1, outputTokens: 1 },
         }),
       )
       // Step finish writes usage through its own transaction; no partial output was pending.
       expect(database.writes()).toBe(beforeFinish + 1)
-      yield* recorder.write(LLMEvent.finish({ reason: { normalized: "tool-calls" } }))
+      yield* recorder.write(StreamEvent.finish({ reason: "tool-calls" }))
       yield* recorder.finishStream
 
       const beforeResult = database.writes()
@@ -179,8 +179,8 @@ describe("Session Recorder streaming writes", () => {
         workspaceID,
         assistant,
       })
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.textStart({ id: "answer" }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.textStart({ id: "answer" }))
       yield* deltas(recorder, "answer", 20)
       expect(text(database, "answer")?.text).toBe("")
       const error = SessionError.Provider.make({ message: "stream broke" })
@@ -211,8 +211,8 @@ describe("Session Recorder streaming writes", () => {
         workspaceID,
         assistant,
       }).pipe(Scope.provide(scope))
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.textStart({ id: "answer" }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.textStart({ id: "answer" }))
       yield* deltas(recorder, "answer", 30)
       expect(text(database, "answer")?.text).toBe("")
       const before = database.writes()
@@ -240,9 +240,9 @@ describe("Session Recorder streaming writes", () => {
         workspaceID,
         assistant,
       })
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.textStart({ id: "answer" }))
-      yield* recorder.write(LLMEvent.textDelta({ id: "answer", text: "late" }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.textStart({ id: "answer" }))
+      yield* recorder.write(StreamEvent.textDelta({ id: "answer", text: "late" }))
       yield* TestClock.adjust(window)
       expect(database.writes()).toBe(0)
       expect(database.message().content).toEqual([])

@@ -42,7 +42,7 @@ describe("pre-release dependencies that ship", () => {
     expect(family("@effect/sql-pg")).toBe("effect")
     expect(family("effect")).toBe("effect")
     expect(family("drizzle-orm")).toBe("drizzle")
-    expect(family("@opencode-ai/ai")).toBe("opencode-ai")
+    expect(family("@opencode/ai")).toBe("opencode")
   })
 
   test("a commit-hash suffix is not part of the documented version", () => {

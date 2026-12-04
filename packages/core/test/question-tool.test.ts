@@ -13,7 +13,7 @@ import { Tool } from "../src/tool.js"
 import { Bus } from "../src/bus.js"
 import { Database } from "../src/database.js"
 import { PluginHooks } from "../src/plugin/hooks.js"
-import { ToolCallPart } from "@opencode-ai/ai/schema/messages"
+import { ToolCallPart } from "@opencode/ai"
 
 const definition = (forms: Form.Interface) => ({
   ...QuestionTool,

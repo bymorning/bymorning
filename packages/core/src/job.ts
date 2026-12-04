@@ -167,7 +167,7 @@ export const make = Effect.gen(function* () {
   })
 
   const fork = Effect.fnUntraced(function* (
-    scope: Scope.Scope,
+    scope: Scope.Closeable,
     id: string,
     token: object,
     owner: Deferred.Deferred<Fiber.Fiber<void>>,

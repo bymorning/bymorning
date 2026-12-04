@@ -1,22 +1,21 @@
 import { describe, expect, it } from "@effect/vitest"
+import { AI, ai } from "@opencode/ai/effect"
 import { Model as ModelSchema } from "@bymorning/schema/model"
 import { Agent } from "@bymorning/schema/agent"
 import { Session } from "@bymorning/schema/session"
 import { Provider as ProviderSchema } from "@bymorning/schema/provider"
 import { Effect, Layer, Option, Redacted, Ref, Stream } from "effect"
-import { Headers, HttpClientRequest, HttpClientResponse } from "effect/unstable/http"
+import { Headers, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { Catalog } from "../src/catalog.js"
 import { Integration } from "../src/integration.js"
 import { Model } from "../src/model.js"
 import { ModelResolver } from "../src/model-resolver.js"
 import { Provider } from "../src/provider.js"
-import * as BedrockConverse from "@opencode-ai/ai/protocols/bedrock-converse"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import { LLMRequest, Message } from "@opencode-ai/ai/schema/messages"
-import { request } from "@opencode-ai/ai/llm"
-import { LLMClient } from "@opencode-ai/ai/route/client"
-import { RequestExecutor } from "@opencode-ai/ai/route/executor"
-import { AIError, InvalidRequestError } from "@opencode-ai/ai/schema/errors"
+import { BedrockConverse } from "@opencode/ai/protocols"
+import { Auth } from "@opencode/ai/route"
+import { LLMRequest, Message } from "@opencode/ai"
+import { RequestExecutor } from "@opencode/ai/route"
+import { AIError, InvalidRequestError } from "@opencode/ai"
 import { AwsRegion } from "@bymorning/schema/aws-region"
 import { Credential } from "@bymorning/schema/credential"
 import { registry as modelRegistry } from "../src/model/registry.js"
@@ -53,7 +52,7 @@ const googleSelection = {
     variants: [],
   }),
   format: "google",
-  package: "@opencode-ai/ai/providers/google",
+  package: "@opencode/ai/providers/google",
   settings: { baseURL: "https://generativelanguage.googleapis.com/v1beta" },
   options: {},
 } satisfies Model.Selection
@@ -102,7 +101,7 @@ describe("ModelResolver", () => {
         })
         .pipe(Stream.runCollect)
       expect(events).toContainEqual(expect.objectContaining({ type: "text-delta", text: "partial answer" }))
-      expect(events.at(-1)).toMatchObject({ type: "finish", reason: { normalized: "unknown" } })
+      expect(events.at(-1)).toMatchObject({ type: "finish", reason: "unknown" })
       expect(resolved.runtimeModel.compatibility?.requireFinishReason).toBeUndefined()
     }),
   )
@@ -137,10 +136,10 @@ describe("ModelResolver", () => {
         const stopped = new AIError({
           reason: new InvalidRequestError({ message: "Request captured without network IO" }),
         })
-        const failure = yield* LLMClient.stream(request({ model: resolved.runtimeModel, prompt: "hello" })).pipe(
+        const failure = yield* ai.stream(ai.request({ model: resolved.runtimeModel, prompt: "hello" })).pipe(
           Stream.runDrain,
           Effect.flip,
-          Effect.provide(LLMClient.layer),
+          Effect.provide(AI.layer),
           Effect.provideService(RequestExecutor.Service, {
             execute: (physical) => Ref.set(captured, physical).pipe(Effect.andThen(Effect.fail(stopped))),
           }),
@@ -152,7 +151,7 @@ describe("ModelResolver", () => {
         expect(body).toMatchObject(item.expected)
         expect(resolved.selection.info.limit).toEqual(selection.info.limit)
         if (selection.format === "anthropic") expect(body).toMatchObject({ max_tokens: selection.info.limit.output })
-        else expect(resolved.runtimeModel.route.defaults.generation?.maxTokens).toBeUndefined()
+        else expect(resolved.runtimeModel.options?.maxTokens).toBeUndefined()
       }
     }).pipe(Effect.provide(Model.layer)),
   )
@@ -408,7 +407,7 @@ describe("ModelResolver", () => {
         expect(resolved.runtimeModel.route.protocol).toBe(BedrockConverse.route.protocol)
         expect(resolved.runtimeModel.route.auth).toBe(Auth.none)
         const route: typeof BedrockConverse.route = resolved.runtimeModel.route
-        const request = new LLMRequest({
+        const request = ai.request({
           model: resolved.runtimeModel,
           system: [],
           messages: [{ role: "user", content: [{ type: "text", text: "hello" }] }],
@@ -477,7 +476,7 @@ describe("Bedrock FIPS endpoint selection", () => {
   /** Builds the transport request the resolved Model would send and returns its URL. */
   const requestURL = (resolved: ModelResolver.Resolved) =>
     Effect.gen(function* () {
-      const request = new LLMRequest({
+      const request = ai.request({
         model: resolved.runtimeModel,
         system: [],
         messages: [{ role: "user", content: [{ type: "text", text: "hello" }] }],
@@ -506,7 +505,7 @@ describe("Bedrock FIPS endpoint selection", () => {
     withFips("true", Effect.gen(function* () {
       const resolver = yield* ModelResolver.Service
       const resolved = yield* resolver.resolve({ model: converseModel, headers: {} })
-      const request = new LLMRequest({
+      const request = ai.request({
         model: resolved.runtimeModel,
         system: [],
         messages: [{ role: "user", content: [{ type: "text", text: "hello" }] }],

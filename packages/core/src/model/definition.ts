@@ -1,6 +1,6 @@
 import type { Model } from "@bymorning/schema/model"
 import type { Provider } from "@bymorning/schema/provider"
-import type { ProviderOptions } from "@opencode-ai/ai/schema/options"
+import type { ProviderOptions } from "@opencode/ai"
 
 /** Source-facing metadata for one bundled model. */
 export interface CatalogEntry extends Omit<Model.Info, "variants"> {}

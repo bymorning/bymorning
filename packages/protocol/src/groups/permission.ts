@@ -2,7 +2,7 @@ import * as Permission from "@bymorning/schema/permission"
 import * as Session from "@bymorning/schema/session"
 import * as User from "@bymorning/schema/user"
 import { Context, Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/http-api"
 import { InputError, InternalError, PermissionNotFoundError, SessionNotFoundError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

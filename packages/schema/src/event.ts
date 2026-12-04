@@ -4,11 +4,12 @@ export * as EventSchema from "./event.js"
 
 import { Schema } from "effect"
 import { statics } from "./schema.js"
+import { brand } from "./brand.js"
 
 type Fields = Readonly<Record<PropertyKey, Schema.Codec<unknown, unknown>>>
 
 /** Stable identity of one live Event occurrence. */
-export const ID = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("Event.ID"))
+export const ID = Schema.String.check(Schema.isUUID()).pipe(brand("Event.ID"))
 export type ID = typeof ID.Type
 
 /** Epoch-millisecond occurrence time. */

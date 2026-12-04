@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Share } from "@bymorning/core/share"
 import { ShareNotFoundError } from "@bymorning/protocol/errors"
 import { Api } from "../api.js"

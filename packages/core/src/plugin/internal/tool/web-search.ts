@@ -1,6 +1,6 @@
 import { Tool } from "../../../tool.js"
 import { Effect, Schema } from "effect"
-import { HttpClientError } from "effect/unstable/http"
+import { HttpClientError } from "effect/http"
 import { define } from "@bymorning/plugin/effect/plugin"
 import { ID, Result } from "@bymorning/schema/websearch"
 import { WebSearch } from "../../../websearch.js"

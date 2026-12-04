@@ -19,7 +19,7 @@ import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/ap
 import { LayerNodePlatform } from "@bymorning/util/effect/app-node-platform"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
 import { Cause, Context, Effect, Exit, Latch, Layer, Logger, Option, References, Schema, Scope, Semaphore } from "effect"
-import { HttpClient } from "effect/unstable/http"
+import { HttpClient } from "effect/http"
 import { Actor } from "./actor.js"
 import { Agent } from "./agent.js"
 import { AISDK } from "./aisdk.js"

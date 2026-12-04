@@ -7,7 +7,7 @@ import {
   InputError,
 } from "@bymorning/protocol/errors"
 import { Effect } from "effect"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api.js"
 
 export const FormHandler = HttpApiBuilder.group(Api, "api.form", (handlers) => {

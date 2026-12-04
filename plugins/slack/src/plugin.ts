@@ -2,7 +2,7 @@ import { Credential, Integration, Plugin } from "@bymorning/plugin/effect"
 import type { Context as EffectPluginContext, Plugin as EffectPlugin } from "@bymorning/plugin/effect/plugin"
 import type { ConfigMCP } from "@bymorning/schema/config/mcp"
 import { Deferred, Effect, Schedule, Schema, Stream } from "effect"
-import { HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest } from "effect/http"
 import { slack } from "./slack.js"
 
 const TokenResponse = Schema.Struct({

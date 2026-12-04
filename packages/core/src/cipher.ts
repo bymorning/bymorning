@@ -15,7 +15,8 @@ export * as Cipher from "./cipher.js"
 
 import { makeGlobalNode, tags } from "@bymorning/util/effect/app-node"
 import { LayerNodePlatform } from "@bymorning/util/effect/app-node-platform"
-import { Clock, Context, Crypto, Effect, Layer, Redacted, Schema, Semaphore } from "effect"
+import { Clock, Context, Effect, Layer, Redacted, Schema, Semaphore } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { createCipheriv, createDecipheriv } from "node:crypto"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
 import type { Database } from "./database.js"
@@ -76,9 +77,9 @@ const open = (key: Uint8Array, nonce: Uint8Array, ciphertext: Uint8Array): Uint8
 const unavailable = () => new UnavailableError({})
 
 /** Build the service over one backend with a short-TTL data-key cache. */
-export const make = (backend: Backend): Effect.Effect<Interface, never, Crypto.Crypto> =>
+export const make = (backend: Backend): Effect.Effect<Interface, never, SecureRandom.SecureRandom> =>
   Effect.gen(function* () {
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     const lock = yield* Semaphore.make(1)
     let current: LiveKey | undefined
     const unwrapped = new Map<string, LiveKey>()
@@ -153,14 +154,14 @@ export const make = (backend: Backend): Effect.Effect<Interface, never, Crypto.C
   })
 
 /** Local master-key backend (32 base64url bytes), used by the local host and tests. */
-export const local = (key: Redacted.Redacted<string>): Layer.Layer<Service, UnavailableError, Crypto.Crypto> =>
+export const local = (key: Redacted.Redacted<string>): Layer.Layer<Service, UnavailableError, SecureRandom.SecureRandom> =>
   Layer.effect(Service, Effect.flatMap(localBackend(key), make))
 
 /** Local master-key data-key supply (32 base64url bytes), used by the local host and tests. */
 export const localBackend = LocalCipher.backend
 
 /** Build the Cipher layer over one host-supplied backend. */
-export const layer = (backend: Backend): Layer.Layer<Service, UnavailableError, Crypto.Crypto> =>
+export const layer = (backend: Backend): Layer.Layer<Service, UnavailableError, SecureRandom.SecureRandom> =>
   Layer.effect(Service, make(backend))
 
 /** Host-selected process-global Cipher. */

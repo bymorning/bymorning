@@ -2,7 +2,7 @@ import { Usage } from "@bymorning/core/usage"
 import { InvalidCursorError } from "@bymorning/protocol/errors"
 import { Days } from "@bymorning/schema/usage"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 
 /** Usage endpoint implementations. */

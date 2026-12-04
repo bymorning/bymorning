@@ -27,7 +27,7 @@
     "@bymorning/plugin": "workspace:*",
     "@modelcontextprotocol/client": "2.3.1",
     "@modelcontextprotocol/server": "2.3.1",
-    "@opencode-ai/ai": "catalog:"
+    "@opencode/ai": "catalog:"
   },
   "devDependencies": {
     "@bymorning/models": "workspace:*",

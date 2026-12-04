@@ -5,16 +5,17 @@ import { ascending } from "./identifier.js"
 import { optional, statics } from "./schema.js"
 import * as ServiceAccount from "./service-account.js"
 import * as Workspace from "./workspace.js"
+import { brand } from "./brand.js"
 
-export const ID = Schema.String.check(Schema.isStartsWith("apk_")).pipe(
-  Schema.brand("ApiKey.ID"),
+export const ID = Schema.String.check(Schema.isStartingWith("apk_")).pipe(
+  brand("ApiKey.ID"),
   statics((schema) => ({ create: () => schema.make("apk_" + ascending()) })),
 )
 export type ID = typeof ID.Type
 
 /** A plaintext API key. Only its SHA-256 digest is persisted. */
 export const Secret = Schema.String.check(Schema.isPattern(/^bm_[A-Za-z0-9_-]{43}$/)).pipe(
-  Schema.brand("ApiKey.Secret"),
+  brand("ApiKey.Secret"),
 )
 export type Secret = typeof Secret.Type
 

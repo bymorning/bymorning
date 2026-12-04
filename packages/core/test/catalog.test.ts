@@ -164,7 +164,7 @@ describe("Catalog", () => {
       expect(after.selection).toMatchObject({
         info: { apiID: "replacement" },
         format: "anthropic",
-        package: "@opencode-ai/ai/providers/anthropic",
+        package: "@opencode/ai/providers/anthropic",
         options: { user: "replacement", seed: 42 },
       })
       expect(before.selection.info.apiID).toBe("upstream-name")
@@ -379,7 +379,7 @@ describe("Catalog", () => {
         provider: ProviderSchema.AmazonBedrock,
         id: "openai.gpt-5.4",
       })
-      expect(mantle.package).toBe("@opencode-ai/ai/providers/amazon-bedrock/mantle")
+      expect(mantle.package).toBe("@opencode/ai/providers/amazon-bedrock/mantle")
       expect(yield* catalog.model.default()).toBeDefined()
     }).pipe(Effect.provide(bedrockCatalogLayer(AwsRegion.make("us-east-1"), true))),
   )

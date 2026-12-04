@@ -74,10 +74,10 @@ export const sourceModels = Object.values(catalog).flatMap((provider) =>
 )
 
 const transport = new Map<string, { readonly format: Provider.Format; readonly package: string }>([
-  ["@ai-sdk/openai", { format: "openai", package: "@opencode-ai/ai/providers/openai/responses" }],
-  ["@ai-sdk/openai-compatible", { format: "oa-compat", package: "@opencode-ai/ai/providers/openai-compatible" }],
-  ["@ai-sdk/anthropic", { format: "anthropic", package: "@opencode-ai/ai/providers/anthropic" }],
-  ["@ai-sdk/google", { format: "google", package: "@opencode-ai/ai/providers/google" }],
+  ["@ai-sdk/openai", { format: "openai", package: "@opencode/ai/providers/openai/responses" }],
+  ["@ai-sdk/openai-compatible", { format: "oa-compat", package: "@opencode/ai/providers/openai-compatible" }],
+  ["@ai-sdk/anthropic", { format: "anthropic", package: "@opencode/ai/providers/anthropic" }],
+  ["@ai-sdk/google", { format: "google", package: "@opencode/ai/providers/google" }],
 ])
 
 /** Installed transport hints apply only within an independently registered authentication contract. */

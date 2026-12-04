@@ -3,7 +3,7 @@ export * as Runtime from "./runtime.js"
 import { Tool } from "@bymorning/schema/tool"
 import type { Plugin } from "@bymorning/schema/plugin"
 import type { Workspace } from "@bymorning/schema/workspace"
-import { ToolDefinition } from "@opencode-ai/ai/schema/messages"
+import { ToolDefinition } from "@opencode/ai"
 import type { StandardSchemaV1, StandardJSONSchemaV1 } from "@standard-schema/spec"
 import { Effect, JsonSchema, Option, Schema, SchemaRepresentation, Stream } from "effect"
 import { randomUUID } from "node:crypto"
@@ -37,8 +37,9 @@ const json = (schema: Tool.ValueSchema, io: "input" | "output"): JsonSchema.Json
 
 /**
  * Providers require a tool's input schema to be `type: "object"`. Effect emits
- * `Schema.Struct({})` as `anyOf: [object, array]` with no top-level type, and a
- * struct's properties can arrive without one after flattening; pin both.
+ * `Schema.Struct({})` with no top-level type (`not: { type: "null" }` since 4.1,
+ * `anyOf: [object, array]` before), and a struct's properties can arrive without
+ * one after flattening; pin both.
  */
 const objectRoot = (schema: Record<string, unknown>): Record<string, unknown> => {
   if (schema.type !== undefined) return schema
@@ -47,6 +48,9 @@ const objectRoot = (schema: Record<string, unknown>): Record<string, unknown> =>
     alternatives !== undefined &&
     alternatives.length === 2 &&
     alternatives.every((entry) => record(entry) && (entry.type === "object" || entry.type === "array"))
+  const nonNull =
+    Object.keys(schema).length === 1 && record(schema.not) && Object.keys(schema.not).length === 1 && schema.not.type === "null"
+  if (nonNull) return { type: "object", properties: {}, additionalProperties: false }
   if (emptyStruct) {
     const { anyOf: _, ...rest } = schema
     return { ...rest, type: "object", properties: {}, additionalProperties: false }

@@ -179,7 +179,7 @@ const isLoopback = (origin: URL) =>
 const select = <A>(setting: string, table: Record<string, A>) =>
   Effect.gen(function* () {
     const offered = Object.keys(table).join(", ")
-    const value = yield* Config.option(Config.string(setting))
+    const value = yield* Config.option(Config.String(setting))
     if (Option.isNone(value)) return yield* new ConfigError({ setting, reason: `is required; one of ${offered}` })
     const selected = table[value.value]
     if (selected === undefined || !Object.hasOwn(table, value.value))
@@ -213,9 +213,18 @@ const checkFIPS = (fips: Option.Option<string>, region: Option.Option<string>) =
  * without the other is a startup error. Absent, the listener is plain HTTP.
  */
 const tls = Config.all({
-  cert: Config.schema(Schema.NonEmptyString, "TLS_CERT"),
-  key: Config.redacted("TLS_KEY"),
-}).pipe(Config.option)
+  cert: Config.option(Config.schema(Schema.NonEmptyString, "TLS_CERT")),
+  key: Config.option(Config.Redacted("TLS_KEY")),
+}).pipe(
+  // Both or neither: Effect 4.1's `Config.option` would read one missing setting as absence of the pair.
+  Config.mapEffect(({ cert, key }) => {
+    if (Option.isSome(cert) && Option.isSome(key)) return Effect.succeed(Option.some({ cert: cert.value, key: key.value }))
+    if (Option.isNone(cert) && Option.isNone(key)) return Effect.succeed(Option.none())
+    return Effect.fail(
+      new Config.ConfigError(new ConfigProvider.SourceError({ message: "Set both TLS_CERT and TLS_KEY, or neither" })),
+    )
+  }),
+)
 
 /**
  * Optional hardening settings. SETUP_TOKEN supplies the installation setup
@@ -225,15 +234,15 @@ const tls = Config.all({
  * chains are trusted when throttling the public authentication endpoints.
  */
 const hardening = Config.all({
-  setupToken: Config.option(Config.redacted("SETUP_TOKEN")),
-  banner: Config.option(Config.string("LOGIN_BANNER")),
-  trustedProxies: Config.option(Config.string("TRUSTED_PROXIES")),
+  setupToken: Config.option(Config.Redacted("SETUP_TOKEN")),
+  banner: Config.option(Config.String("LOGIN_BANNER")),
+  trustedProxies: Config.option(Config.String("TRUSTED_PROXIES")),
 })
 
 /** DATABASE_URL with optional DATABASE_CA (PEM) verifying a TLS PostgreSQL server. */
 const database: DatabaseFactory = Config.all({
-  url: Config.redacted("DATABASE_URL"),
-  ca: Config.option(Config.redacted("DATABASE_CA")),
+  url: Config.Redacted("DATABASE_URL"),
+  ca: Config.option(Config.Redacted("DATABASE_CA")),
 }).pipe(Config.map(({ url, ca }) => ({ url, ...(Option.isSome(ca) ? { ca: ca.value } : {}) })))
 
 /**
@@ -300,16 +309,16 @@ export const resolve = <R = never>(selection: Selection<R>) =>
       const { appOrigin } = resolved
       const seed = "auth" in resolved ? resolved.auth : undefined
       const common = yield* Config.all({
-        cookieKey: Config.redacted("WEB_COOKIE_KEY"),
-        port: Config.port("PORT").pipe(Config.withDefault(3210)),
-        host: Config.string("HOST").pipe(Config.withDefault("0.0.0.0")),
+        cookieKey: Config.Redacted("WEB_COOKIE_KEY"),
+        port: Config.Port("PORT").pipe(Config.withDefault(3210)),
+        host: Config.String("HOST").pipe(Config.withDefault("0.0.0.0")),
         tls,
         hardening,
         cloud: Config.option(Config.schema(Cloud, "AZURE_CLOUD")),
         // AWS_REGION is optional here: the AWS selections require it for their
         // own clients; the Azure selections set it only for Bedrock.
         region: Config.option(Config.schema(Schema.NonEmptyString, "AWS_REGION")),
-        fips: Config.option(Config.string("AWS_USE_FIPS_ENDPOINT")),
+        fips: Config.option(Config.String("AWS_USE_FIPS_ENDPOINT")),
         dataDirectory: Config.option(Config.schema(Schema.NonEmptyString, "BYMORNING_DATA_DIR")),
         // BYMORNING_CONFIG selects the installation document; the image ships
         // bymorning.jsonc, bymorning.cui.jsonc, and bymorning.azure.jsonc beside
@@ -352,7 +361,7 @@ export const resolve = <R = never>(selection: Selection<R>) =>
       const text = yield* Configuration.read(file)
       const environment: Record<string, string | undefined> = {}
       for (const name of Configuration.references(text)) {
-        environment[name] = Option.getOrUndefined(yield* Config.option(Config.string(name)))
+        environment[name] = Option.getOrUndefined(yield* Config.option(Config.String(name)))
       }
       const document = yield* Configuration.decode(text, file, environment)
       yield* checkInterpreter(document.info)

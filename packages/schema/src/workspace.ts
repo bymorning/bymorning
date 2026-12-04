@@ -3,9 +3,10 @@ export * as WorkspaceSchema from "./workspace.js"
 import { Schema } from "effect"
 import { ascending } from "./identifier.js"
 import { statics } from "./schema.js"
+import { brand } from "./brand.js"
 
-export const ID = Schema.String.check(Schema.isStartsWith("wrk_")).pipe(
-  Schema.brand("Workspace.ID"),
+export const ID = Schema.String.check(Schema.isStartingWith("wrk_")).pipe(
+  brand("Workspace.ID"),
   statics((schema) => {
     const create = () => schema.make("wrk_" + ascending())
     return {

@@ -1,7 +1,7 @@
 import type { Actor } from "@bymorning/schema/actor"
 import * as Workspace from "@bymorning/schema/workspace"
 import { Context, Schema } from "effect"
-import { HttpApiMiddleware } from "effect/unstable/httpapi"
+import { HttpApiMiddleware } from "effect/http-api"
 import { ForbiddenError, ServiceUnavailableError, UnauthorizedError } from "../errors.js"
 
 /** Workspace authority selected for the current browser request. */

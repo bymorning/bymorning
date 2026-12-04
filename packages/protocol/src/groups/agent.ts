@@ -1,6 +1,6 @@
 import * as Agent from "@bymorning/schema/agent"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import {
   AgentConflictError,
   AgentModelUnavailableError,

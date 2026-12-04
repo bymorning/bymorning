@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { User } from "@bymorning/schema/user"
 import { Workspace } from "@bymorning/schema/workspace"
-import { ToolCallPart } from "@opencode-ai/ai/schema/messages"
+import { ToolCallPart } from "@opencode/ai"
 import { Effect, Ref, Schema } from "effect"
 import { Tool } from "../src/tool.js"
 import { PluginHooks } from "../src/plugin/hooks.js"

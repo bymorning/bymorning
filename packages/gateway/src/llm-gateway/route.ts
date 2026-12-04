@@ -1,4 +1,4 @@
-import type { Message } from "@opencode-ai/ai/schema/messages"
+import { Media, MediaPart, type Message } from "@opencode/ai"
 import { Catalog as CoreCatalog } from "@bymorning/core/catalog"
 import { Model } from "@bymorning/core/model"
 import { ModelResolver } from "@bymorning/core/model-resolver"
@@ -22,7 +22,7 @@ type Json = Record<string, unknown>
 const record = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const list = (value: unknown): ReadonlyArray<unknown> => (Array.isArray(value) ? value : [])
 const text = (value: string): Part => ({ type: "text", text: value }) as Part
-const image = (): Part => ({ type: "media", mediaType: "image/*", data: "" }) as Part
+const image = (): Part => MediaPart.make(Media.base64("", "image/*"))
 const result = (value: unknown): Part =>
   ({ type: "tool-result", id: "", name: "", result: { type: "json", value } }) as unknown as Part
 const call = (value: unknown): Part => ({ type: "tool-call", id: "", name: "", input: value }) as unknown as Part

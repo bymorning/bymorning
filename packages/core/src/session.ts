@@ -18,7 +18,8 @@ import { Workspace } from "@bymorning/schema/workspace"
 import { User } from "@bymorning/schema/user"
 import { Account } from "@bymorning/schema/account"
 import { and, asc, desc, eq, gt, ilike, isNotNull, isNull, lt, notExists, or, sql } from "drizzle-orm"
-import { Array, Crypto, DateTime, Effect, Layer, Option, Schema } from "effect"
+import { Array, DateTime, Effect, Layer, Option, Schema } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { Agent } from "./agent.js"
 import { Actor } from "./actor.js"
 import { Audit } from "./audit.js"
@@ -168,7 +169,7 @@ export const memberLayer = Layer.effect(
     const database = yield* Database.Service
     const audit = yield* Audit.Service
     const bus = yield* Bus.Service
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     const catalog = yield* Catalog.Service
     const execution = yield* SessionExecution.Service
 
@@ -183,7 +184,7 @@ export const memberLayer = Layer.effect(
         configuredModel ?? (fallback === undefined ? undefined : { provider: fallback.provider, id: fallback.id })
       if (model === undefined) return yield* Effect.die(new Error("Session creation requires a selectable Model"))
       const agent = input.agent ?? resolved.id
-      const id = yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(Session.ID)), Effect.orDie)
+      const id = yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(Session.ID)), Effect.orDie)
       const now = yield* DateTime.nowAsDate
       const session = Session.Info.make({
         id,
@@ -824,7 +825,7 @@ export const memberLayer = Layer.effect(
       switchAgent: Effect.fn("Session.switchAgent")(function* (request) {
         const selected = yield* agents.get(request.agent)
         if (selected === undefined) return yield* new NotFoundError({ sessionID: request.sessionID })
-        const id = yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie)
+        const id = yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie)
         const now = yield* DateTime.nowAsDate
         const message = yield* database.transactRoot(database.use("sessionSwitchAgent", (tx) =>
           Effect.gen(function* () {
@@ -875,7 +876,7 @@ export const memberLayer = Layer.effect(
         yield* bus.publish(SessionEvent.AgentSwitched, { sessionID: request.sessionID, message, agent: request.agent }, { created: now }).pipe(Effect.orDie)
       }),
       switchModel: Effect.fn("Session.switchModel")(function* (request) {
-        const id = yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie)
+        const id = yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie)
         const now = yield* DateTime.nowAsDate
         const message = yield* database.transactRoot(database.use("sessionSwitchModel", (tx) =>
           Effect.gen(function* () {

@@ -2,7 +2,7 @@ import type { Actor } from "@bymorning/schema/actor"
 import type { Budget } from "@bymorning/core/budget"
 import type { Principal } from "@bymorning/schema/usage"
 import { Context, type Effect, Schema, type Scope } from "effect"
-import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema } from "effect/http-api"
 import { ServiceUnavailableError, UnauthorizedError } from "@bymorning/protocol/errors"
 
 export class CurrentActor extends Context.Service<CurrentActor, Actor.Caller>()("@bymorning/gateway/CurrentActor") {}

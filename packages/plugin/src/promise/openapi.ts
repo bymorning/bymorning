@@ -1,6 +1,6 @@
 /** Public description of the host-owned OpenAPI Tool registration capability. */
 
-import type { OpenAPI as CodeModeOpenAPI } from "@opencode-ai/codemode"
+import type { OpenAPI as CodeModeOpenAPI } from "@opencode/codemode"
 import type { Registration } from "./registration.js"
 import type { ToolEditor } from "./tool.js"
 

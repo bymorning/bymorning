@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import { OpenApi } from "effect/unstable/httpapi"
+import { OpenApi } from "effect/http-api"
 import { format } from "prettier"
 import { Api } from "../src/api.js"
 import { stabilizeOpenApi } from "./openapi-stabilize.js"

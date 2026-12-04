@@ -8,8 +8,9 @@ import { optional } from "./schema.js"
 import { Project } from "./project.js"
 import { Integration } from "./integration.js"
 import * as ProjectDirectorySchema from "./project-directory.js"
+import { brand } from "./brand.js"
 
-export const ID = Schema.String.pipe(Schema.brand("Plugin.ID"))
+export const ID = Schema.String.pipe(brand("Plugin.ID"))
 export type ID = typeof ID.Type
 
 /** A required Plugin contribution could not be activated. */

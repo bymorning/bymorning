@@ -62,5 +62,5 @@ The full MIT permission notice is the one in `LICENSE`.
 ## Patched dependencies
 
 `patches/` holds local fixes to three MIT-licensed packages, applied by Bun
-through `patchedDependencies`: `@corvu/drawer`, `@opencode-ai/ai`, and
+through `patchedDependencies`: `@corvu/drawer`, `@opencode/ai`, and
 `@tanstack/virtual-core`. The upstream licenses apply to the patched code.

@@ -14,6 +14,22 @@ application carries the version from the root `package.json`
   `AwsCredential` authority whose source each host binds (the AWS SDK default chain, now in `@bymorning/backend-aws`),
   and signs with `aws4fetch` directly. Credentials are still resolved per request; endpoints, FIPS hostnames, and
   errors are unchanged.
+- Effect moves from 4.0.0-rc.112 to 4.1.0 and the model library from the unpublished `@opencode-ai/ai` and
+  `@opencode-ai/codemode` betas to `@opencode/ai` and `@opencode/codemode` 2.4.4 (#43). The two local library fixes
+  (OpenAI-compatible tool calls that reuse one index; a Bedrock token quota classified as a rate limit) are carried
+  as a 2.4.4 patch. Visible differences:
+  - Model execution package names read `@opencode/ai/providers/...` instead of `@opencode-ai/ai/providers/...`.
+  - When a model sends tool arguments that are not valid JSON, that tool call fails with a tool error the model can
+    correct; the old library ran the tool with whatever arguments it could salvage.
+  - Provider messages no longer carry ByMorning metadata (Agent mentions, tool output bookkeeping). It was never sent
+    to providers; Plugin hooks that read it see none.
+  - The generated SDK clients keep response fields they do not know and keep branded ID types, as before. Effect 4
+    removed both from the schema runtime, so the generator now does the first itself, and `packages/schema` records
+    each brand with a `brand` helper.
+
+### Security
+
+- POA&M-13 now lists one pre-release dependency, Drizzle ORM. Effect and the model library are GA releases.
 
 ## [1.3.4] — 2026-11-10
 

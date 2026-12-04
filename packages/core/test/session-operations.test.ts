@@ -5,11 +5,11 @@ import { Model as ModelSchema } from "@bymorning/schema/model"
 import { Project } from "@bymorning/schema/project"
 import { Provider as ProviderSchema } from "@bymorning/schema/provider"
 import { Session as SessionSchema } from "@bymorning/schema/session"
-import { LLMEvent } from "@opencode-ai/ai/schema/events"
+import { StreamEvent } from "@opencode/ai"
 import { Event } from "@bymorning/schema/event"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import { configure } from "@opencode-ai/ai/providers/openai-compatible"
-import type { HttpMiddleware } from "@opencode-ai/ai/route/executor"
+import { Auth } from "@opencode/ai/route"
+import { configure } from "@opencode/ai/providers/openai-compatible"
+import type { HttpMiddleware } from "@opencode/ai/route"
 import { Effect, Layer, Ref, Stream } from "effect"
 import { Command } from "../src/command.js"
 import { Bus } from "../src/bus.js"
@@ -67,7 +67,7 @@ describe("SessionOperations.generate", () => {
         stream: (input) =>
           Stream.fromEffect(Ref.update(requests, (items) => [...items, input])).pipe(
             Stream.drain,
-            Stream.concat(Stream.make(LLMEvent.textDelta({ id: "text", text: "routed" }))),
+            Stream.concat(Stream.make(StreamEvent.textDelta({ id: "text", text: "routed" }))),
           ),
       })
       const events = Layer.succeed(

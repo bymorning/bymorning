@@ -9,7 +9,7 @@ import { CurrentActor } from "@bymorning/protocol/middleware/workspace-middlewar
 import type { Actor as ActorSchema } from "@bymorning/schema/actor"
 import type { Budget as BudgetSchema } from "@bymorning/schema/budget"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 import { requireAdmin } from "../middleware/admin.js"
 import { audited } from "../middleware/audit.js"

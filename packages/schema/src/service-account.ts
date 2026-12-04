@@ -4,9 +4,10 @@ import { Schema } from "effect"
 import { ascending } from "./identifier.js"
 import { NonNegativeInt, optional, statics } from "./schema.js"
 import * as Workspace from "./workspace.js"
+import { brand } from "./brand.js"
 
-export const ID = Schema.String.check(Schema.isStartsWith("sva_")).pipe(
-  Schema.brand("ServiceAccount.ID"),
+export const ID = Schema.String.check(Schema.isStartingWith("sva_")).pipe(
+  brand("ServiceAccount.ID"),
   statics((schema) => ({ create: () => schema.make("sva_" + ascending()) })),
 )
 export type ID = typeof ID.Type

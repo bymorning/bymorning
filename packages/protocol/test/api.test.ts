@@ -1,4 +1,4 @@
-import { HttpApi, HttpApiMiddleware } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiMiddleware } from "effect/http-api"
 import { describe, expect, test } from "vitest"
 import { makeApi } from "../src/api.js"
 import { AccountMiddleware } from "../src/middleware/account-middleware.js"

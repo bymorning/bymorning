@@ -1,6 +1,6 @@
 import * as Config from "@bymorning/schema/config"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 import { ForbiddenError, InputError } from "../errors.js"
 

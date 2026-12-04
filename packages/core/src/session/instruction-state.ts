@@ -5,7 +5,8 @@ import { System } from "@bymorning/schema/message"
 import type { Session } from "@bymorning/schema/session"
 import { SessionEvent } from "@bymorning/schema/session-event"
 import { and, eq, inArray, lt, sql } from "drizzle-orm"
-import { Cause, Crypto, DateTime, Effect, Option, Schema } from "effect"
+import { Cause, DateTime, Effect, Option, Schema } from "effect"
+import { SecureRandom } from "effect/crypto"
 import type { Bus } from "../bus.js"
 import type { Database } from "../database.js"
 import { InstructionBlobTable } from "../database/schema/instruction.sql.js"
@@ -59,7 +60,7 @@ const observe = Effect.fn("Session.InstructionState.observe")(function* (
   values: Instruction.ReadResult,
   stored: Schema.Schema.Type<typeof Stored> | undefined,
 ) {
-  const crypto = yield* Crypto.Crypto
+  const crypto = yield* SecureRandom.SecureRandom
   const previous = stored?.currentValues
   return {
     initial: stored === undefined,

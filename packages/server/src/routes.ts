@@ -1,6 +1,7 @@
-import { Effect, FileSystem, Layer } from "effect"
-import { HttpRouter, HttpServerRequest, HttpServerResponse, HttpMiddleware } from "effect/unstable/http"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { ByteSize, Effect, Layer } from "effect"
+import { ServiceAccount } from "@bymorning/core/service-account"
+import { HttpRouter, HttpServerRequest, HttpServerResponse, HttpMiddleware } from "effect/http"
+import { HttpApiBuilder } from "effect/http-api"
 import { AdminApi, adminHandlers } from "@bymorning/admin"
 import { gatewayHandlers, spendMiddlewareLayer } from "@bymorning/gateway/api"
 import { Budget } from "@bymorning/core/budget"
@@ -43,7 +44,7 @@ import { WebCookie } from "./web-cookie.js"
 import { WebProvider } from "./web-provider.js"
 import { WebUi } from "./web-ui.js"
 import { rateLimit } from "./middleware/rate-limit.js"
-import { HttpClient } from "effect/unstable/http"
+import { HttpClient } from "effect/http"
 
 /** Loopback HTTP origins are development hosts; only they may add development CORS origins. */
 const isLoopback = (origin: string) => {
@@ -113,9 +114,9 @@ const securityHeaders = (appOrigin: string) => {
 // Inference matches the upstream Anthropic Messages request cap (agent requests carry images);
 // authenticated API and MCP traffic carries pasted documents, Skills, and Tool arguments; the
 // remaining public routes (auth, OAuth, setup) keep a small limit.
-const inferenceBodyBytes = FileSystem.MiB(32)
-const apiBodyBytes = FileSystem.MiB(10)
-const defaultBodyBytes = FileSystem.KiB(40)
+const inferenceBodyBytes = ByteSize.mebibytes(32)
+const apiBodyBytes = ByteSize.mebibytes(10)
+const defaultBodyBytes = ByteSize.kibibytes(40)
 const bodyLimitFor = (url: string) =>
   url.startsWith("/inference")
     ? inferenceBodyBytes
@@ -147,7 +148,7 @@ const tooLarge = (url: string) => {
   return HttpServerResponse.jsonUnsafe(body, { status: 413 })
 }
 const projectFileUploadLimit = Layer.succeed(ProjectFileUploadMiddleware, (httpEffect) =>
-  httpEffect.pipe(Effect.provideService(HttpServerRequest.MaxBodySize, FileSystem.MiB(20))),
+  httpEffect.pipe(Effect.provideService(HttpServerRequest.MaxBodySize, ByteSize.mebibytes(20))),
 )
 const tokenChallenge = (appOrigin: string) =>
   HttpRouter.middleware((httpEffect) =>
@@ -264,6 +265,7 @@ export const routes = <E>(
     readonly authProvider?: GlobalNode<AuthProvider.Service, E>
     readonly workspace?: GlobalNode<Workspace.Service, E>
     readonly oauth?: GlobalNode<OAuth.Service, E>
+    readonly serviceAccount?: GlobalNode<ServiceAccount.Service, E>
     readonly llmGateway: GlobalNode<LLMGateway.Service, E>
     readonly toolGateway: GlobalNode<ToolGateway.Service, E>
     readonly toolRuntime: GlobalNode<ToolGateway.Runtime.Service, E>
@@ -302,6 +304,7 @@ export const routes = <E>(
       dependencies.authProvider ?? AuthProvider.node,
       dependencies.workspace ?? Workspace.node,
       dependencies.oauth ?? OAuth.node,
+      dependencies.serviceAccount ?? ServiceAccount.node,
       Actor.node,
       Budget.node,
       dependencies.llmGateway,

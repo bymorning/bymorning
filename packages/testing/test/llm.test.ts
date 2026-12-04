@@ -4,9 +4,9 @@ import { Agent } from "@bymorning/schema/agent"
 import { Model as ModelSchema } from "@bymorning/schema/model"
 import { Provider as ProviderSchema } from "@bymorning/schema/provider"
 import { Session } from "@bymorning/schema/session"
-import { configure } from "@opencode-ai/ai/providers/openai-compatible"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import { Message } from "@opencode-ai/ai/schema/messages"
+import { configure } from "@opencode/ai/providers/openai-compatible"
+import { Auth } from "@opencode/ai/route"
+import { Message } from "@opencode/ai"
 import { Effect, Fiber, Layer, Stream } from "effect"
 import { expect, test } from "vitest"
 import { TestLLM } from "../src/llm.js"
@@ -29,7 +29,7 @@ const stream = (llm: TestLLM.Interface, sessionID = first, purpose: TestLLM.Purp
           provider: "bymorning",
           baseURL: llm.url,
           auth: Auth.none,
-          headers: { "x-bm-test-session": sessionID, "x-bm-test-purpose": purpose },
+          http: { headers: { "x-bm-test-session": sessionID, "x-bm-test-purpose": purpose } },
         }).model(selection.info.apiID),
         authentication: (request, handler) => handler(request),
         http: (request, handler) => handler(request),
@@ -314,7 +314,7 @@ test("a truncated stream preserves partial text without inventing the model's fi
           "partial ",
           "answer",
         ])
-        expect(events).toContainEqual(expect.objectContaining({ type: "finish", reason: { normalized: "unknown" } }))
+        expect(events).toContainEqual(expect.objectContaining({ type: "finish", reason: "unknown" }))
         yield* llm.verify()
       }),
     ),

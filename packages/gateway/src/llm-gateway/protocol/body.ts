@@ -1,7 +1,7 @@
 import { LLMGateway } from "@bymorning/schema/llm-gateway"
 import { Effect, Schema } from "effect"
-import type { HttpServerRequest } from "effect/unstable/http"
-import { Headers } from "effect/unstable/http"
+import type { HttpServerRequest } from "effect/http"
+import { Headers } from "effect/http"
 import { InputError } from "../failure.js"
 
 /** Decode the JSON object body of one Provider-native request. */

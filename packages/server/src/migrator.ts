@@ -40,8 +40,8 @@ export interface RunInput {
 export const run = (input: RunInput = {}) => {
   const migrateFolder = (migrationsFolder: string) =>
     Effect.gen(function* () {
-      const url = input.url ?? (yield* Config.redacted("DATABASE_URL"))
-      const envCA = yield* Config.option(Config.redacted("DATABASE_CA"))
+      const url = input.url ?? (yield* Config.Redacted("DATABASE_URL"))
+      const envCA = yield* Config.option(Config.Redacted("DATABASE_CA"))
       const ca = input.ca ?? Option.getOrUndefined(envCA)
       yield* Effect.gen(function* () {
         const database = yield* makeWithDefaults()

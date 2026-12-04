@@ -16,7 +16,8 @@ import { Project } from "@bymorning/schema/project"
 import { User } from "@bymorning/schema/user"
 import { Workspace } from "@bymorning/schema/workspace"
 import { Context, Effect, Exit, Layer, Scope, Stream } from "effect"
-import { HttpClient, HttpClientResponse } from "effect/unstable/http"
+import { SecureRandom } from "effect/crypto"
+import { HttpClient, HttpClientResponse } from "effect/http"
 import { readFile } from "node:fs/promises"
 import { Bus } from "../src/bus.js"
 import { Actor } from "../src/actor.js"
@@ -105,7 +106,7 @@ const testEffect = <A, E>(
     | Mcp.Service
     | McpTool.Service
     | Database.Service
-    | import("effect").Crypto.Crypto
+    | import("effect/crypto").SecureRandom.SecureRandom
     | Binding.Service
     | Actor.Binding.Service
     | Skill.Service

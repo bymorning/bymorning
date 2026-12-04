@@ -1,6 +1,6 @@
 import * as WorkspaceAccess from "@bymorning/schema/workspace-access"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { ServiceUnavailableError } from "../errors.js"
 
 /** Account-scoped projection of the Workspaces available to a browser identity. */

@@ -1,5 +1,5 @@
 import { layer as storageLayer } from "../fixture/storage.js"
-import { LLMEvent } from "@opencode-ai/ai/schema/events"
+import { StreamEvent } from "@opencode/ai"
 import { Agent } from "@bymorning/schema/agent"
 import { Config as ConfigSchema } from "@bymorning/schema/config"
 import type { Event } from "@bymorning/schema/event"
@@ -73,10 +73,10 @@ describe("Session Recorder ToolOutput integration", () => {
         assistant,
       }).pipe(Effect.provideService(ToolOutput.Service, output))
 
-      yield* recorder.write(LLMEvent.textStart({ id: "terminal-text" }))
-      yield* recorder.write(LLMEvent.textEnd({ id: "terminal-text", text: "authoritative answer" }))
-      yield* recorder.write(LLMEvent.reasoningStart({ id: "terminal-reasoning" }))
-      yield* recorder.write(LLMEvent.reasoningEnd({ id: "terminal-reasoning", text: "authoritative reasoning" }))
+      yield* recorder.write(StreamEvent.textStart({ id: "terminal-text" }))
+      yield* recorder.write(StreamEvent.textEnd({ id: "terminal-text", text: "authoritative answer" }))
+      yield* recorder.write(StreamEvent.reasoningStart({ id: "terminal-reasoning" }))
+      yield* recorder.write(StreamEvent.reasoningEnd({ id: "terminal-reasoning", text: "authoritative reasoning" }))
       expect(published.find((event) => event.type === SessionEvent.TextEnded.type)?.data).toMatchObject({
         partID: "terminal-text",
         text: "authoritative answer",
@@ -86,19 +86,19 @@ describe("Session Recorder ToolOutput integration", () => {
         text: "authoritative reasoning",
       })
 
-      yield* recorder.write(LLMEvent.toolCall({ id: "local", name: "large", input: {} }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "local", name: "large", input: {} }))
       yield* recorder.succeedTool("local", {
         output: { unchanged: true },
         content: [{ type: "text", text: "full output" }],
         metadata: { source: "local" },
       })
       yield* recorder.succeedTool("local", { output: 1n })
-      yield* recorder.write(LLMEvent.toolCall({ id: "hosted", name: "large", input: {}, providerExecuted: true }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "hosted", name: "large", input: {}, providerExecuted: true }))
       expect(yield* Effect.flip(recorder.succeedTool("hosted", { content: "wrong execution path" }))).toMatchObject({
         _tag: "Session.Recorder.OrderError",
       })
       yield* recorder.write(
-        LLMEvent.toolResult({
+        StreamEvent.toolResult({
           id: "hosted",
           name: "large",
           result: { type: "content", value: [{ type: "text", text: "full output" }] },
@@ -107,11 +107,14 @@ describe("Session Recorder ToolOutput integration", () => {
           providerMetadata: { test: { source: "hosted" } },
         }),
       )
-      yield* recorder.write(LLMEvent.toolCall({ id: "failed", name: "large", input: {} }))
-      yield* recorder.write(LLMEvent.toolError({ id: "failed", name: "large", message: "nope" }))
-      yield* recorder.write(LLMEvent.toolCall({ id: "failed-result", name: "large", input: {} }))
+      // Invalid model tool input ends its input stream, then fails the call instead of a tool-call.
+      yield* recorder.write(StreamEvent.toolInputStart({ id: "failed", name: "large" }))
+      yield* recorder.write(StreamEvent.toolInputDelta({ id: "failed", name: "large", text: "{" }))
+      yield* recorder.write(StreamEvent.toolInputEnd({ id: "failed", name: "large" }))
+      yield* recorder.write(StreamEvent.toolInputError({ id: "failed", name: "large", raw: "{" }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "failed-result", name: "large", input: {} }))
       yield* recorder.write(
-        LLMEvent.toolResult({
+        StreamEvent.toolResult({
           id: "failed-result",
           name: "large",
           result: { type: "error", value: "also nope" },
@@ -186,7 +189,6 @@ describe("Session Recorder ToolOutput integration", () => {
         content: [
           {
             result: { type: "content", value: [{ type: "text", text: "bounded" }] },
-            metadata: { source: "local", truncated: true, outputID: "out_test" },
           },
         ],
       })
@@ -196,16 +198,16 @@ describe("Session Recorder ToolOutput integration", () => {
       expect(yield* Effect.flip(recorder.succeedTool("missing", { output: null }))).toMatchObject({
         _tag: "Session.Recorder.OrderError",
       })
-      yield* recorder.write(LLMEvent.toolCall({ id: "pending-local", name: "large", input: {} }))
-      yield* recorder.write(LLMEvent.finish({ reason: { normalized: "stop" } }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "pending-local", name: "large", input: {} }))
+      yield* recorder.write(StreamEvent.finish({ reason: "stop" }))
       yield* recorder.finishStream
       expect(yield* Effect.flip(recorder.finishTools)).toMatchObject({ _tag: "Session.Recorder.ProviderError" })
       yield* recorder.write(
-        LLMEvent.toolCall({ id: "pending-hosted", name: "large", input: {}, providerExecuted: true }),
+        StreamEvent.toolCall({ id: "pending-hosted", name: "large", input: {}, providerExecuted: true }),
       )
       expect(yield* Effect.flip(recorder.finishStream)).toMatchObject({ _tag: "Session.Recorder.ProviderError" })
       yield* recorder.write(
-        LLMEvent.toolResult({
+        StreamEvent.toolResult({
           id: "pending-hosted",
           name: "large",
           result: { type: "json", value: "done" },
@@ -246,16 +248,16 @@ describe("Session Recorder ToolOutput integration", () => {
         })
         const original = "one\ntwo\nthree"
 
-        yield* recorder.write(LLMEvent.toolCall({ id: "real-local", name: "large", input: {} }))
+        yield* recorder.write(StreamEvent.toolCall({ id: "real-local", name: "large", input: {} }))
         yield* recorder.succeedTool("real-local", {
           output: null,
           content: [{ type: "text", text: original }],
         })
         yield* recorder.write(
-          LLMEvent.toolCall({ id: "real-hosted", name: "large", input: {}, providerExecuted: true }),
+          StreamEvent.toolCall({ id: "real-hosted", name: "large", input: {}, providerExecuted: true }),
         )
         yield* recorder.write(
-          LLMEvent.toolResult({
+          StreamEvent.toolResult({
             id: "real-hosted",
             name: "large",
             result: { type: "content", value: [{ type: "text", text: original }] },

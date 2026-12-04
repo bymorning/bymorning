@@ -1,6 +1,6 @@
 import { Effect, Schedule, Stream } from "effect"
-import { HttpMiddleware, HttpServerResponse } from "effect/unstable/http"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpMiddleware, HttpServerResponse } from "effect/http"
+import { HttpApiBuilder } from "effect/http-api"
 import { InternalError } from "@bymorning/protocol/errors"
 import { Api } from "../api.js"
 import { EventFeed } from "../event-feed.js"

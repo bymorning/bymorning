@@ -24,7 +24,7 @@ import {
   Stream,
 } from "effect"
 import { TestClock } from "effect/testing"
-import { HttpClient, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientResponse } from "effect/http"
 import { Config as ConfigSchema } from "@bymorning/schema/config"
 import * as AppProcess from "../src/util/process.js"
 import * as Bus from "../src/bus.js"

@@ -28,10 +28,12 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
       # Catalog versions are managed centrally in the root package.json;
-      # effect-rc lines move in lockstep and are bumped deliberately.
+      # Effect packages move in lockstep with @opencode/ai's exact Effect pin and are bumped deliberately.
       - dependency-name: "effect"
       - dependency-name: "@effect/*"
-      # Pinned to a prerelease build that patches/ is written against.
+      # Pinned to the release patches/ is written against.
+      - dependency-name: "@opencode/*"
+      # Prerelease client line, bumped deliberately.
       - dependency-name: "@opencode-ai/*"
       # packages/session-ui vendors KaTeX's CSS at this version (markdown-katex.css); the JS must move with it.
       - dependency-name: "katex"

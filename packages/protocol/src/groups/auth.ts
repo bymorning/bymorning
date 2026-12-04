@@ -1,7 +1,7 @@
 import * as AuthProvider from "@bymorning/schema/auth-provider"
 import { Info as ProviderInfo, Setup as ProviderSetup } from "./auth-provider.js"
 import { Schema, SchemaTransformation } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import { ForbiddenError, InputError, ServiceUnavailableError } from "../errors.js"
 
 const CallbackQueryWire = Schema.Struct({

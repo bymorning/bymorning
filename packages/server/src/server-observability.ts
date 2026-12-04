@@ -8,10 +8,10 @@ import { Config, Effect, Layer, Option } from "effect"
 export const serverObservability = Layer.unwrap(
   Effect.gen(function* () {
     const env = yield* Config.all({
-      endpoint: Config.option(Config.string("OTEL_EXPORTER_OTLP_ENDPOINT")),
-      headers: Config.option(Config.string("OTEL_EXPORTER_OTLP_HEADERS")),
-      version: Config.option(Config.string("BYMORNING_VERSION")),
-      channel: Config.string("BYMORNING_CHANNEL").pipe(Config.withDefault("local")),
+      endpoint: Config.option(Config.String("OTEL_EXPORTER_OTLP_ENDPOINT")),
+      headers: Config.option(Config.String("OTEL_EXPORTER_OTLP_HEADERS")),
+      version: Config.option(Config.String("BYMORNING_VERSION")),
+      channel: Config.String("BYMORNING_CHANNEL").pipe(Config.withDefault("local")),
     })
     return Observability.layer({
       endpoint: Option.getOrUndefined(env.endpoint),

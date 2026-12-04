@@ -1,6 +1,6 @@
 export * as CodeModeInstruction from "./instruction.js"
 
-import { searchSignature, toolExpression } from "@opencode-ai/codemode"
+import { searchSignature, toolExpression } from "@opencode/codemode"
 import { Effect, Schema } from "effect"
 import { Instruction } from "../instruction.js"
 import { CodeModeCatalog } from "./catalog.js"

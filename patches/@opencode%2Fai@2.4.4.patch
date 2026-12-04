@@ -1,0 +1,143 @@
+diff --git a/dist/protocols/openai-chat.js b/dist/protocols/openai-chat.js
+index dcdc489380da71f31269ad6e2d51a6d6a4cbf926..f278d0ab21eb38f1392c95da513387d8f8ffb811 100644
+--- a/dist/protocols/openai-chat.js
++++ b/dist/protocols/openai-chat.js
+@@ -804,12 +804,6 @@ const mapUsage = (usage, providerMetadataKey, frame) => {
+         providerMetadata: { [providerMetadataKey]: usage },
+     });
+ };
+-const toolIndexByID = (tools, pendingTools, id) => {
+-    if (!id)
+-        return undefined;
+-    const entry = Object.entries({ ...pendingTools, ...tools }).find(([, tool]) => tool?.id === id);
+-    return entry ? Number(entry[0]) : undefined;
+-};
+ const reasoningDelta = (delta, configuredField) => {
+     if (!delta)
+         return undefined;
+@@ -929,8 +923,11 @@ const step = (state, event) => Effect.gen(function* () {
+     let tools = state.tools;
+     let pendingTools = state.pendingTools;
+     let customCalls = state.customCalls;
+-    let latestToolIndex = state.latestToolIndex;
+-    let nextToolIndex = state.nextToolIndex;
++    let toolIdentities = state.toolIdentities;
++    let usedToolCallIDs = state.usedToolCallIDs;
++    let latestToolKey = state.latestToolKey;
++    let latestToolKeys = state.latestToolKeys;
++    let nextToolKey = state.nextToolKey;
+     let lifecycle = state.lifecycle;
+     const reasoning = reasoningDelta(delta, state.reasoningField);
+     if (state.finish !== undefined &&
+@@ -966,16 +963,54 @@ const step = (state, event) => Effect.gen(function* () {
+         lifecycle = Lifecycle.textDelta(lifecycle, events, "text-0", delta.content);
+     if (delta?.refusal)
+         lifecycle = Lifecycle.textDelta(lifecycle, events, "text-0", delta.refusal);
+-    // Compatible providers may omit indexes. Prefer durable identity, then use
+-    // batch position for parallel deltas or the latest call for sparse chunks.
++    // Declared indexes are the normal assembly boundary. Some compatible
++    // providers reuse one index for multiple calls; retain separate identities
++    // only when their nonempty provider IDs make that recoverable.
+     for (const [position, tool] of toolDeltas.entries()) {
+-        const matched = toolIndexByID(tools, pendingTools, tool.id || undefined);
+-        const fallback = toolDeltas.length > 1 ? position : (latestToolIndex ?? position);
+-        const fallbackTool = tools[fallback] ?? pendingTools[fallback];
+-        const index = tool.index ?? matched ?? (tool.id && fallbackTool?.id && fallbackTool.id !== tool.id ? nextToolIndex : fallback);
++        const providerID = tool.id || undefined;
++        const providerMatches = providerID
++            ? Object.entries(toolIdentities).filter(([, identity]) => identity?.providerID === providerID)
++            : [];
++        if (tool.index === undefined && providerMatches.length > 1)
++            return yield* ProviderShared.eventError(ADAPTER, "OpenAI Chat tool call delta has an ambiguous id");
++        const fallbackIndex = toolDeltas.length > 1
++            ? position
++            : latestToolKey !== undefined
++                ? toolIdentities[latestToolKey]?.index ?? position
++                : position;
++        const declaredIndex = tool.index ?? (providerMatches.length === 1 ? providerMatches[0][1].index : fallbackIndex);
++        const indexKeys = Object.entries(toolIdentities)
++            .filter(([, identity]) => identity?.index === declaredIndex)
++            .map(([key]) => key);
++        const idMatches = providerID
++            ? indexKeys.filter((key) => toolIdentities[key]?.providerID === providerID)
++            : [];
++        const unidentified = indexKeys.filter((key) => toolIdentities[key]?.providerID === undefined);
++        // Some compatible gateways reuse index zero for every call, then omit
++        // identity fields from continuation chunks. Continue the latest call at
++        // that declared index, while explicit IDs remain authoritative.
++        const latestIndexKey = latestToolKeys[declaredIndex] ?? indexKeys.at(-1);
++        const existingKey = providerMatches.length === 1 && tool.index === undefined ? providerMatches[0][0] : undefined;
++        const index = existingKey ??
++            idMatches[0] ??
++            (!providerID ? latestIndexKey : undefined) ??
++            (providerID && indexKeys.length === 1 && unidentified.length === 1 ? unidentified[0] : undefined) ??
++            `tool-${nextToolKey}`;
++        const identity = toolIdentities[index];
++        if (!identity) {
++            const effectiveID = providerID && !usedToolCallIDs.has(providerID)
++                ? providerID
++                : `tool_${crypto.randomUUID().replaceAll("-", "")}`;
++            toolIdentities = { ...toolIdentities, [index]: { index: declaredIndex, providerID, effectiveID } };
++            usedToolCallIDs = new Set([...usedToolCallIDs, effectiveID]);
++            nextToolKey += 1;
++        }
++        else if (!identity.providerID && providerID) {
++            toolIdentities = { ...toolIdentities, [index]: { ...identity, providerID } };
++        }
+         const current = tools[index];
+         const pending = pendingTools[index];
+-        const id = current?.id ?? pending?.id ?? (tool.id || undefined);
++        const id = current?.id ?? pending?.id ?? toolIdentities[index]?.effectiveID;
+         const name = current?.name ?? pending?.name ?? (tool.function?.name || tool.custom?.name || undefined);
+         // Custom calls stream raw text; re-encode it as JSON arguments for the call's field.
+         const opening = Boolean(tool.custom) && !customCalls.has(index);
+@@ -989,8 +1024,8 @@ const step = (state, event) => Effect.gen(function* () {
+             : (tool.function?.arguments ?? "");
+         const text = `${pending?.input ?? ""}${fragment}`;
+         const extraContent = pending?.extraContent ?? decodeExtraContent(tool.extra_content);
+-        latestToolIndex = index;
+-        nextToolIndex = Math.max(nextToolIndex, index + 1);
++        latestToolKey = index;
++        latestToolKeys = { ...latestToolKeys, [declaredIndex]: index };
+         if (!current && (!id || !name)) {
+             pendingTools = {
+                 ...pendingTools,
+@@ -1046,8 +1081,11 @@ const step = (state, event) => Effect.gen(function* () {
+             reasoningDetailsObserved,
+             reasoningOpaque,
+             reasoningEmitted,
+-            latestToolIndex,
+-            nextToolIndex,
++            toolIdentities,
++            usedToolCallIDs,
++            latestToolKey,
++            latestToolKeys,
++            nextToolKey,
+             requireFinishReason: state.requireFinishReason,
+         },
+         events,
+@@ -1118,7 +1156,10 @@ export const protocol = Protocol.make({
+             reasoningDetails: [],
+             reasoningDetailsObserved: false,
+             reasoningEmitted: false,
+-            nextToolIndex: 0,
++            toolIdentities: {},
++            usedToolCallIDs: new Set(),
++            latestToolKeys: {},
++            nextToolKey: 0,
+             requireFinishReason: request.model.compatibility?.requireFinishReason ?? true,
+         }),
+         step: (state, event) => (event === DONE ? Effect.succeed([state, []]) : step(state, event)),
+diff --git a/dist/provider-error.js b/dist/provider-error.js
+index d95f993e58f3ec6e4ac570a3a4c784743412582b..03cce9861092549f00a53905e6e31c341d533bf7 100644
+--- a/dist/provider-error.js
++++ b/dist/provider-error.js
+@@ -130,7 +130,7 @@ const CONTENT_POLICY_CODES = new Set([
+ const GATEWAY_CODE_LABEL = /^[^:\n]+: \[([A-Za-z0-9_.-]+)\]/;
+ // xAI reports an invalid API key as HTTP 400 with the generic `invalid-argument` code.
+ const AUTH_TEXT = /incorrect api key provided/i;
+-const RATE_LIMIT_TEXT = /rate increased too quickly|rate[-_\s]?limit|too[_\s]?many[_\s]?requests/i;
++const RATE_LIMIT_TEXT = /rate increased too quickly|rate[-_\s]?limit|too[_\s]?many[_\s]?requests|throttling[-_\s]?exception/i;
+ // Only consulted on 429, where throttles and account caps share a status.
+ // Z.ai reports balance, plan expiry, plan limits, and plan model access on 429.
+ // Cerebras reports its per-minute token throttle as `token_quota_exceeded`; that is a rate limit.

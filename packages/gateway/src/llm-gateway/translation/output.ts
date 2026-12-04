@@ -2,7 +2,7 @@ export * as Output from "./output.js"
 
 import type { LLMGateway } from "@bymorning/schema/llm-gateway"
 import { Tokens } from "@bymorning/schema/usage"
-import type { LLMEvent, Usage, FinishReason } from "@opencode-ai/ai/schema/events"
+import type { StreamEvent, Usage, FinishReason } from "@opencode/ai"
 import { Effect, Option, Schema } from "effect"
 import { StreamError } from "../failure.js"
 import { UpstreamError } from "../failure.js"
@@ -218,7 +218,7 @@ export const make = (protocol: LLMGateway.Protocol, model: string, requestID: st
       usage: chatUsage(),
     }
   }
-  const frames = (event: LLMEvent): Frame[] => {
+  const frames = (event: StreamEvent): Frame[] => {
     const result: Frame[] = []
     const emit = (data: unknown, event?: string) => result.push({ data, ...(event === undefined ? {} : { event }) })
     const responsesEvent = (type: string, data: Record<string, unknown>) =>
@@ -419,7 +419,7 @@ export const make = (protocol: LLMGateway.Protocol, model: string, requestID: st
     if (event.type === "step-finish" || event.type === "finish") usage = event.usage ?? usage
     if (event.type === "finish") {
       finished = true
-      reason = event.reason.normalized
+      reason = event.reason
       for (const block of blocks.values()) close(block)
       if (protocol === "openai-chat") {
         chatDelta({}, chatReason())
@@ -466,7 +466,7 @@ export const make = (protocol: LLMGateway.Protocol, model: string, requestID: st
             response: { ...response("failed"), error: { code: "server_error", message: "Upstream stream failed" } },
           }
         : adapters[protocol].error(new UpstreamError({ phase: "read", cause: "Provider stream failed" })).body,
-    push: (event: LLMEvent) =>
+    push: (event: StreamEvent) =>
       Effect.gen(function* () {
         if (finished) return yield* new StreamError({ cause: "Provider emitted data after completion" })
         if (event.type === "reasoning-start" || event.type === "reasoning-delta" || event.type === "reasoning-end") {
@@ -484,7 +484,6 @@ export const make = (protocol: LLMGateway.Protocol, model: string, requestID: st
         }
         if (
           event.type === "tool-result" ||
-          event.type === "tool-error" ||
           (event.type === "tool-call" && event.providerExecuted)
         )
           return yield* new StreamError({ cause: "Server-executed tools cannot be represented by this translation" })

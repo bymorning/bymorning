@@ -9,7 +9,7 @@ import type { Holder } from "@bymorning/schema/budget"
 import { User as UserSchema } from "@bymorning/schema/user"
 import { Workspace } from "@bymorning/schema/workspace"
 import { Effect, Layer, Option, Ref, Stream } from "effect"
-import { Headers, type HttpBody, HttpServerResponse } from "effect/unstable/http"
+import { Headers, type HttpBody, HttpServerResponse } from "effect/http"
 
 const workspaceID = Workspace.ID.create()
 const userID = UserSchema.ID.create()

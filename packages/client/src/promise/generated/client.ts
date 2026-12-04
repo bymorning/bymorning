@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { HttpApi, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiSchema } from "effect/http-api"
 import { ClientApi } from "../../contract.js"
 import type {
   ServerSystemHealthOutput,
@@ -397,7 +397,28 @@ HttpApi.reflect(ClientApi, {
 })
 
 const maxSseEventBytes = 16 * 1024 * 1024
-const responseOptions = { onExcessProperty: "preserve" } as const
+const responseOptions = { onExcessProperty: "ignore" } as const
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * Restore response keys the schema did not declare, so an older client still returns fields a newer server added.
+ * Decoding drops them (Effect has no preserving mode); only plain objects and same-length arrays are merged, so
+ * decoded dates, brands and class instances are never replaced.
+ */
+const preserveAdditive = (raw: unknown, decoded: unknown): unknown => {
+  if (Array.isArray(raw) && Array.isArray(decoded) && raw.length === decoded.length)
+    return decoded.map((item, index) => preserveAdditive(raw[index], item))
+  if (!isPlainObject(raw) || !isPlainObject(decoded)) return decoded
+  const merged: Record<string, unknown> = { ...decoded }
+  for (const [key, value] of Object.entries(raw))
+    merged[key] = key in decoded ? preserveAdditive(value, decoded[key]) : value
+  return merged
+}
 
 export function make(options: ClientOptions) {
   const fetch = options.fetch ?? globalThis.fetch
@@ -419,7 +440,10 @@ export function make(options: ClientOptions) {
 
   const decode = async <A>(schema: Schema.Top, value: unknown): Promise<A> => {
     try {
-      return (await Schema.decodeUnknownPromise(schema as Schema.Codec<unknown, unknown>, responseOptions)(value)) as A
+      return preserveAdditive(
+        value,
+        await Schema.decodeUnknownPromise(schema as Schema.Codec<unknown, unknown>, responseOptions)(value),
+      ) as A
     } catch (cause) {
       throw new ClientError("Schema", { cause })
     }

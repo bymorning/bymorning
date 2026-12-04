@@ -1,5 +1,5 @@
 import type { Context } from "effect"
-import { HttpApi, type HttpApiMiddleware, OpenApi } from "effect/unstable/httpapi"
+import { HttpApi, type HttpApiMiddleware, OpenApi } from "effect/http-api"
 import { AuthGroup } from "./groups/auth.js"
 import { AccountGroup } from "./groups/account.js"
 import { WorkspaceGroup } from "./groups/workspace.js"

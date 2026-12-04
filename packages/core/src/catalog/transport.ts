@@ -1,4 +1,4 @@
-import type { ProviderPackage } from "@opencode-ai/ai/provider-package"
+import type { ProviderPackage } from "@opencode/ai/route"
 import {
   Anthropic,
   Bedrock,
@@ -17,22 +17,22 @@ import {
 
 /** Native packages admitted by the bundled catalog. */
 export const packages = {
-  "@opencode-ai/ai/providers/groq": Groq,
-  "@opencode-ai/ai/providers/cerebras": Cerebras,
-  "@opencode-ai/ai/providers/deepinfra": Deepinfra,
-  "@opencode-ai/ai/providers/togetherai": Togetherai,
-  "@opencode-ai/ai/providers/mistral": Mistral,
-  "@opencode-ai/ai/providers/openrouter": Openrouter,
-  "@opencode-ai/ai/providers/xai": Xai,
-  "@opencode-ai/ai/providers/openai/responses": OpenAI,
-  "@opencode-ai/ai/providers/anthropic": Anthropic,
-  "@opencode-ai/ai/providers/google": Google,
-  "@opencode-ai/ai/providers/openai-compatible": {
+  "@opencode/ai/providers/groq": Groq,
+  "@opencode/ai/providers/cerebras": Cerebras,
+  "@opencode/ai/providers/deepinfra": Deepinfra,
+  "@opencode/ai/providers/togetherai": Togetherai,
+  "@opencode/ai/providers/mistral": Mistral,
+  "@opencode/ai/providers/openrouter": Openrouter,
+  "@opencode/ai/providers/xai": Xai,
+  "@opencode/ai/providers/openai/responses": OpenAI,
+  "@opencode/ai/providers/anthropic": Anthropic,
+  "@opencode/ai/providers/google": Google,
+  "@opencode/ai/providers/openai-compatible": {
     model: (modelID: string, settings: { readonly baseURL?: string }) => {
       if (settings.baseURL === undefined) throw new Error("Compatible provider requires baseURL")
       return Compatible.model(modelID, { ...settings, baseURL: settings.baseURL })
     },
   },
-  "@opencode-ai/ai/providers/amazon-bedrock": Bedrock,
-  "@opencode-ai/ai/providers/amazon-bedrock/mantle": Mantle,
+  "@opencode/ai/providers/amazon-bedrock": Bedrock,
+  "@opencode/ai/providers/amazon-bedrock/mantle": Mantle,
 } as Readonly<Record<string, ProviderPackage.Definition>>

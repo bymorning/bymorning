@@ -1,13 +1,13 @@
 export * as ModelResolver from "./model-resolver.js"
 
-import { LanguageModel } from "@opencode-ai/ai/schema/options"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import { LLM } from "@opencode-ai/ai"
-import type { HttpMiddleware } from "@opencode-ai/ai/route/executor"
+import { GenerationOptions, LanguageModel } from "@opencode/ai"
+import { ai } from "@opencode/ai/effect"
+import { Auth } from "@opencode/ai/route"
+import type { HttpMiddleware } from "@opencode/ai/route"
 import { ModelSchema } from "@bymorning/schema/model"
 import { ProviderSchema } from "@bymorning/schema/provider"
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect"
-import { HttpClientRequest } from "effect/unstable/http"
+import { HttpClientRequest } from "effect/http"
 import { Catalog } from "./catalog.js"
 import { Integration } from "./integration.js"
 import { Model } from "./model.js"
@@ -87,10 +87,19 @@ const useFipsEndpoint = () => process.env.AWS_USE_FIPS_ENDPOINT?.toLowerCase() =
  */
 const bedrockEndpoint = (plan: Catalog.Execution): { readonly baseURL?: string } =>
   plan.routing.type === "aws-bedrock" &&
-  plan.package === "@opencode-ai/ai/providers/amazon-bedrock" &&
+  plan.package === "@opencode/ai/providers/amazon-bedrock" &&
   useFipsEndpoint()
     ? { baseURL: ProviderSchema.bedrockRuntimeAPI(plan.routing.region, { fips: true }) }
     : {}
+
+/** The generation settings (maxTokens, temperature, ...) a model's options carry. */
+const generation = (options: LanguageModel["options"]) =>
+  Object.fromEntries(
+    Object.keys(GenerationOptions.fields).flatMap((key) => {
+      const value = options?.[key as keyof typeof GenerationOptions.fields]
+      return value === undefined ? [] : [[key, value]]
+    }),
+  )
 
 export const layer = Layer.effect(
   Service,
@@ -105,19 +114,20 @@ export const layer = Layer.effect(
       if (baseURL === undefined)
         return yield* new ResolutionError({ model, reason: "transport-unsupported" })
       const prepared = yield* prepare({ execution, headers: {} })
-      const body = yield* prepared.runtimeModel.route.body.from(LLM.request({
+      const options = prepared.runtimeModel.options
+      const body = yield* prepared.runtimeModel.route.body.from(ai.request({
         model: prepared.runtimeModel,
         prompt: "",
         providerOptions: execution.selection.options,
-        ...(prepared.runtimeModel.route.defaults.generation === undefined ? {} : { generation: prepared.runtimeModel.route.defaults.generation }),
+        ...generation(options),
       })).pipe(
         Effect.flatMap(Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.Unknown))),
         Effect.mapError(() => new ResolutionError({ model, reason: "invalid-route" })),
       )
       // Preserve the caller's native request envelope; only adapter-encoded defaults are inherited.
       const envelope = new Set(["model", "messages", "input", "system", "tools", "tool_choice", "contents", "stream", "stream_options"])
-      const defaults = Object.fromEntries(Object.entries({ ...body, ...prepared.runtimeModel.route.defaults.http?.body }).filter(([key]) => !envelope.has(key)))
-      const headers = prepared.runtimeModel.route.defaults.headers ?? {}
+      const defaults = Object.fromEntries(Object.entries({ ...body, ...options?.http?.body }).filter(([key]) => !envelope.has(key)))
+      const headers = options?.http?.headers ?? {}
       const auth = execution.authentication
       if (auth.type === "none") return { model, format: execution.selection.format, baseURL, defaults, headers: Redacted.make(headers) }
       const integrationID = Integration.ID.make(auth.integration)
@@ -171,15 +181,21 @@ export const layer = Layer.effect(
         catch: () => new ResolutionError({ model, reason: "invalid-route" }),
       })
       // Authentication runs after Session HTTP hooks, on the final bytes and origin.
+      // Selection options go on the model, not the route: a model's own options (such as the GPT-5 defaults the
+      // provider package sets) take precedence over its route's, and the selection must win over both.
+      const options = selected.options
       const runtimeModel = LanguageModel.update(selected, {
         provider: model.provider,
         route: selected.route.with({
           auth: Auth.none,
           endpoint: { baseURL: urls.planned.toString().replace(/\/$/, "") },
-          headers: { ...selected.route.defaults.headers, ...input.headers },
-          providerOptions: selection.options,
-          ...(selection.format === "anthropic" ? { generation: { maxTokens: selection.info.limit.output } } : {}),
         }),
+        options: {
+          ...options,
+          http: { ...options?.http, headers: { ...options?.http?.headers, ...input.headers } },
+          providerOptions: { ...options?.providerOptions, ...selection.options },
+          ...(selection.format === "anthropic" ? { maxTokens: selection.info.limit.output } : {}),
+        },
       })
       const authentication = (
         plan.routing.type === "aws-bedrock"

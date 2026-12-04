@@ -1,7 +1,7 @@
 export * as Diagnostics from "./diagnostics.js"
 
 import { Error } from "./ai-error.js"
-import { Headers, HttpClientRequest } from "effect/unstable/http"
+import { Headers, HttpClientRequest } from "effect/http"
 
 const sensitive = /authorization|api[-_]?key|access[-_]?token|refresh[-_]?token|id[-_]?token|token|secret|credential|signature|x-amz-signature/i
 const queryKey = /^(key|sig)$/i
@@ -86,10 +86,10 @@ export const make = () => {
     ContentPolicy: (value) => new Error.ContentPolicyError({ ...value, ...details(value) }),
     InvalidProviderOutput: (value) => new Error.InvalidProviderOutputError({ ...value, ...details(value) }),
     InvalidRequest: (value) => new Error.InvalidRequestError({ ...value, ...details(value) }),
-    NoRoute: (value) => new Error.NoRouteError({ ...value, ...details(value) }),
     ProviderInternal: (value) => new Error.ProviderInternalError({ ...value, ...details(value) }),
     QuotaExceeded: (value) => new Error.QuotaExceededError({ ...value, ...details(value) }),
     RateLimit: (value) => new Error.RateLimitError({ ...value, ...details(value) }),
+    Timeout: (value) => new Error.TimeoutError({ ...value, ...details(value) }),
     Transport: (value) => new Error.TransportError({ ...value, ...details(value), url: value.url === undefined ? undefined : text(value.url) }),
     UnknownProvider: (value) => new Error.UnknownProviderError({ ...value, ...details(value) }),
     UnsupportedOperation: (value) => new Error.UnsupportedOperationError({ ...value, ...details(value) }),

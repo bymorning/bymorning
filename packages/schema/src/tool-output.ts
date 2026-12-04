@@ -4,8 +4,9 @@ export * as ToolOutput from "./tool-output.js"
 import { Schema } from "effect"
 import { ascending } from "./identifier.js"
 import { NonNegativeInt, optional, PositiveInt, statics } from "./schema.js"
+import { brand } from "./brand.js"
 
-const IDSchema = Schema.String.check(Schema.isStartsWith("out_")).pipe(Schema.brand("ToolOutput.ID"))
+const IDSchema = Schema.String.check(Schema.isStartingWith("out_")).pipe(brand("ToolOutput.ID"))
 
 /** Opaque identifier for one stored Tool output. */
 export const ID = IDSchema.pipe(

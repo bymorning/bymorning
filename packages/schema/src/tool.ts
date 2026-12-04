@@ -9,10 +9,11 @@ import { Project } from "./project.js"
 import { ProjectDirectory } from "./project-directory.js"
 import type { User } from "./user.js"
 import type { Form } from "./form.js"
+import { brand } from "./brand.js"
 
 export type Metadata = Readonly<Record<string, unknown>>
 
-export const CallID = Schema.String.pipe(Schema.brand("Tool.CallID"))
+export const CallID = Schema.String.pipe(brand("Tool.CallID"))
 export type CallID = typeof CallID.Type
 
 export type Caller =

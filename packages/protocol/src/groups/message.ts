@@ -1,7 +1,7 @@
 import * as Message from "@bymorning/schema/message"
 import * as Session from "@bymorning/schema/session"
 import { Context, Schema, SchemaTransformation } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware } from "effect/http-api"
 import { InputError, InternalError, InvalidCursorError, SessionNotFoundError } from "../errors.js"
 
 const Limit = Schema.String.check(Schema.isPattern(/^[1-9][0-9]*$/)).pipe(

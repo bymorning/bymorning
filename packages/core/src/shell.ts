@@ -1,7 +1,7 @@
 export * as Shell from "./shell.js"
 
 import { Context, Effect, Layer } from "effect"
-import { ChildProcess } from "effect/unstable/process"
+import { ChildProcess } from "effect/process"
 import { PluginHooks } from "./plugin/hooks.js"
 import { AppProcess } from "./util/process.js"
 import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/app-node"

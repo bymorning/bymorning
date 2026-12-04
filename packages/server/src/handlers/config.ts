@@ -10,7 +10,7 @@ import { CurrentActor } from "@bymorning/protocol/middleware/workspace-middlewar
 import { ForbiddenError, InputError } from "@bymorning/protocol/errors"
 import { Routing } from "@bymorning/core/routing"
 import { Effect, Schema } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 import { forbidden } from "../middleware/admin.js"
 

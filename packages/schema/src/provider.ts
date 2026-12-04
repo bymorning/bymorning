@@ -5,12 +5,13 @@ import { Schema } from "effect"
 import { AwsPartition, AwsRegion } from "./aws-region.js"
 import { NonNegativeInt, optional } from "./schema.js"
 import { Integration } from "./integration.js"
+import { brand } from "./brand.js"
 
 /** Stable code-backed Provider identity. */
 const NameValue = Schema.String.check(Schema.isPattern(/^(?!prv_).+$/))
 
 /** Stable code-backed Provider identity. */
-export const Name = NameValue.pipe(Schema.brand("Provider.Name"))
+export const Name = NameValue.pipe(brand("Provider.Name"))
 
 /** Workspace-scoped Provider name. */
 export type Name = typeof Name.Type
@@ -33,7 +34,7 @@ export type Format = typeof Format.Type
 const APIValue = Schema.String
 
 /** Provider API endpoint concatenated exactly by execution adapters. */
-export const API = APIValue.pipe(Schema.brand("Provider.API"))
+export const API = APIValue.pipe(brand("Provider.API"))
 
 /** Provider API endpoint concatenated exactly by execution adapters. */
 export type API = typeof API.Type

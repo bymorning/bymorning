@@ -1,4 +1,4 @@
-import { Message, ToolChoice } from "@opencode-ai/ai/schema/messages"
+import { Message } from "@opencode/ai"
 import { Effect, Stream } from "effect"
 import { Bus } from "../bus.js"
 import { ModelResolver } from "../model-resolver.js"
@@ -70,7 +70,7 @@ export const generate = (
         messages: context.messages,
         system: context.system,
         tools: [],
-        toolChoice: ToolChoice.make("none"),
+        toolChoice: "none",
       })
       .pipe(
         Stream.runForEach((event) => {

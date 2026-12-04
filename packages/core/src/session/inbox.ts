@@ -7,7 +7,8 @@ import { SessionInbox } from "@bymorning/schema/session-inbox"
 import { empty } from "@bymorning/schema/usage"
 import { Workspace } from "@bymorning/schema/workspace"
 import { and, asc, eq, sql } from "drizzle-orm"
-import { Array, Context, Crypto, DateTime, Effect, Layer, Option, Schema } from "effect"
+import { Array, Context, DateTime, Effect, Layer, Option, Schema } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { Bus } from "../bus.js"
 import { Database, SessionInboxTable, SessionMessageTable, SessionTable } from "../database.js"
 import { CompactionConflictError, NotFoundError, PromptConflictError, SyntheticConflictError } from "../session.js"
@@ -47,7 +48,7 @@ const existingMessage = (row: typeof SessionMessageTable.$inferSelect) => {
 export const make = (workspaceID: Workspace.ID) => Effect.gen(function* () {
   const database = yield* Database.Service
   const bus = yield* Bus.Service
-  const crypto = yield* Crypto.Crypto
+  const crypto = yield* SecureRandom.SecureRandom
   const suspended = new Set<ID>()
 
   const admit = Effect.fn("SessionInbox.admit")(function* (input: Session.PromptInput | Session.SyntheticInput | Session.CompactInput, item: SessionInbox.Item, created: Date) {
@@ -56,7 +57,7 @@ export const make = (workspaceID: Workspace.ID) => Effect.gen(function* () {
       if (item.type === "synthetic") return new SyntheticConflictError({ sessionID: input.sessionID, messageID })
       return new CompactionConflictError({ sessionID: input.sessionID, messageID })
     }
-    const id = input.id ?? (yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie))
+    const id = input.id ?? (yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie))
     const outcome = yield* database.transactRoot(Effect.gen(function* () {
       const session = yield* database.use("sessionInboxOwner", (tx) => tx.select({ id: SessionTable.id }).from(SessionTable).where(and(eq(SessionTable.workspaceID, workspaceID), eq(SessionTable.id, input.sessionID))).for("update").pipe(Effect.map(Array.head)))
       if (Option.isNone(session)) return yield* new NotFoundError({ sessionID: input.sessionID })
@@ -120,7 +121,7 @@ export const make = (workspaceID: Workspace.ID) => Effect.gen(function* () {
       const message = info.type === "user"
         ? yield* Schema.decodeUnknownEffect(User)({ id: info.id, sessionID, sequence: position, type: "user", ...info.payload, delivery: info.delivery, admittedSequence: info.admittedSequence, createdAt: info.createdAt.toISOString() }).pipe(Effect.orDie)
         : yield* Schema.decodeUnknownEffect(Synthetic)({ id: info.id, sessionID, sequence: position, type: "synthetic", ...info.payload, createdAt: info.createdAt.toISOString() }).pipe(Effect.orDie)
-      const assistantID = yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie)
+      const assistantID = yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie)
       const assistant = yield* Schema.decodeUnknownEffect(Assistant)({
         id: assistantID, sessionID, sequence: position + 1, type: "assistant", agent: session.value.agent, model: session.value.model, content: [], time: { created: now.toISOString() }, usage: empty, createdAt: now.toISOString(),
       }).pipe(Effect.orDie)

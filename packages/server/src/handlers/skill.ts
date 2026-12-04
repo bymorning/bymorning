@@ -2,7 +2,7 @@ import { Skill } from "@bymorning/core/skill"
 import { SkillError } from "@bymorning/protocol/errors"
 import { SkillSchema } from "@bymorning/schema/skill"
 import { Effect } from "effect"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api.js"
 import { forbidden, requireAdmin } from "../middleware/admin.js"
 

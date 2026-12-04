@@ -3,8 +3,9 @@ export * as Form from "./form.js"
 import { Schema } from "effect"
 import { ascending, SessionID } from "./identifier.js"
 import { NonNegativeInt, optional, statics } from "./schema.js"
+import { brand } from "./brand.js"
 
-const IDSchema = Schema.String.check(Schema.isStartsWith("frm_")).pipe(Schema.brand("Form.ID"))
+const IDSchema = Schema.String.check(Schema.isStartingWith("frm_")).pipe(brand("Form.ID"))
 export const ID = IDSchema.pipe(
   statics((schema: typeof IDSchema) => ({ create: (id?: string) => schema.make(id ?? `frm_${ascending()}`) })),
 )

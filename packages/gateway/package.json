@@ -20,7 +20,7 @@
     "@bymorning/schema": "workspace:*",
     "@bymorning/util": "workspace:*",
     "@modelcontextprotocol/server": "2.3.1",
-    "@opencode-ai/ai": "catalog:",
+    "@opencode/ai": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {

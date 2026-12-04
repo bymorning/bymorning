@@ -1,7 +1,7 @@
 import { Session } from "@bymorning/schema/session"
 import { NodeHttpServer } from "@effect/platform-node"
 import { Cause, Context, Deferred, Effect, Exit, Layer, Schema, Stream } from "effect"
-import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
+import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { createServer } from "node:http"
 
 /** The model request purposes emitted by the Session model hook. */

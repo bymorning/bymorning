@@ -1,7 +1,7 @@
 import { Credential, Integration, Plugin } from "@bymorning/plugin/effect"
 import type { Context as EffectPluginContext, Plugin as EffectPlugin } from "@bymorning/plugin/effect/plugin"
 import { Effect, Schema } from "effect"
-import { HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest } from "effect/http"
 import { googleGmail } from "./google.js"
 import { gmailOpenAPI } from "./openapi.js"
 

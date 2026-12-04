@@ -3,7 +3,7 @@ import * as ToolUsage from "@bymorning/schema/tool-usage"
 import * as User from "@bymorning/schema/user"
 import * as Workspace from "@bymorning/schema/workspace"
 import { Schema, SchemaTransformation } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { InputError, InternalError, InvalidCursorError } from "../errors.js"
 
 const Cursor = Schema.String.check(Schema.isMinLength(1), Schema.isPattern(/^[A-Za-z0-9_-]+$/))

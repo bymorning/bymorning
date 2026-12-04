@@ -238,7 +238,7 @@ export const layer = Layer.effect(
       Config.withDefault(365),
       Effect.orDie,
     )
-    const stdout = yield* Config.boolean("AUDIT_STDOUT").pipe(Config.withDefault(true), Effect.orDie)
+    const stdout = yield* Config.Boolean("AUDIT_STDOUT").pipe(Config.withDefault(true), Effect.orDie)
     const store = make(database)
 
     const record = Effect.fn("Audit.record")(function* (input: RecordInput) {

@@ -1,6 +1,6 @@
 export * as SessionRetry from "./retry.js"
 
-import { AIError } from "@opencode-ai/ai/schema/errors"
+import { AIError } from "@opencode/ai"
 import type { ID } from "@bymorning/schema/message"
 import { Session } from "@bymorning/schema/session"
 import { SessionError } from "@bymorning/schema/session-error"
@@ -99,7 +99,7 @@ function isRetryable(error: AIError) {
     case "QuotaExceeded":
     case "ContentPolicy":
     case "InvalidRequest":
-    case "NoRoute":
+    case "Timeout":
     case "UnsupportedOperation":
       return false
   }

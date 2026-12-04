@@ -1,7 +1,7 @@
 import * as ApiKey from "@bymorning/schema/api-key"
 import * as ServiceAccount from "@bymorning/schema/service-account"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import { ForbiddenError, InputError, InternalError, ServiceAccountNotFoundError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

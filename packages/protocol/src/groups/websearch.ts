@@ -1,6 +1,6 @@
 import { WebSearch } from "@bymorning/schema/websearch"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { InvalidRequestError, ServiceUnavailableError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

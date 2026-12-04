@@ -1,10 +1,11 @@
 import type { LLMGateway } from "@bymorning/schema/llm-gateway"
+import { AI, ai } from "@opencode/ai/effect"
 import { Tokens } from "@bymorning/schema/usage"
 import type { Principal } from "@bymorning/schema/usage"
 import type { Workspace } from "@bymorning/schema/workspace"
 import { Context, Effect, Layer, Option, Redacted, Schema, type Scope, Stream } from "effect"
 import { Sse } from "./sse.js"
-import { Headers, HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { Headers, HttpClient, HttpClientRequest } from "effect/http"
 import type { ModelResolver } from "@bymorning/core/model-resolver"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../llm-gateway.js"
@@ -18,12 +19,10 @@ import {
 } from "./failure.js"
 import { adapters } from "./protocol.js"
 import type { Plugin } from "@bymorning/core/plugin"
-import { LLMClient } from "@opencode-ai/ai/route/client"
-import { RequestExecutor } from "@opencode-ai/ai/route/executor"
+import { RequestExecutor } from "@opencode/ai/route"
 import { Translation } from "./translation/exchange.js"
 import { Output } from "./translation/output.js"
-import { request } from "@opencode-ai/ai/llm"
-import { Message } from "@opencode-ai/ai/schema/messages"
+import { Message } from "@opencode/ai"
 
 const maximumEventBytes = 16 * 1024 * 1024
 
@@ -76,14 +75,14 @@ export const layer = Layer.effect(
   Effect.gen(function* () {
     const http = yield* HttpClient.HttpClient
     const translate = yield* Translation.make
-    const client = yield* LLMClient.Service
+    const client = yield* AI.Service
     return Service.of({
       judge: Effect.fn("LLMGateway.Exchange.judge")(function* (input) {
         let text = ""
         let usage: Parameters<typeof Output.tokens>[0]
         yield* client
           .stream(
-            request({
+            ai.request({
               model: input.destination.runtimeModel,
               system: input.system,
               messages: [Message.user(input.prompt)],
@@ -248,7 +247,7 @@ export const layer = Layer.effect(
       }),
     })
   }),
-).pipe(Layer.provide(Layer.fresh(LLMClient.layer.pipe(Layer.provide(RequestExecutor.layer)))))
+).pipe(Layer.provide(Layer.fresh(AI.layer.pipe(Layer.provide(RequestExecutor.layer)))))
 
 const responseHeaders = (upstream: Headers.Headers, endpointID: string, model: string, requestID: string) => {
   let headers = Headers.empty

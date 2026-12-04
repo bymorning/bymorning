@@ -1,10 +1,11 @@
 import { Schema } from "effect"
+import { brand } from "./brand.js"
 
 /** Canonical Message identifier schema. */
-export const MessageID = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("Message.ID"))
+export const MessageID = Schema.String.check(Schema.isUUID()).pipe(brand("Message.ID"))
 
 /** Canonical Session identifier schema. */
-export const SessionID = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("Session.ID"))
+export const SessionID = Schema.String.check(Schema.isUUID()).pipe(brand("Session.ID"))
 
 const length = 26
 const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"

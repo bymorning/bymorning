@@ -9,9 +9,9 @@ import { PluginHooks } from "../../src/plugin/hooks.js"
 import { Provider } from "../../src/provider.js"
 import { SessionModelRequest } from "../../src/session/model-request.js"
 import { ModelResolver } from "../../src/model-resolver.js"
-import { configure } from "@opencode-ai/ai/providers/openai-compatible"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import type { HttpMiddleware } from "@opencode-ai/ai/route/executor"
+import { configure } from "@opencode/ai/providers/openai-compatible"
+import { Auth } from "@opencode/ai/route"
+import type { HttpMiddleware } from "@opencode/ai/route"
 
 const SOL = ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-v4-pro" })
 const TERRA = ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-v4-flash" })

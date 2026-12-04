@@ -1,6 +1,6 @@
 import { NodeHttpServer } from "@effect/platform-node"
 import { Effect, Layer, ManagedRuntime, Redacted } from "effect"
-import { HttpRouter, HttpServer, HttpServerResponse } from "effect/unstable/http"
+import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http"
 import { afterEach, describe, expect, it } from "vitest"
 import { connect } from "node:tls"
 import { request } from "node:https"
@@ -23,7 +23,7 @@ const listen = async (tls?: Application.TLS) => {
   runtimes.push(runtime)
   const server = await runtime.runPromise(HttpServer.HttpServer)
   const address = server.address
-  if (address._tag !== "TcpAddress") throw new Error("expected a TCP listener")
+  if (address._tag === "UnixPathAddress") throw new Error("expected a TCP listener")
   return address.port
 }
 

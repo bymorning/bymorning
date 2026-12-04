@@ -1,6 +1,6 @@
 export * as SessionTitle from "./title.js"
 
-import { Message, ToolChoice } from "@opencode-ai/ai/schema/messages"
+import { Message } from "@opencode/ai"
 import { User } from "@bymorning/schema/message"
 import { Session } from "@bymorning/schema/session"
 import { SessionEvent } from "@bymorning/schema/session-event"
@@ -146,7 +146,7 @@ export const make = (
           messages: [Message.user(user.text)],
           system: PROMPT,
           tools: [],
-          toolChoice: ToolChoice.make("none"),
+          toolChoice: "none",
         })
         .pipe(
           Stream.runForEach((event) => {

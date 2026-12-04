@@ -1,6 +1,6 @@
 import * as Provider from "@bymorning/schema/provider"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { ForbiddenError, InputError, ServiceUnavailableError } from "../errors.js"
 import { IntegrationInfo } from "../integration-info.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"

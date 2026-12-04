@@ -4,7 +4,7 @@ import { LayerNode } from "@bymorning/util/effect/layer-node"
 import { type EffectPgQueryEffectHKT, type EffectPgQueryResultHKT, makeWithDefaults } from "drizzle-orm/effect-postgres"
 import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect"
 import { Cause, Config, Context, Effect, Layer, Redacted, Ref, Schema } from "effect"
-import type { SqlError } from "effect/unstable/sql/SqlError"
+import type { SqlError } from "effect/sql/SqlError"
 
 /** Acquired Drizzle client shared by Core persistence modules. */
 export type Client = Effect.Success<ReturnType<typeof makeWithDefaults>>

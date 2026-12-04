@@ -1,7 +1,8 @@
 import { Schema } from "effect"
+import { brand } from "./brand.js"
 
 /** A storage implementation identity. */
-export const ID = Schema.NonEmptyString.pipe(Schema.brand("Storage.ID"))
+export const ID = Schema.NonEmptyString.pipe(brand("Storage.ID"))
 /** A storage implementation identity. */
 export type ID = typeof ID.Type
 

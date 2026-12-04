@@ -5,24 +5,24 @@ import { Agent } from "@bymorning/schema/agent"
 import { Model as ModelSchema } from "@bymorning/schema/model"
 import { Session } from "@bymorning/schema/session"
 import { NodeCrypto } from "@effect/platform-node"
-import { LLM } from "@opencode-ai/ai"
-import { TestLLM } from "@opencode-ai/ai/testing"
-import * as OpenAIChat from "@opencode-ai/ai/protocols/openai-chat"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import { configure } from "@opencode-ai/ai/providers/openai-compatible"
-import { configure as configureGoogle } from "@opencode-ai/ai/providers/google"
-import { LLMEvent } from "@opencode-ai/ai/schema/events"
+import { TestLLM } from "@opencode/ai/testing"
+import * as OpenAIChat from "@opencode/ai/protocols/openai-chat"
+import { Auth } from "@opencode/ai/route"
+import { configure } from "@opencode/ai/providers/openai-compatible"
+import { configure as configureGoogle } from "@opencode/ai/providers/google"
+import { StreamEvent } from "@opencode/ai"
 import {
   AIError,
   AuthenticationError,
   HttpContext,
+  InvalidRequestError,
   RateLimitError,
-} from "@opencode-ai/ai/schema/errors"
-import { classifyProviderFailure } from "@opencode-ai/ai/provider-error"
-import { Message, type LLMRequest } from "@opencode-ai/ai/schema/messages"
-import type { Interface } from "@opencode-ai/ai/route/client"
+} from "@opencode/ai"
+import { classifyProviderFailure } from "@opencode/ai/route"
+import { Message, type LLMRequest } from "@opencode/ai"
+import { ai, type AI } from "@opencode/ai/effect"
 import { Effect, Layer, Stream } from "effect"
-import { Headers } from "effect/unstable/http"
+import { Headers } from "effect/http"
 import { expect, test } from "vitest"
 import { Database } from "../src/database.js"
 import { providerSessionError } from "../src/session/provider-error.js"
@@ -36,7 +36,7 @@ const context = {
   requestedModel: modelRef,
   model: modelRef,
 }
-const http: import("@opencode-ai/ai/route/executor").HttpMiddleware = (request, handler) => handler(request)
+const http: import("@opencode/ai/route").HttpMiddleware = (request, handler) => handler(request)
 const runtimeModel = (id: string) =>
   configure({ provider: "deepseek", baseURL: "https://api.deepseek.com", auth: Auth.none }).model(id)
 
@@ -44,7 +44,7 @@ test("normalizes five OpenAI Chat calls that reuse one provider index", async ()
   const model = OpenAIChat.route
     .with({ endpoint: { baseURL: "https://openai.test/v1/" }, auth: Auth.none })
     .model({ id: "test" })
-  const request = LLM.request({ id: "request", model, prompt: "run five tools" })
+  const request = ai.request({ model, prompt: "run five tools" })
   const chunks = [
     ...Array.from({ length: 5 }, (_, value) => [
       {
@@ -78,7 +78,7 @@ test("normalizes five OpenAI Chat calls that reuse one provider index", async ()
   const result = await Effect.runPromise(
     Effect.reduce(
       chunks,
-      () => [OpenAIChat.protocol.stream.initial(request), [] as ReadonlyArray<LLMEvent>] as const,
+      () => [OpenAIChat.protocol.stream.initial(request), [] as ReadonlyArray<StreamEvent>] as const,
       ([state, emitted], chunk) =>
         OpenAIChat.protocol.stream
           .step(state, chunk)
@@ -90,7 +90,7 @@ test("normalizes five OpenAI Chat calls that reuse one provider index", async ()
   const events = [...result[1], ...(halted === undefined ? [] : await Effect.runPromise(halted))]
   expect(events.filter((event) => event.type === "tool-call")).toEqual(
     Array.from({ length: 5 }, (_, value) =>
-      LLMEvent.toolCall({ id: `call_${value}`, name: "lookup", input: { value } }),
+      StreamEvent.toolCall({ id: `call_${value}`, name: "lookup", input: { value } }),
     ),
   )
 })
@@ -105,13 +105,11 @@ test("fails unknown Providers before execution", async () => {
 
 test("constructs the physical Bymorning model and owns streaming", async () => {
   const requests: LLMRequest[] = []
-  const client: Interface = {
-    compact: () => Effect.die("unused"),
+  const client: Pick<AI.Interface, "stream"> = {
     stream: (request) => {
       requests.push(request)
-      return Stream.make(LLMEvent.textDelta({ id: "text", text: "hello" }))
+      return Stream.make(StreamEvent.textDelta({ id: "text", text: "hello" }))
     },
-    generate: () => Effect.die("unused"),
   }
   const result = await Effect.runPromise(
     Effect.gen(function* () {
@@ -131,7 +129,8 @@ test("constructs the physical Bymorning model and owns streaming", async () => {
     }).pipe(Effect.provide(Layer.merge(Model.layer, Provider.layerWith(client)))),
   )
 
-  expect(result).toHaveLength(1)
+  // Provider frames the call as one step around the protocol events.
+  expect(Array.from(result, (event) => event.type)).toEqual(["step-start", "text-delta"])
   expect(requests).toHaveLength(1)
   expect(requests[0]?.model).toMatchObject({ id: "deepseek-v4-pro", provider: "deepseek" })
   const route = requests[0]?.model.route
@@ -149,16 +148,13 @@ test("constructs the physical Bymorning model and owns streaming", async () => {
 })
 
 test("preserves provider context overflow classification", async () => {
-  const client: Interface = {
-    compact: () => Effect.die("unused"),
+  const client: Pick<AI.Interface, "stream"> = {
     stream: () =>
-      Stream.make(
-        LLMEvent.providerError({
-          message: "maximum context length exceeded",
-          classification: "context-overflow",
+      Stream.fail(
+        new AIError({
+          reason: new InvalidRequestError({ message: "maximum context length exceeded", classification: "context-overflow" }),
         }),
       ),
-    generate: () => Effect.die("unused"),
   }
   const error = await Effect.runPromise(
     Effect.gen(function* () {
@@ -180,11 +176,12 @@ test("preserves provider context overflow classification", async () => {
   expect(error).toBeInstanceOf(Provider.ContextOverflowError)
 })
 
-test("surfaces event-level provider errors", async () => {
-  const client: Interface = {
-    compact: () => Effect.die("unused"),
-    stream: () => Stream.make(LLMEvent.providerError({ message: "payload rejected", classification: "payload-too-large" })),
-    generate: () => Effect.die("unused"),
+test("surfaces provider errors raised on the stream", async () => {
+  const client: Pick<AI.Interface, "stream"> = {
+    stream: () =>
+      Stream.fail(
+        new AIError({ reason: new InvalidRequestError({ message: "payload rejected", classification: "payload-too-large" }) }),
+      ),
   }
   const error = await Effect.runPromise(
     Effect.gen(function* () {
@@ -208,14 +205,12 @@ test("surfaces event-level provider errors", async () => {
 })
 
 test("restores unknown only for implicit OpenAI Chat finishes", async () => {
-  const streams: Array<ReadonlyArray<LLMEvent>> = [
-    [LLMEvent.finish({ reason: { normalized: "stop" } })],
-    [LLMEvent.stepFinish({ index: 0, reason: { normalized: "stop", raw: "stop" } })],
-    [LLMEvent.finish({ reason: { normalized: "stop" } })],
+  const streams: Array<ReadonlyArray<StreamEvent>> = [
+    [StreamEvent.finish({ reason: "stop" })],
+    [StreamEvent.stepFinish({ index: 0, reason: "stop", raw: "stop" })],
+    [StreamEvent.finish({ reason: "stop" })],
   ]
-  const client: Interface = {
-    compact: () => Effect.die("unused"),
-    generate: () => Effect.die("unused"),
+  const client: Pick<AI.Interface, "stream"> = {
     stream: () => Stream.fromIterable(streams.shift() ?? []),
   }
   const results = await Effect.runPromise(
@@ -240,9 +235,15 @@ test("restores unknown only for implicit OpenAI Chat finishes", async () => {
     }).pipe(Effect.provide(Layer.merge(Model.layer, Provider.layerWith(client)))),
   )
 
-  expect(results[0][0]).toMatchObject({ type: "finish", reason: { normalized: "unknown" } })
-  expect(results[1][0]).toMatchObject({ type: "step-finish", reason: { normalized: "stop", raw: "stop" } })
-  expect(results[2][0]).toMatchObject({ type: "finish", reason: { normalized: "stop" } })
+  // The synthesized step-finish carries the same normalized reason as its finish.
+  expect(Array.from(results[0])).toMatchObject([
+    { type: "step-start", index: 0 },
+    { type: "step-finish", index: 0, reason: "unknown" },
+    { type: "finish", reason: "unknown" },
+  ])
+  // A stream that frames its own steps passes through unchanged.
+  expect(Array.from(results[1])).toMatchObject([{ type: "step-finish", reason: "stop", raw: "stop" }])
+  expect(Array.from(results[2]).at(-1)).toMatchObject({ type: "finish", reason: "stop" })
 })
 
 test("preserves classified AI failures for the Session retry policy", async () => {
@@ -250,7 +251,7 @@ test("preserves classified AI failures for the Session retry policy", async () =
     reason: new RateLimitError({ message: "limited", retryAfterMs: 5_000 }),
   })
   const error = await Effect.runPromise(
-    TestLLM.Service.use((llm) =>
+    TestLLM.Test.use((llm) =>
       Effect.gen(function* () {
         yield* llm.push(Stream.fail(failure))
         const models = yield* Model.Service
@@ -266,8 +267,8 @@ test("preserves classified AI failures for the Session retry policy", async () =
             messages: [Message.user("prompt")],
           })
           .pipe(Stream.runDrain)
-      }).pipe(Effect.provide(Layer.merge(Model.layer, Provider.layerWith(llm.client))), Effect.flip),
-    ).pipe(Effect.provide(TestLLM.layer())),
+      }).pipe(Effect.provide(Layer.merge(Model.layer, Provider.layerWith(llm))), Effect.flip),
+    ).pipe(Effect.provide(TestLLM.testLayer())),
   )
 
   expect(error).toEqual(
@@ -336,10 +337,8 @@ test("a Bedrock token quota reaches the Session as a rate limit with the provide
       rawBody: JSON.stringify({ message: bedrockQuota }),
     }),
   })
-  const client: Interface = {
+  const client: Pick<AI.Interface, "stream"> = {
     stream: () => Stream.fail(failure),
-    compact: () => Effect.die("unused"),
-    generate: () => Effect.die("unused"),
   }
   const error = await Effect.runPromise(
     Effect.gen(function* () {
@@ -382,10 +381,8 @@ test("preserves redacted HTTP provider failure details with a local body cap", a
       }),
     }),
   })
-  const client: Interface = {
+  const client: Pick<AI.Interface, "stream"> = {
     stream: () => Stream.fail(failure),
-    compact: () => Effect.die("unused"),
-    generate: () => Effect.die("unused"),
   }
   const error = await Effect.runPromise(
     Effect.gen(function* () {
@@ -422,17 +419,15 @@ test("preserves redacted HTTP provider failure details with a local body cap", a
 
 test("persists one session usage observation before forwarding a provider Step finish", async () => {
   const records: Array<Record<string, unknown>> = []
-  const client: Interface = {
-    compact: () => Effect.die("unused"),
+  const client: Pick<AI.Interface, "stream"> = {
     stream: () =>
       Stream.make(
-        LLMEvent.stepFinish({
+        StreamEvent.stepFinish({
           index: 0,
-          reason: { normalized: "content-filter" },
+          reason: "content-filter",
           usage: { inputTokens: 10, nonCachedInputTokens: 8, outputTokens: 3 },
         }),
       ),
-    generate: () => Effect.die("unused"),
   }
   const database = Layer.succeed(Database.Service, Database.Service.of({
     use: ((_label: string, operation: (database: unknown) => Effect.Effect<unknown>) => operation({

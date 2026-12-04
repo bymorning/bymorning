@@ -1,7 +1,7 @@
 import { Audit } from "@bymorning/schema/audit"
 import { Account } from "@bymorning/schema/account"
 import { Schema, SchemaTransformation } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { InputError, InternalError, InvalidCursorError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

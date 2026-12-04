@@ -6,19 +6,17 @@ import type { ID as MessageID } from "@bymorning/schema/message"
 import type { Model as ModelSchema } from "@bymorning/schema/model"
 import type { Session } from "@bymorning/schema/session"
 import type { ModelRequestPurpose } from "@bymorning/plugin/session-hooks"
-import { isContextOverflowFailure } from "@opencode-ai/ai"
-import type { Message } from "@opencode-ai/ai/schema/messages"
-import type { RequestInput } from "@opencode-ai/ai/llm"
-import { request } from "@opencode-ai/ai/llm"
-import { LLMClient } from "@opencode-ai/ai/route/client"
-import type { Service as LLMClientService } from "@opencode-ai/ai/route/client"
-import { RequestExecutor } from "@opencode-ai/ai/route/executor"
-import type { HttpHandler, HttpMiddleware } from "@opencode-ai/ai/route/executor"
-import { LanguageModel } from "@opencode-ai/ai/schema/options"
-import type { LLMEvent } from "@opencode-ai/ai/schema/events"
-import { AIError } from "@opencode-ai/ai/schema/errors"
+import { isContextOverflow } from "@opencode/ai"
+import type { Message } from "@opencode/ai"
+import type { LLMRequestInput } from "@opencode/ai"
+import { AI, ai } from "@opencode/ai/effect"
+import { RequestExecutor } from "@opencode/ai/route"
+import type { HttpHandler, HttpMiddleware } from "@opencode/ai"
+import { LanguageModel } from "@opencode/ai"
+import { StreamEvent } from "@opencode/ai"
+import { AIError } from "@opencode/ai"
 import { Context, Effect, Layer, Option, Schema, Stream } from "effect"
-import type { HttpClientRequest } from "effect/unstable/http"
+import type { HttpClientRequest } from "effect/http"
 import type { Model } from "./model.js"
 import { Integration } from "./integration.js"
 import { nativeRegistry, registry } from "./provider/registry.js"
@@ -76,10 +74,10 @@ export interface StreamInput {
   readonly runtimeModel: LanguageModel
   readonly authentication: HttpMiddleware
   readonly messages: ReadonlyArray<Message>
-  readonly system?: RequestInput["system"]
-  readonly tools?: RequestInput["tools"]
-  readonly toolChoice?: RequestInput["toolChoice"]
-  readonly providerOptions?: RequestInput["providerOptions"]
+  readonly system?: LLMRequestInput["system"]
+  readonly tools?: LLMRequestInput["tools"]
+  readonly toolChoice?: LLMRequestInput["toolChoice"]
+  readonly providerOptions?: LLMRequestInput["providerOptions"]
   readonly http: HttpMiddleware
 }
 
@@ -87,7 +85,7 @@ export interface StreamInput {
 export interface Interface {
   readonly get: (provider: Provider.Name) => Effect.Effect<Provider.Info, NotFoundError>
   readonly list: Effect.Effect<ReadonlyArray<Provider.Info>>
-  readonly stream: (input: StreamInput) => Stream.Stream<LLMEvent, FailureError | ContextOverflowError>
+  readonly stream: (input: StreamInput) => Stream.Stream<StreamEvent, FailureError | ContextOverflowError>
 }
 
 /** Code-backed Provider discovery and physical inference. */
@@ -119,10 +117,11 @@ export const integrationLayer = Layer.effectDiscard(
   })),
 )
 
-const serviceLayer = Layer.effect<Service, Interface, never, LLMClientService>(
-  Service,
+/** The one AI operation Provider uses; tests supply it without the media clients. */
+type Client = Pick<AI.Interface, "stream">
+
+const make = (client: Client) =>
   Effect.gen(function* () {
-    const client = yield* LLMClient.Service
     const bundled = [...registry, ...nativeRegistry].map((definition): Provider.Info => ({
       ...definition.info,
       execution: Schema.decodeUnknownSync(Provider.Execution)({
@@ -155,7 +154,7 @@ const serviceLayer = Layer.effect<Service, Interface, never, LLMClientService>(
                 return handler(authenticated)
               }))
             return client.stream(
-              request({
+              ai.request({
                 model: runtimeModel,
                 messages: input.messages,
                 ...(input.system === undefined ? {} : { system: input.system }),
@@ -176,19 +175,13 @@ const serviceLayer = Layer.effect<Service, Interface, never, LLMClientService>(
             }),
         }),
       ).pipe(
-        Stream.map((event): LLMEvent => normalizeFinish(event, runtimeModel)),
-        Stream.mapEffect((event) => {
-          if (event.type !== "provider-error") return Effect.succeed(event)
-          const failure = { ...event, message: diagnostics.text(event.message) }
-          const error = isContextOverflowFailure(failure)
-            ? new ContextOverflowError({ cause: failure })
-            : providerFailure(failure, input)
-          return Effect.fail(error)
-        }),
+        Stream.map((event): StreamEvent => normalizeFinish(event, runtimeModel)),
+        Stream.map(stepFraming()),
+        Stream.flattenIterable,
         Stream.mapError((cause) => {
           if (cause instanceof FailureError || cause instanceof ContextOverflowError) return cause
           const failure = cause instanceof AIError ? diagnostics.error(cause) : cause
-          return isContextOverflowFailure(failure) ? new ContextOverflowError({ cause: failure }) : providerFailure(
+          return isContextOverflow(failure) ? new ContextOverflowError({ cause: failure }) : providerFailure(
             failure, input, cause instanceof AIError && diagnostics.truncated(cause),
           )
         }),
@@ -211,12 +204,13 @@ const serviceLayer = Layer.effect<Service, Interface, never, LLMClientService>(
       )
     })
     return Service.of({ get, list, stream })
-  }),
-)
+  })
 
-const routedLayer = Layer.provide<LLMClientService, never, Service, RequestExecutor.Service, never, LLMClientService>(
+const serviceLayer = Layer.effect(Service, Effect.flatMap(AI.Service, make))
+
+const routedLayer = Layer.provide<AI.Service, never, Service, RequestExecutor.Service, never, AI.Service>(
   serviceLayer,
-  LLMClient.layer,
+  AI.layer,
 )
 const productionLayer = Layer.provide<RequestExecutor.Service, never, Service, never, never, RequestExecutor.Service>(
   routedLayer,
@@ -224,8 +218,7 @@ const productionLayer = Layer.provide<RequestExecutor.Service, never, Service, n
 )
 
 /** Build Provider inference with an explicit client for request-parity tests. */
-export const layerWith = (client: import("@opencode-ai/ai").LLMClientShape): Layer.Layer<Service, never, never> =>
-  serviceLayer.pipe(Layer.provide(Layer.succeed(LLMClient.Service, LLMClient.Service.of(client))))
+export const layerWith = (client: Client): Layer.Layer<Service, never, never> => Layer.effect(Service, make(client))
 
 /** Build Provider inference with an explicit physical request executor. */
 export const layerWithExecutor = (executor: RequestExecutor.Interface): Layer.Layer<Service, never, never> =>
@@ -250,9 +243,9 @@ const categories = {
   ProviderInternal: "internal",
   InvalidRequest: "invalid-request",
   InvalidProviderOutput: "unknown",
-  NoRoute: "unknown",
   UnknownProvider: "unknown",
   UnsupportedOperation: "invalid-request",
+  Timeout: "transport",
 } as const satisfies Record<AIError["reason"]["_tag"], typeof FailureError.fields.category.Type>
 
 const ProviderErrorBody = Schema.fromJsonString(
@@ -265,23 +258,6 @@ const ProviderErrorBody = Schema.fromJsonString(
 )
 
 function providerFailure(cause: unknown, input: StreamInput, bodyTruncated = false) {
-  if (
-    typeof cause === "object" &&
-    cause !== null &&
-    "type" in cause &&
-    cause.type === "provider-error" &&
-    "message" in cause &&
-    typeof cause.message === "string"
-  )
-    return new FailureError({
-      cause,
-      message: cause.message,
-      category:
-        "classification" in cause && cause.classification === "payload-too-large" ? "invalid-request" : "unknown",
-      provider: input.selection.info.provider,
-      model: input.selection.info.apiID,
-    })
-
   if (!(cause instanceof AIError))
     return new FailureError({
       cause,
@@ -321,16 +297,47 @@ function providerFailure(cause: unknown, input: StreamInput, bodyTruncated = fal
  * was supplied by the provider.
  */
 function normalizeFinish(
-  event: LLMEvent,
+  event: StreamEvent,
   model: LanguageModel,
-): LLMEvent {
+): StreamEvent {
   if (model.route.protocol === "openai-chat" &&
     (event.type === "step-finish" || event.type === "finish") &&
-    event.reason.normalized === "stop" &&
-    event.reason.raw === undefined) {
-    return { ...event, reason: { ...event.reason, normalized: "unknown" } }
+    event.reason === "stop" &&
+    event.raw === undefined) {
+    return { ...event, reason: "unknown" }
   }
   return event
+}
+
+/**
+ * One provider call is one model step. @opencode/ai 2.x protocols no longer emit `step-start`/`step-finish` (only its
+ * multi-turn loop does), so frame the call as step 0: a start before the first event and a finish, carrying the
+ * reason and usage, just before `finish`. A stream that frames its own steps passes through unchanged.
+ */
+function stepFraming() {
+  let framed = false
+  let started = false
+  return (event: StreamEvent): ReadonlyArray<StreamEvent> => {
+    if (event.type === "step-start" || event.type === "step-finish") {
+      framed = true
+      return [event]
+    }
+    if (framed) return [event]
+    const start = started ? [] : [StreamEvent.stepStart({ index: 0 })]
+    started = true
+    if (event.type !== "finish") return [...start, event]
+    return [
+      ...start,
+      StreamEvent.stepFinish({
+        index: 0,
+        reason: event.reason,
+        ...(event.detail === undefined ? {} : { detail: event.detail }),
+        ...(event.raw === undefined ? {} : { raw: event.raw }),
+        ...(event.usage === undefined ? {} : { usage: event.usage }),
+      }),
+      event,
+    ]
+  }
 }
 
 /** OpenAI Chat can legitimately close an SSE stream without a finish reason. */

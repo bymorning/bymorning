@@ -5,8 +5,9 @@ import { optional } from "./schema.js"
 import { Event as EventSchema } from "./event.js"
 import { ascending } from "./identifier.js"
 import { NonNegativeInt, statics } from "./schema.js"
+import { brand } from "./brand.js"
 
-const IDSchema = Schema.String.check(Schema.isStartsWith("sh_")).pipe(Schema.brand("Shell.ID"))
+const IDSchema = Schema.String.check(Schema.isStartingWith("sh_")).pipe(brand("Shell.ID"))
 
 export const ID = IDSchema.pipe(
   statics((schema: typeof IDSchema) => {

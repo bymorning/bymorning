@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
+import { ai } from "@opencode/ai/effect"
 import { NodeCrypto } from "@effect/platform-node"
 import { ConfigProvider, Effect, Layer } from "effect"
-import { HttpClientRequest, HttpClientResponse } from "effect/unstable/http"
-import { request } from "@opencode-ai/ai/llm"
+import { HttpClientRequest, HttpClientResponse } from "effect/http"
 import { expect, test } from "vitest"
 import { AwsCredential } from "../src/aws-credential.js"
 import { Integration } from "../src/integration.js"
@@ -130,7 +130,7 @@ test("Integration selects deployment credentials and resolves them afresh for ea
           },
           headers: {},
         })
-        const canonical = request({ model: prepared.runtimeModel, prompt: "hello" })
+        const canonical = ai.request({ model: prepared.runtimeModel, prompt: "hello" })
         const body = yield* prepared.runtimeModel.route.body.from(canonical)
         const url = id.startsWith("amazon.")
           ? `https://bedrock-runtime.eu-west-1.amazonaws.com/model/${encodeURIComponent(id)}/converse-stream`

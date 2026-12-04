@@ -28,7 +28,7 @@ Sessions and the LLM Gateway can invoke every catalogued Bedrock language model
 whose transport is supported, without an individual model or region approval
 manifest. The gateway accepts its existing OpenAI Chat, OpenAI Responses,
 Anthropic Messages, and Google Generate formats and returns the caller's format.
-Converse and Mantle execution use the installed `@opencode-ai/ai` package. AWS
+Converse and Mantle execution use the installed `@opencode/ai` package. AWS
 credentials are selected by Integration and resolved when a request needs them.
 
 The user approved reuse of that package's existing AWS dependencies after an
@@ -46,8 +46,8 @@ resolution, and changed credentials on successive signatures.
 - `packages/core/src/llm-gateway/catalog.ts` drops `bedrock-converse` entries.
 - `ModelResolver.native` rejects regional execution; Gateway currently calls
   it for every request.
-- Installed `@opencode-ai/ai@0.0.0-beta-19192` exports Converse and Mantle
-  providers, canonical `LLMRequest`/`LLMEvent` types, and an Effect LLM client.
+- Installed `@opencode/ai@2.4.4` exports Converse and Mantle
+  providers, canonical `LLMRequest`/`StreamEvent` types, and the Effect `AI` service.
   ByMorning does not use the library's Bedrock authentication: deployment
   credentials come from Core's `AwsCredential` (the host binds the AWS SDK
   default chain from `@bymorning/backend-aws`, resolved per request), and the
@@ -77,12 +77,12 @@ that the current ByMorning Config schema already accepts provider authoring):
 
 ```jsonc
 {
-  "package": "@opencode-ai/ai/providers/amazon-bedrock",
+  "package": "@opencode/ai/providers/amazon-bedrock",
   "settings": {},
   "models": {
     "amazon.nova-pro-v1:0": {},
     "openai.gpt-oss-120b": {
-      "package": "@opencode-ai/ai/providers/amazon-bedrock/mantle"
+      "package": "@opencode/ai/providers/amazon-bedrock/mantle"
     }
   }
 }
@@ -289,7 +289,7 @@ server/handlers/llm-gateway.ts
     Limiter.consume -> Budget.reserve
     ModelResolver.prepare(execution)
       Integration: selected connection
-      declared @opencode-ai/ai package: model(modelID, merged settings)
+      declared @opencode/ai package: model(modelID, merged settings)
     private Exchange
       LLMClient.stream(canonical request, final authentication)
         Integration.resolve(selected connection)

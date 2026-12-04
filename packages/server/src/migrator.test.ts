@@ -34,10 +34,19 @@ describe("PostgreSQL migrator", () => {
         Effect.scoped,
       ),
     )
-  /** Run a multi-statement script through the simple query protocol. */
+  /**
+   * Run a fixture script one statement at a time, in order on one connection. @effect/sql-pg sends every query
+   * through the extended protocol, which takes a single statement; these scripts hold no `;` inside literals.
+   */
   const execute = (script: string, database: Redacted.Redacted<string>) =>
     Effect.runPromise(
-      PgClient.PgClient.use((sql) => sql.unsafe(script)).pipe(Effect.provide(client(database)), Effect.scoped),
+      PgClient.PgClient.use((sql) =>
+        Effect.forEach(
+          script.split(";").filter((statement) => statement.trim() !== ""),
+          (statement) => sql.unsafe(statement),
+          { discard: true },
+        ),
+      ).pipe(Effect.provide(client(database)), Effect.scoped),
     )
 
   const migrate = (database: Redacted.Redacted<string>) => Effect.runPromise(run({ url: database, migrationsFolder }))

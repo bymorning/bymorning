@@ -8,7 +8,7 @@ import {
 } from "@bymorning/protocol/errors"
 import { AccountMiddleware, CurrentAccount } from "@bymorning/protocol/middleware/account-middleware"
 import { CurrentActor } from "@bymorning/protocol/middleware/workspace-middleware"
-import { HttpApiMiddleware } from "effect/unstable/httpapi"
+import { HttpApiMiddleware } from "effect/http-api"
 import type { WorkspaceMap } from "./workspace-map.js"
 import { OAuthRawGroup } from "./oauth-api.js"
 

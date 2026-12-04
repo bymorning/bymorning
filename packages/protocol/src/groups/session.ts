@@ -3,7 +3,7 @@ import * as Session from "@bymorning/schema/session"
 import * as SessionInbox from "@bymorning/schema/session-inbox"
 import * as InstructionEntry from "@bymorning/schema/instruction-entry"
 import { Context, Schema, SchemaTransformation } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/http-api"
 import {
   CompactionConflictError,
   EmptyInput,

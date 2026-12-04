@@ -42,7 +42,7 @@ import { Integration } from "./integration.js"
 import { Config } from "./config.js"
 import type { Actor } from "./actor.js"
 import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/app-node"
-import type { ProviderPackage } from "@opencode-ai/ai/provider-package"
+import type { ProviderPackage } from "@opencode/ai/route"
 import { packages } from "./catalog/transport.js"
 import { bedrockRegion } from "./catalog/region.js"
 export class ModelUnavailableError extends Schema.TaggedError<ModelUnavailableError>()(
@@ -389,11 +389,11 @@ const layerWith = (coordinator?: State.Coordinator) =>
               (defaults === undefined
                 ? undefined
                 : {
-                    openai: "@opencode-ai/ai/providers/openai/responses",
-                    anthropic: "@opencode-ai/ai/providers/anthropic",
-                    google: "@opencode-ai/ai/providers/google",
-                    "oa-compat": "@opencode-ai/ai/providers/openai-compatible",
-                    "bedrock-converse": "@opencode-ai/ai/providers/amazon-bedrock",
+                    openai: "@opencode/ai/providers/openai/responses",
+                    anthropic: "@opencode/ai/providers/anthropic",
+                    google: "@opencode/ai/providers/google",
+                    "oa-compat": "@opencode/ai/providers/openai-compatible",
+                    "bedrock-converse": "@opencode/ai/providers/amazon-bedrock",
                   }[format]))
         if (!runtime || !defaults) return yield* new ModelUnavailableError({ model, reason: "transport-unsupported" })
         const implementation = packages[runtime]

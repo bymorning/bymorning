@@ -2,7 +2,7 @@ import { Session } from "@bymorning/core/session"
 import { MessageSchema } from "@bymorning/schema/message"
 import { InvalidCursorError, SessionNotFoundError } from "@bymorning/protocol/errors"
 import { Effect, Schema } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 
 const Cursor = Schema.Struct({

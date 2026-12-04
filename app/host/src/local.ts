@@ -32,6 +32,6 @@ export const cipher = (key: Redacted.Redacted<string>) =>
 
 /** The local cipher backend keyed by the operator-supplied CIPHER_KEY; nothing is generated. */
 export const supplied: Host.CipherFactory = Effect.gen(function* () {
-  const key = yield* Config.redacted("CIPHER_KEY")
+  const key = yield* Config.Redacted("CIPHER_KEY")
   return yield* cipher(yield* decodeKey(Redacted.value(key), "CIPHER_KEY"))
 })

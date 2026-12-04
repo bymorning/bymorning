@@ -1,7 +1,7 @@
 import * as Model from "@bymorning/schema/model"
 import * as Routing from "@bymorning/schema/routing"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { ForbiddenError, InputError, ServiceUnavailableError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

@@ -12,7 +12,7 @@ import { Event } from "@bymorning/schema/event"
 import { Event as IntegrationEvent } from "@bymorning/schema/integration"
 import { Deferred, Effect, Exit, Fiber, Option, PubSub, Scope, Stream } from "effect"
 import { TestClock } from "effect/testing"
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { register } from "../src/plugin.js"
 import { slack } from "../src/slack.js"
 

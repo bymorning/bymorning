@@ -1,6 +1,6 @@
 import { NodeHttpServer } from "@effect/platform-node"
 import { Effect, Layer, ManagedRuntime } from "effect"
-import { HttpRouter, HttpServer, HttpServerResponse } from "effect/unstable/http"
+import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http"
 import { afterEach, expect, it } from "vitest"
 import { createServer } from "node:http"
 import { WebUi } from "./web-ui.js"
