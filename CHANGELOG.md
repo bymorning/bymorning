@@ -31,6 +31,15 @@ application carries the version from the root `package.json`
   - GPT-5.x requests over the OpenAI Responses API (other than Codex and `-chat` Models) no longer send
     `text.verbosity: "low"`; the old library set it by default and 2.4.4 does not, so those Models answer at OpenAI's
     default verbosity.
+  - Effect 4.1's PostgreSQL driver replaces node-postgres and reads only `host`, `port`, `user`, `password`,
+    `dbname`, `application_name`, `options`, `connect_timeout`, and `sslmode` from `DATABASE_URL`. ByMorning resolves
+    the URL's TLS settings with node-postgres's own parser and passes them to the driver, so `sslmode`, `ssl`,
+    `sslrootcert`, `sslcert`, `sslkey`, `uselibpqcompat`, and `PGSSLMODE` behave as before; `statement_timeout`,
+    `lock_timeout`, and `idle_in_transaction_session_timeout` are sent at connection startup. `sslnegotiation=direct`,
+    which the new driver cannot do, and `ssl=false`, which node-postgres could not connect with, now fail at startup.
+    `DATABASE_CA` now overrides the URL's TLS verification settings and always verifies; before, the URL's TLS settings
+    overrode it. The Azure installer, the only one that sets `DATABASE_CA`, pairs it with a URL that sets none. Any
+    other node-postgres-only parameter is ignored.
   - The generated SDK clients keep response fields they do not know and keep branded ID types, as before. Effect 4
     removed both from the schema runtime, so the generator now does the first itself, and `packages/schema` records
     each brand with a `brand` helper.

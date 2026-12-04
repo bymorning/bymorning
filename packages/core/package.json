@@ -75,7 +75,6 @@
     "@modelcontextprotocol/server": "2.3.1",
     "@types/node": "catalog:",
     "drizzle-kit": "catalog:",
-    "pg-connection-string": "^2.9.0",
     "tsx": "catalog:",
     "vitest": "catalog:"
   }

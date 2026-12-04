@@ -1080,6 +1080,20 @@ describe("the image entry", () => {
     }),
   )
 
+  it.live("a failed `migrate` logs the error class: the DATABASE_URL certificate file it could not read", () =>
+    Effect.gen(function* () {
+      const detail = yield* failedMigration({
+        DATABASE_URL:
+          "postgresql://nobody:private-marker@127.0.0.1:1/nothing?sslmode=verify-full&sslrootcert=/nonexistent/ca.pem",
+      })
+      expect(detail).toEqual({
+        tag: "PostgresURL.CertificateError",
+        code: "ENOENT",
+        setting: "DATABASE_URL sslrootcert",
+      })
+    }),
+  )
+
   it.live("a failed `migrate` logs the error class: the missing setting", () =>
     Effect.gen(function* () {
       const detail = yield* failedMigration({})

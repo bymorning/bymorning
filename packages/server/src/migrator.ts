@@ -8,7 +8,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { brotliDecompressSync } from "node:zlib"
-import { Postgres } from "./application/adapters/database-postgres.js"
+import { PostgresURL } from "@bymorning/util/postgres/url"
 
 const migrationDirectory = "migration"
 
@@ -43,6 +43,11 @@ export const run = (input: RunInput = {}) => {
       const url = input.url ?? (yield* Config.Redacted("DATABASE_URL"))
       const envCA = yield* Config.option(Config.Redacted("DATABASE_CA"))
       const ca = input.ca ?? Option.getOrUndefined(envCA)
+      // No application statement timeout: migrations may run longer than a request. URL session timeouts apply.
+      const connection = yield* PostgresURL.resolve(Redacted.make(String(Redacted.value(url))), {
+        ...(input.ssl === undefined ? {} : { ssl: input.ssl }),
+        ...(ca === undefined ? {} : { ca: Redacted.make(String(Redacted.value(ca))) }),
+      })
       yield* Effect.gen(function* () {
         const database = yield* makeWithDefaults()
         yield* database.transaction((tx) =>
@@ -53,11 +58,10 @@ export const run = (input: RunInput = {}) => {
       }).pipe(
         Effect.provide(
           PgClient.layer({
-            url,
+            ...connection,
             maxConnections: 1,
             connectTimeout: input.url === undefined ? "60 seconds" : "5 seconds",
             idleTimeout: "30 seconds",
-            ...Postgres.ssl({ ssl: input.ssl, ca }),
           }),
         ),
       )

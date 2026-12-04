@@ -15,7 +15,8 @@
     "@bymorning/observability": "workspace:*",
     "@effect/platform-node": "catalog:",
     "aws4fetch": "1.0.20",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "pg-connection-string": "2.14.0"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

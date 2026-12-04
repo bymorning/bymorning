@@ -21,3 +21,26 @@ KoZIzj0EAwIDSAAwRQIhAOfaJf9BFWFzNU3Kj2Z5Ro8TSlSYCevXJSy3Iid/menA
 AiBJZ8b/pZ0xVzNi/0w6fwzihZo8sBMXT/CF7kczZZpnPw==
 -----END CERTIFICATE-----
 `
+
+/**
+ * Self-signed ECDSA P-256 certificate for `localhost`, `127.0.0.1` and `::1`, valid until 2126. It is its own CA,
+ * so a client that trusts it verifies the full chain and hostname. Test-only material.
+ */
+export const localhostKey = `-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgmMJf9BP+tf6KcC4n
+gQ/DZa++DsHlXqG1E34uOhq54cyhRANCAASPoflF/LtZCDCqmAB8d+aqz5DulU1V
+fYSr9YOjrV8q7k26eXdwkAmZFK2WuzlQvReWPmonOZQK1J3APJhK0MyW
+-----END PRIVATE KEY-----
+`
+
+export const localhostCert = `-----BEGIN CERTIFICATE-----
+MIIBcjCCARigAwIBAgIJAMsC4Jpy4TQfMAoGCCqGSM49BAMCMBQxEjAQBgNVBAMM
+CWxvY2FsaG9zdDAgFw0yNjEyMDQyMjMzNDVaGA8yMTI2MTExMDIyMzM0NVowFDES
+MBAGA1UEAwwJbG9jYWxob3N0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEj6H5
+Rfy7WQgwqpgAfHfmqs+Q7pVNVX2Eq/WDo61fKu5Nunl3cJAJmRStlrs5UL0Xlj5q
+JzmUCtSdwDyYStDMlqNRME8wLAYDVR0RBCUwI4IJbG9jYWxob3N0hwR/AAABhxAA
+AAAAAAAAAAAAAAAAAAABMA8GA1UdEwEB/wQFMAMBAf8wDgYDVR0PAQH/BAQDAgKE
+MAoGCCqGSM49BAMCA0gAMEUCIQCQF9KbxDZKLGPmkGLeRyF6lkN0Lv5o+AWIB3lp
+4DkzrwIgMB0SSQqeDshNx/WFy9I4IlbvLhMu11iMEqKJCco2fbs=
+-----END CERTIFICATE-----
+`

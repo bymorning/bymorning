@@ -1,6 +1,7 @@
 import { Database } from "@bymorning/core/database"
 import { sql } from "drizzle-orm"
-import { Cause, Deferred, Effect, Exit, Fiber, Layer, Logger, Ref, Schema } from "effect"
+import { Cause, ConfigProvider, Deferred, Effect, Exit, Fiber, Layer, Logger, Ref, Schema } from "effect"
+import { LayerNode } from "@bymorning/util/effect/layer-node"
 import { expect, test } from "vitest"
 import { database } from "./graph.js"
 
@@ -8,6 +9,38 @@ if (process.env.DATABASE_URL === undefined) throw new Error("DATABASE_URL is req
 
 const tableName = (label: string) => `database_${label}_${crypto.randomUUID().replaceAll("-", "")}`
 const resultRows = (result: object): unknown => ("rows" in result ? result.rows : result)
+
+// The driver ignores `statement_timeout` in a URL; a lost limit lets one query hold a connection indefinitely.
+test("configured connections enforce the statement timeout", async () => {
+  const rows = await Effect.runPromise(
+    Database.Service.use((database) =>
+      database.use("timeout", (executor) =>
+        executor.execute<{ statement_timeout: string }>(sql`SHOW statement_timeout`),
+      ),
+    ).pipe(Effect.provide(database), Effect.orDie),
+  )
+  expect(resultRows(rows)).toEqual([{ statement_timeout: "14s" }])
+})
+
+test("the application statement timeout replaces one set in DATABASE_URL", async () => {
+  const url = new URL(process.env.DATABASE_URL!)
+  url.searchParams.set("statement_timeout", "1")
+  const rows = await Effect.runPromise(
+    Database.Service.use((database) =>
+      database.use("timeout", (executor) =>
+        executor.execute<{ statement_timeout: string }>(sql`SHOW statement_timeout`),
+      ),
+    ).pipe(
+      Effect.provide(
+        LayerNode.compile(Database.configured).pipe(
+          Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ DATABASE_URL: url.href }))),
+        ),
+      ),
+      Effect.orDie,
+    ),
+  )
+  expect(resultRows(rows)).toEqual([{ statement_timeout: "14s" }])
+})
 
 test("use executes against the active transaction", async () => {
   const name = tableName("active")

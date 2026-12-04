@@ -1,6 +1,7 @@
 import { PgClient } from "@effect/sql-pg"
 import { makeGlobalNode, tags } from "@bymorning/util/effect/app-node"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
+import { PostgresURL } from "@bymorning/util/postgres/url"
 import { type EffectPgQueryEffectHKT, type EffectPgQueryResultHKT, makeWithDefaults } from "drizzle-orm/effect-postgres"
 import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect"
 import { Cause, Config, Context, Effect, Layer, Redacted, Ref, Schema } from "effect"
@@ -77,24 +78,25 @@ const DatabaseUrl = Schema.Redacted(
   ),
 )
 
-const databaseUrlConfig = Config.schema(DatabaseUrl, "DATABASE_URL").pipe(
-  Config.map((url) => {
-    const clientUrl = new URL(Redacted.value(url).href)
-    // PgClient forwards its URL to node-postgres, whose documented connection
-    // parameter is sent to PostgreSQL during startup.
-    clientUrl.searchParams.set("statement_timeout", "14000")
-    return Redacted.make(clientUrl.href)
+const clientLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const url = yield* Config.schema(DatabaseUrl, "DATABASE_URL")
+    const maxConnections = yield* Config.schema(
+      Schema.Int.check(Schema.isGreaterThan(0)),
+      "DATABASE_MAX_CONNECTIONS",
+    ).pipe(Config.withDefault(10))
+    // The driver ignores libpq parameters it does not parse; PostgresURL resolves
+    // TLS with node-postgres semantics, and the statement timeout goes in at startup.
+    const connection = yield* PostgresURL.resolve(Redacted.make(Redacted.value(url).href))
+    return PgClient.layer({
+      ...connection,
+      startupParameters: { ...connection.startupParameters, statement_timeout: "14000" },
+      connectTimeout: "5 seconds",
+      idleTimeout: "30 seconds",
+      maxConnections,
+    })
   }),
 )
-
-const clientLayer = PgClient.layerConfig({
-  url: databaseUrlConfig,
-  connectTimeout: Config.succeed("5 seconds"),
-  idleTimeout: Config.succeed("30 seconds"),
-  maxConnections: Config.schema(Schema.Int.check(Schema.isGreaterThan(0)), "DATABASE_MAX_CONNECTIONS").pipe(
-    Config.withDefault(10),
-  ),
-})
 
 /** Database layer requiring a PostgreSQL client supplied by the composition root. */
 export const layer = Layer.effect(

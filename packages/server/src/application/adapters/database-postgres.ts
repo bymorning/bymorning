@@ -1,21 +1,31 @@
 import { Database } from "@bymorning/core/database"
 import { makeGlobalNode } from "@bymorning/util/effect/app-node"
+import { PostgresURL } from "@bymorning/util/postgres/url"
 import { PgClient } from "@effect/sql-pg"
-import { Redacted } from "effect"
-import type { ConnectionOptions } from "node:tls"
+import { Effect, Layer, Redacted } from "effect"
+
+/** Server-side limit on one statement, sent at connection startup. */
+export const statementTimeout = "14000"
 
 /**
- * TLS setting for the PostgreSQL driver. A CA certificate (PEM) turns TLS on
- * and verifies the server certificate against it; `false` disables TLS (PGlite
- * sockets); undefined leaves the driver defaults (URL parameters and PG* environment).
+ * PgClient options for one DATABASE_URL: URL TLS files and timeouts mapped by
+ * `PostgresURL`, the host's DATABASE_CA, and the statement timeout.
  */
-export const ssl = (input: {
+export const options = (input: {
+  readonly url: Redacted.Redacted<string>
   readonly ssl?: boolean
+  /** PEM CA certificate verifying the server, from the host's DATABASE_CA. */
   readonly ca?: Redacted.Redacted<string>
-}): { readonly ssl?: boolean | ConnectionOptions } => {
-  if (input.ca !== undefined) return { ssl: { ca: Redacted.value(input.ca) } }
-  return input.ssl === undefined ? {} : { ssl: input.ssl }
-}
+}) =>
+  PostgresURL.resolve(input.url, {
+    ...(input.ssl === undefined ? {} : { ssl: input.ssl }),
+    ...(input.ca === undefined ? {} : { ca: input.ca }),
+  }).pipe(
+    Effect.map((resolved) => ({
+      ...resolved,
+      startupParameters: { ...resolved.startupParameters, statement_timeout: statementTimeout },
+    })),
+  )
 
 export const node = (config: {
   readonly url: Redacted.Redacted<string>
@@ -24,17 +34,18 @@ export const node = (config: {
   /** PEM CA certificate verifying the server, from the host's DATABASE_CA. */
   readonly ca?: Redacted.Redacted<string>
 }) => {
-  const url = new URL(Redacted.value(config.url))
-  url.searchParams.set("statement_timeout", "14000")
   const client = makeGlobalNode({
     service: PgClient.PgClient,
-    layer: PgClient.layer({
-      url: Redacted.make(url.href),
-      maxConnections: config.maxConnections ?? 10,
-      connectTimeout: "5 seconds",
-      idleTimeout: "30 seconds",
-      ...ssl(config),
-    }),
+    layer: Layer.unwrap(
+      Effect.map(options(config), (resolved) =>
+        PgClient.layer({
+          ...resolved,
+          maxConnections: config.maxConnections ?? 10,
+          connectTimeout: "5 seconds",
+          idleTimeout: "30 seconds",
+        }),
+      ),
+    ),
     deps: [],
   })
   return makeGlobalNode({ service: Database.Service, layer: Database.layer, deps: [client] })
