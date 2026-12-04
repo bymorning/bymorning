@@ -9,7 +9,8 @@ import { Effect } from "effect"
 import { chain } from "../../src/credential.js"
 
 // "container" serves ECS-style credentials; "web-identity" serves a fake local
-// STS AssumeRoleWithWebIdentity (Kubernetes or Azure projected token, no AWS contact).
+// STS AssumeRoleWithWebIdentity (Kubernetes or Azure projected token, no AWS contact);
+// "shared-file" rewrites a shared credentials file between calls (profiles, SSO tools).
 const mode = process.env.CREDENTIAL_CHAIN_MODE ?? "container"
 const webIdentityToken = "fixture-projected-service-account-token"
 const roleARN = "arn:aws:iam::123456789012:role/fixture-bedrock"
@@ -58,7 +59,14 @@ await Effect.runPromise(
     )
     const address = server.address()
     assert(address && typeof address === "object")
-    if (mode === "web-identity") {
+    const sharedFile = join(mkdtempSync(join(tmpdir(), "credential-shared-")), "credentials")
+    const writeShared = (version: number) =>
+      writeFileSync(
+        sharedFile,
+        `[default]\naws_access_key_id = metadata-${version}\naws_secret_access_key = metadata-secret\naws_session_token = token-${version}\n`,
+      )
+    if (mode === "shared-file") process.env.AWS_SHARED_CREDENTIALS_FILE = sharedFile
+    else if (mode === "web-identity") {
       const file = join(mkdtempSync(join(tmpdir(), "credential-web-identity-")), "token")
       writeFileSync(file, webIdentityToken)
       process.env.AWS_ENDPOINT_URL_STS = `http://127.0.0.1:${address.port}`
@@ -69,19 +77,21 @@ await Effect.runPromise(
     // Each call runs a fresh chain: a rotated credential is visible without a restart.
     for (const version of [1, 2]) {
       generation = version
+      if (mode === "shared-file") writeShared(version)
       assert.deepEqual(yield* chain.resolve(AwsRegion.make("eu-west-1")), {
         accessKeyId: `metadata-${version}`,
         secretAccessKey: "metadata-secret",
         sessionToken: `token-${version}`,
       })
     }
-    assert.equal(received, 2)
+    assert.equal(received, mode === "shared-file" ? 0 : 2)
 
     // With the source gone, the chain fails as UnavailableError and carries no detail.
     server.close()
     delete process.env.AWS_CONTAINER_CREDENTIALS_FULL_URI
     delete process.env.AWS_ROLE_ARN
     delete process.env.AWS_WEB_IDENTITY_TOKEN_FILE
+    writeFileSync(sharedFile, "")
     const error = yield* Effect.flip(chain.resolve(AwsRegion.make("eu-west-1")))
     assert.deepEqual({ ...error }, { _tag: "AwsCredential.UnavailableError" })
     console.log("Default chain resolved refreshed credentials and failed closed")

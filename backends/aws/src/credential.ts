@@ -2,10 +2,11 @@
  * AWS SDK default credential chain as the deployment's AwsCredential source:
  * environment variables, shared config and SSO caches, web identity tokens
  * (Kubernetes and Azure federation), process credentials, and container or
- * instance metadata (ECS task role). A fresh chain runs on every call so
- * credentials rotated on disk without an expiration (for example shared-config
- * keys rewritten by a corporate SSO tool) are always re-read; the SDK's own
- * memoization would otherwise pin them for the process lifetime.
+ * instance metadata (ECS task role). A fresh chain runs on every call, and
+ * `ignoreCache` bypasses the SDK's per-process file cache, so credentials
+ * rotated on disk without an expiration (for example shared-config keys
+ * rewritten by a corporate SSO tool, or `aws sso login`) are always re-read.
+ * Either alone pins the first read for the process lifetime.
  */
 import { fromNodeProviderChain } from "@aws-sdk/credential-providers"
 import { AwsCredential } from "@bymorning/core/aws-credential"
@@ -26,7 +27,7 @@ class ChainError extends Data.TaggedError("ChainError")<{ readonly kind: string 
 export const chain: AwsCredential.Source = {
   resolve: () =>
     Effect.tryPromise({
-      try: () => fromNodeProviderChain()(),
+      try: () => fromNodeProviderChain({ ignoreCache: true })(),
       catch: (cause) => new ChainError({ kind: errorName(cause) }),
     }).pipe(
       // One trace naming the SDK error class (`CredentialsProviderError`, a

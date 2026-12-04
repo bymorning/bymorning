@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
 import { expect, test } from "vitest"
 
-for (const mode of ["container", "web-identity"])
+for (const mode of ["container", "web-identity", "shared-file"])
   test(`the default chain resolves ${mode} credentials afresh on every call`, async ({ signal }) => {
     const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("AWS_")))
     const { stdout } = await promisify(execFile)(
