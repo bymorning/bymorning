@@ -5,17 +5,18 @@ export * as AuthProviderSchema from "./auth-provider.js"
 import { Redacted, Schema, SchemaGetter } from "effect"
 import { ascending } from "./identifier.js"
 import { PositiveInt, statics } from "./schema.js"
+import { brand } from "./brand.js"
 
 /** Permanent Auth Provider identity. */
-export const ID = Schema.String.check(Schema.isPattern(/^apv_[A-Za-z0-9]{26}$/)).pipe(
-  Schema.brand("AuthProvider.ID"),
+export const ID = Schema.String.check(Schema.isPattern(/^apv_[A-Za-z0-9]{26}$/u)).pipe(
+  brand("AuthProvider.ID"),
   statics((schema) => ({ create: () => schema.make(`apv_${ascending()}`) })),
 )
 /** Permanent Auth Provider identity. */
 export type ID = typeof ID.Type
 
 /** Monotonic configuration generation used by edits and login attempts. */
-export const Revision = PositiveInt.pipe(Schema.brand("AuthProvider.Revision"))
+export const Revision = PositiveInt.pipe(brand("AuthProvider.Revision"))
 /** Monotonic configuration generation. */
 export type Revision = typeof Revision.Type
 
@@ -37,9 +38,9 @@ export const Domain = Schema.String.pipe(
   }),
   Schema.check(
     Schema.isMaxLength(253),
-    Schema.isPattern(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/),
+    Schema.isPattern(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/u),
   ),
-  Schema.brand("AuthProvider.Domain"),
+  brand("AuthProvider.Domain"),
 )
 /** Normalized bare email domain. */
 export type Domain = typeof Domain.Type
@@ -64,7 +65,7 @@ export const Issuer = Schema.String.check(
     },
     { expected: "an HTTPS OIDC issuer" },
   ),
-).pipe(Schema.brand("AuthProvider.Issuer"))
+).pipe(brand("AuthProvider.Issuer"))
 /** Exact OIDC issuer spelling. */
 export type Issuer = typeof Issuer.Type
 

@@ -9,10 +9,11 @@ import { optional, statics } from "./schema.js"
 import * as ServiceAccount from "./service-account.js"
 import * as User from "./user.js"
 import * as Workspace from "./workspace.js"
+import { brand } from "./brand.js"
 
 /** Identity of one Audit Entry. */
-export const ID = Schema.String.check(Schema.isStartsWith("aud_")).pipe(
-  Schema.brand("Audit.ID"),
+export const ID = Schema.String.check(Schema.isStartingWith("aud_")).pipe(
+  brand("Audit.ID"),
   statics((schema) => ({ create: () => schema.make("aud_" + ascending()) })),
 )
 /** Identity of one Audit Entry. */

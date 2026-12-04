@@ -8,7 +8,7 @@ import * as Session from "./session.js"
 import * as Usage from "./usage.js"
 
 /** Aggregate isolated from the public Session log and sequence. */
-export const AggregateID = Schema.String.check(Schema.isStartsWith("usage:"))
+export const AggregateID = Schema.String.check(Schema.isStartingWith("usage:"))
 
 /** One normalized provider Step usage observation. Private to usage accounting. */
 export const Observed = Event.define("usage.observed", {

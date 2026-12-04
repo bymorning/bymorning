@@ -13,11 +13,11 @@
   ],
   "catalog": {
     "@ast-grep/cli": "0.44.0",
-    "@effect/opentelemetry": "4.0.0-rc.112",
-    "@effect/platform-node": "4.0.0-rc.112",
-    "@effect/sql-pg": "4.0.0-rc.112",
+    "@effect/opentelemetry": "4.1.0",
+    "@effect/platform-node": "4.1.0",
+    "@effect/sql-pg": "4.1.0",
     "@effect/tsgo": "^0.24.3",
-    "@effect/vitest": "4.0.0-rc.112",
+    "@effect/vitest": "4.1.0",
     "@solidjs/testing-library": "^0.8.10",
     "@solidjs/router": "^0.15.1",
     "@tanstack/solid-query": "5.91.4",
@@ -32,7 +32,7 @@
     "@opentelemetry/sdk-trace-node": "2.11.0",
     "drizzle-kit": "1.0.0-rc.5-ab785fc",
     "drizzle-orm": "1.0.0-rc.5-ab785fc",
-    "effect": "4.0.0-rc.112",
+    "effect": "4.1.0",
     "jsdom": "^26.1.0",
     "oxlint": "1.60.0",
     "oxlint-tsgolint": "0.21.0",
@@ -42,12 +42,12 @@
     "vite": "^7.0.6",
     "vite-plugin-solid": "^2.11.8",
     "tsx": "^4",
-    "@effect/atom-solid": "4.0.0-rc.112",
+    "@effect/atom-solid": "4.1.0",
     "typescript": "7.0.2",
     "vitest": "4.1.11",
     "@opencode-ai/client": "^0.0.0-next-17074",
-    "@opencode-ai/ai": "0.0.0-beta-19192",
-    "@opencode-ai/codemode": "0.0.0-beta-19192",
+    "@opencode/ai": "2.4.4",
+    "@opencode/codemode": "2.4.4",
     "oauth4webapi": "3.8.8"
   },
   "scripts": {
@@ -103,8 +103,8 @@
     "sst": "catalog:"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.0.0-rc.112",
-    "effect": "4.0.0-rc.112",
+    "@effect/platform-node-shared": "4.1.0",
+    "effect": "4.1.0",
     "valibot": "^1.4.2",
     "lodash-es": "^4.18.1",
     "@scalar/json-magic": "0.15.5",
@@ -120,8 +120,8 @@
   },
   "patchedDependencies": {
     "@tanstack/virtual-core@3.17.8": "patches/@tanstack%2Fvirtual-core@3.17.8.patch",
-    "@opencode-ai/ai@0.0.0-beta-19192": "patches/@opencode-ai%2Fai@0.0.0-beta-19192.patch",
-    "@corvu/drawer@0.2.4": "patches/@corvu%2Fdrawer@0.2.4.patch"
+    "@corvu/drawer@0.2.4": "patches/@corvu%2Fdrawer@0.2.4.patch",
+    "@opencode/ai@2.4.4": "patches/@opencode%2Fai@2.4.4.patch"
   },
   "prettier": {
     "semi": false,

@@ -1,7 +1,7 @@
 import { LLMGateway } from "@bymorning/schema/llm-gateway"
 import type { Tokens } from "@bymorning/schema/usage"
 import { Effect, Option, Schema } from "effect"
-import type { HttpServerRequest } from "effect/unstable/http"
+import type { HttpServerRequest } from "effect/http"
 import { type Failure, InputError, message, retryAfter, status } from "../failure.js"
 import type { Adapter } from "../protocol.js"
 import { body, jsonHeaders } from "./body.js"

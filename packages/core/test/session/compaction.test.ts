@@ -2,7 +2,8 @@ import { CompactionCompleted, ID, User } from "@bymorning/schema/message"
 import { Session } from "@bymorning/schema/session"
 import type { Usage } from "@bymorning/schema/usage"
 import { Workspace } from "@bymorning/schema/workspace"
-import { Crypto, Effect } from "effect"
+import { Effect } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { describe, expect, it } from "vitest"
 import { Config } from "../../src/config.js"
 import { ModelResolver } from "../../src/model-resolver.js"
@@ -69,7 +70,7 @@ describe("Session compaction", () => {
         Effect.provideService(Config.Service, {
           get: Effect.succeed({ compaction: { auto: true, buffer: 20_000, keep: { tokens: 15_000 } } }),
         } as never),
-        Effect.provideService(Crypto.Crypto, {} as never),
+        Effect.provideService(SecureRandom.SecureRandom, {} as never),
         Effect.provideService(Provider.Service, {} as never),
         Effect.provideService(PluginHooks.Service, {} as never),
         Effect.provideService(Permission.Service, {} as never),

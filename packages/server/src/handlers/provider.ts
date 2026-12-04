@@ -1,7 +1,7 @@
 import { Catalog } from "@bymorning/core/catalog"
 import { Audit } from "@bymorning/core/audit"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 import { InputError, ForbiddenError, ServiceUnavailableError } from "@bymorning/protocol/errors"
 import { LLMGateway } from "@bymorning/gateway/llm-gateway"

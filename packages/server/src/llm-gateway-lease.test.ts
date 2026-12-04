@@ -77,7 +77,8 @@ describe("LLMGatewayLease", () => {
             expect(releases).toEqual([])
           }),
         )
-        expect(releases).toEqual([])
+        // The invalidated graph goes as soon as its last scope closes; current graphs wait for the TTL.
+        expect(releases).toEqual([first])
         yield* TestClock.adjust(Duration.minutes(1))
         yield* Effect.yieldNow
         expect(releases.filter((workspaceID) => workspaceID === first)).toHaveLength(2)

@@ -1,4 +1,4 @@
-import type { LLMEvent, ToolCall } from "@opencode-ai/ai/schema/events"
+import type { StreamEvent, ToolCall } from "@opencode/ai"
 import type { Event } from "@bymorning/schema/event"
 import { Assistant, type AssistantPart } from "@bymorning/schema/message"
 import { SessionError } from "@bymorning/schema/session-error"
@@ -39,7 +39,7 @@ export interface Record {
 }
 /** Persistence and failure controls for one assistant recording. */
 export interface Interface {
-  readonly write: (event: LLMEvent) => Effect.Effect<void, ProviderError | OrderError>
+  readonly write: (event: StreamEvent) => Effect.Effect<void, ProviderError | OrderError>
   readonly metadata: (id: string, metadata: Tool.Metadata) => Effect.Effect<void>
   readonly finishStream: Effect.Effect<void, ProviderError>
   readonly finishTools: Effect.Effect<void, ProviderError>
@@ -255,7 +255,7 @@ export const make = Effect.fn("Session.Recorder.make")(function* (input: {
       )
       .pipe(Effect.orDie)
   const failOrder = (message: string) => Effect.fail(new OrderError({ message }))
-  const write = (event: LLMEvent) =>
+  const write = (event: StreamEvent) =>
     mutex.withPermits(1)(
       Effect.gen(function* () {
         switch (event.type) {
@@ -267,7 +267,7 @@ export const make = Effect.fn("Session.Recorder.make")(function* (input: {
             if (activeStep === undefined) return yield* failOrder(`step finish without start: ${event.index}`)
             if (activeStep !== event.index)
               return yield* failOrder(`step finish index ${event.index} does not match start ${activeStep}`)
-            finish = event.reason.normalized
+            finish = event.reason
             // Match OpenCode's processor ordering: apply the terminal reason
             // before publishing the Step terminal. Provider failure reasons
             // leave the Step open so fail can atomically publish the
@@ -424,7 +424,8 @@ export const make = Effect.fn("Session.Recorder.make")(function* (input: {
           }
           case "tool-input-error": {
             const part = toolInput.get(event.id)
-            if (part === undefined || part.ended) return yield* failOrder(`tool input error without start: ${event.id}`)
+            // @opencode/ai 2.x reports invalid input after `tool-input-end`, in place of the `tool-call`.
+            if (part === undefined) return yield* failOrder(`tool input error without start: ${event.id}`)
             if (part.name !== event.name) return yield* failOrder(`tool input name changed: ${event.id}`)
             const error = SessionError.Tool.make({ message: "Tool arguments were not valid JSON" })
             toolInput.delete(event.id)
@@ -517,18 +518,8 @@ export const make = Effect.fn("Session.Recorder.make")(function* (input: {
               "provider",
             )
           }
-          case "tool-error": {
-            const call = calls.get(event.id)
-            if (call === undefined) return yield* failOrder(`tool error without call: ${event.id}`)
-            if (settled.has(event.id)) return yield* Effect.void
-            if (call.name !== event.name) return yield* failOrder(`tool error name changed: ${event.id}`)
-            yield* failToolUnlocked(event.id, SessionError.Tool.make({ message: event.message }))
-            return yield* Effect.void
-          }
-          case "provider-error":
-            return yield* new ProviderError({ message: event.message })
           case "finish":
-            finish = event.reason.normalized
+            finish = event.reason
             streamFinished = true
             return yield* Effect.void
         }

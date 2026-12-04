@@ -5,8 +5,9 @@ import * as Message from "./message.js"
 import { Session } from "./session.js"
 import { Timestamp } from "./schema.js"
 import { Workspace } from "./workspace.js"
+import { brand } from "./brand.js"
 
-export const Token = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("Share.Token"))
+export const Token = Schema.String.check(Schema.isUUID()).pipe(brand("Share.Token"))
 export type Token = typeof Token.Type
 
 export const Grant = Schema.Struct({

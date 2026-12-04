@@ -57,7 +57,7 @@ import { Credential } from "@bymorning/core/credential"
 import { makeGlobalNode, makeWorkspaceNode } from "@bymorning/util/effect/app-node"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
 import { DateTime, Deferred, Effect, Layer, ManagedRuntime, Redacted, Schema, Stream } from "effect"
-import { Headers, HttpRouter, HttpServer } from "effect/unstable/http"
+import { Headers, HttpRouter, HttpServer } from "effect/http"
 import { createServer, request } from "node:http"
 import { describe, expect, it } from "vitest"
 import { WorkspaceMap } from "./workspace-map.js"
@@ -1241,7 +1241,7 @@ const withServer = async (
     ],
   })
   const live = HttpRouter.serve(application, { disableListenLog: true, disableLogger: true }).pipe(
-    Layer.provideMerge(NodeHttpServer.layer(() => createServer(), { port: 0 })),
+    Layer.provideMerge(NodeHttpServer.layer(() => createServer(), { host: "127.0.0.1", port: 0 })),
   )
   const runtime = ManagedRuntime.make(live)
   try {

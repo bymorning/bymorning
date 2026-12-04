@@ -2,7 +2,7 @@ import * as Budget from "@bymorning/schema/budget"
 import * as ServiceAccount from "@bymorning/schema/service-account"
 import * as User from "@bymorning/schema/user"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { ForbiddenError, InputError, InternalError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

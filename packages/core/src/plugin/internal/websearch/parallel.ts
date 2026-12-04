@@ -2,7 +2,7 @@ export * as WebSearchParallel from "./parallel.js"
 
 import { define } from "@bymorning/plugin/effect/plugin"
 import { Effect, Schema, Scope } from "effect"
-import { HttpClient } from "effect/unstable/http"
+import { HttpClient } from "effect/http"
 import { WebSearchMcp } from "./mcp.js"
 
 export const endpoint = "https://search.parallel.ai/mcp"

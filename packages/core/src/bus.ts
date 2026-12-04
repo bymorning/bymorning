@@ -3,7 +3,8 @@ export * as Bus from "./bus.js"
 import { Event } from "@bymorning/schema/event"
 import { makeWorkspaceNode, type WorkspaceProvider } from "@bymorning/util/effect/app-node"
 import { crypto } from "@bymorning/util/effect/app-node-platform"
-import { Clock, Context, Crypto, Effect, Layer, PubSub, Schema, Scope, Stream } from "effect"
+import { Clock, Context, Effect, Layer, PubSub, Schema, Scope, Stream } from "effect"
+import { SecureRandom } from "effect/crypto"
 
 /** A live Event subscription, optionally restricted to one or more definitions. */
 export interface Subscribe {
@@ -33,7 +34,7 @@ const isDefinition = (value: Event.Definition | readonly Event.Definition[]): va
 export const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     const events = yield* PubSub.unbounded<Event.Payload>()
     yield* Effect.addFinalizer(() => PubSub.shutdown(events))
 
@@ -44,7 +45,7 @@ export const layer = Layer.effect(
         yield* Schema.encodeUnknownEffect(definition.data)(data).pipe(Effect.orDie)
         const created = options?.created instanceof Date ? options.created.getTime() : options?.created
         const event = {
-          id: yield* crypto.randomUUIDv4.pipe(
+          id: yield* crypto.uuidV4().pipe(
             Effect.flatMap(Schema.decodeUnknownEffect(Event.ID)),
             Effect.orDie,
           ),
@@ -74,7 +75,7 @@ export const layer = Layer.effect(
 
     return Service.of({ publish, subscribe })
   }),
-) as Layer.Layer<Service, never, Crypto.Crypto>
+) as Layer.Layer<Service, never, SecureRandom.SecureRandom>
 
 /** Canonical member Bus; audience routing is performed by its consumers. */
 export const node = makeWorkspaceNode({ service: Service, layer, deps: [crypto] }) as WorkspaceProvider<Service>

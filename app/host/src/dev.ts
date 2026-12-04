@@ -55,7 +55,7 @@ export { filesystem }
 
 /** Local cipher backend keyed by CIPHER_KEY or the generated `$BYMORNING_DATA_DIR/cipher.key`. */
 export const local: Host.CipherFactory = Effect.gen(function* () {
-  const supplied = yield* Config.option(Config.redacted("CIPHER_KEY"))
+  const supplied = yield* Config.option(Config.Redacted("CIPHER_KEY"))
   const key = Option.isSome(supplied)
     ? yield* decodeKey(Redacted.value(supplied.value), "CIPHER_KEY")
     : yield* loadKey(path.join(yield* directory, "cipher.key"), "CIPHER_KEY")
@@ -69,8 +69,8 @@ export const local: Host.CipherFactory = Effect.gen(function* () {
  */
 export const database = (data: string): Host.DatabaseFactory<Scope.Scope> =>
   Effect.gen(function* () {
-    const url = yield* Config.option(Config.redacted("DATABASE_URL"))
-    const ca = yield* Config.option(Config.redacted("DATABASE_CA"))
+    const url = yield* Config.option(Config.Redacted("DATABASE_URL"))
+    const ca = yield* Config.option(Config.Redacted("DATABASE_CA"))
     if (Option.isSome(url)) return { url: url.value, ...(Option.isSome(ca) ? { ca: ca.value } : {}) }
     if (Option.isSome(ca))
       return yield* new Host.ConfigError({ setting: "DATABASE_CA", reason: "requires DATABASE_URL" })
@@ -88,7 +88,7 @@ export const database = (data: string): Host.DatabaseFactory<Scope.Scope> =>
 export const selection: Effect.Effect<Host.Selection<Scope.Scope>, Host.ConfigError | Config.ConfigError> = Effect.gen(
   function* () {
     const data = yield* directory.pipe(Config.withDefault(path.join(repository, ".bymorning/local")))
-    const port = yield* Config.port("PORT").pipe(Config.withDefault(3210))
+    const port = yield* Config.Port("PORT").pipe(Config.withDefault(3210))
     const cookieKey = yield* loadKey(path.join(data, "cookie.key"), "WEB_COOKIE_KEY")
     return {
       storage: { s3, "azure-blob": blob, filesystem },

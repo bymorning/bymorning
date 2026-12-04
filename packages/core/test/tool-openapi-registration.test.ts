@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@effect/vitest"
 import * as OpenAPI from "@bymorning/plugin/effect/openapi"
 import { User } from "@bymorning/schema/user"
-import { OpenAPI as CodeModeOpenAPI, Tool as CodeModeTool } from "@opencode-ai/codemode"
+import { OpenAPI as CodeModeOpenAPI, Tool as CodeModeTool } from "@opencode/codemode"
 import { Cause, Effect, Exit, Option, Schema, Scope } from "effect"
-import { HttpClient, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientResponse } from "effect/http"
 import type { Integration } from "../src/integration.js"
 import { PluginHooks } from "../src/plugin/hooks.js"
 import { State } from "../src/state.js"
@@ -82,7 +82,7 @@ const setupError = <A, E>(exit: Exit.Exit<A, E>) => {
 describe("Tool.OpenAPI registration", () => {
   it("uses the converter's actual normalized paths, including leading digits", () => {
     const generated = CodeModeOpenAPI.fromSpec({ spec: document("123start", "users.list", "has-hyphen", "constructor") })
-    expect(Object.keys(generated.tools)).toEqual(["_123start", "users", "has_hyphen", "constructor_2"])
+    expect(Object.keys(generated.tools)).toEqual(["_123start", "users", "has_hyphen", "constructor"])
     const users = generated.tools.users
     expect(users !== undefined && !CodeModeTool.isTool(users) && Object.keys(users)).toEqual(["list"])
     expect(generated.skipped).toEqual([])
@@ -105,7 +105,7 @@ describe("Tool.OpenAPI registration", () => {
         baseURL: `${origin}/v1/`,
         spec: document("users.list", "has-hyphen", "constructor", "_already_safe"),
       }))
-      expect(summary.operationNames).toEqual(["users_list", "has_hyphen", "constructor_2", "already_safe"])
+      expect(summary.operationNames).toEqual(["users_list", "has_hyphen", "constructor", "already_safe"])
       expect((yield* test.entries()).map((entry) => entry.name)).toEqual(summary.operationNames)
       expect(summary.skipped).toEqual([])
       expect(test.calls.http).toBe(0)

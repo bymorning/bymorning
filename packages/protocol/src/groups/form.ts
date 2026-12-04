@@ -1,7 +1,7 @@
 import * as Form from "@bymorning/schema/form"
 import * as Session from "@bymorning/schema/session"
 import { Context, Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/http-api"
 import {
   FormAlreadyExistsError,
   FormAlreadySettledError,

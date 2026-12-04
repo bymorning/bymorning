@@ -3,7 +3,7 @@ import { Audit } from "@bymorning/core/audit"
 import { AuthProviderSchema } from "@bymorning/schema/auth-provider"
 import { InputError, InternalError } from "@bymorning/protocol/errors"
 import { Effect, Schema } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 import { requireInstallationAdmin } from "../middleware/installation.js"
 

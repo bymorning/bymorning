@@ -7,7 +7,8 @@ import { SessionEvent } from "@bymorning/schema/session-event"
 import { empty } from "@bymorning/schema/usage"
 import { Workspace } from "@bymorning/schema/workspace"
 import { and, asc, eq, isNull } from "drizzle-orm"
-import { Array, Crypto, DateTime, Effect, Option, Schema } from "effect"
+import { Array, DateTime, Effect, Option, Schema } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { type Database, SessionMessageTable, SessionTable } from "../database.js"
 import type { Bus } from "../bus.js"
 import { allocate } from "./position.js"
@@ -126,7 +127,7 @@ export const continuations = (database: Database.Interface, workspaceID: Workspa
 export const continueExecution = Effect.fn("Session.Message.continue")(function* (
   database: Database.Interface,
   events: Bus.Interface,
-  crypto: Crypto.Crypto,
+  crypto: SecureRandom.SecureRandom["Service"],
   workspaceID: Workspace.ID,
   sessionID: Session.ID,
   onCommitted?: (messageID: ID) => Effect.Effect<void>,
@@ -144,9 +145,9 @@ export const continueExecution = Effect.fn("Session.Message.continue")(function*
       .pipe(Effect.orDie)
     if (Option.isNone(row)) return yield* Effect.die(new Error("Continuation requires an existing Session"))
     if (!(yield* needsContinuation(database, workspaceID, sessionID))) return undefined
-    const assistantID = yield* crypto.randomUUIDv4.pipe(
+    const assistantID = yield* crypto.uuidV4().pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(ID)),
-      Effect.provideService(Crypto.Crypto, crypto),
+      Effect.provideService(SecureRandom.SecureRandom, crypto),
       Effect.orDie,
     )
     const created = yield* DateTime.nowAsDate
@@ -212,13 +213,13 @@ export const continueExecution = Effect.fn("Session.Message.continue")(function*
 export const restartExecution = Effect.fn("Session.Message.restart")(function* (
   database: Database.Interface,
   events: Bus.Interface,
-  crypto: Crypto.Crypto,
+  crypto: SecureRandom.SecureRandom["Service"],
   workspaceID: Workspace.ID,
   assistant: Assistant,
 ) {
-  const id = yield* crypto.randomUUIDv4.pipe(
+  const id = yield* crypto.uuidV4().pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(ID)),
-    Effect.provideService(Crypto.Crypto, crypto),
+    Effect.provideService(SecureRandom.SecureRandom, crypto),
   )
   const created = yield* DateTime.nowAsDate
   const restarted = yield* database

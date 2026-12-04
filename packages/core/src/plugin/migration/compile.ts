@@ -5,7 +5,7 @@ import { ModelError } from "@bymorning/schema/plugin-model"
 import type { Archive } from "@bymorning/schema/plugin-migration"
 import { PolicySchema, type Definition } from "@bymorning/schema/policy"
 import { Provider } from "@bymorning/schema/provider"
-import { SystemPart } from "@opencode-ai/ai/schema/messages"
+import { SystemPart } from "@opencode/ai"
 import { Config, Effect, Schema } from "effect"
 import { Wildcard } from "../../wildcard.js"
 
@@ -94,7 +94,7 @@ export function compile(definitions: readonly Definition[], archive: Archive) {
         if (endpoint === undefined) return
         if (endpoint.baseURL !== undefined) input.baseURL = endpoint.baseURL
         for (const [name, value] of Object.entries(endpoint.headers ?? {})) {
-          const resolved = typeof value === "string" ? value : yield* Config.string(value.env).pipe(
+          const resolved = typeof value === "string" ? value : yield* Config.String(value.env).pipe(
             Effect.mapError(() => new MigrationError({ message: "A retained endpoint header environment variable is unavailable." })), Effect.orDie,
           )
           if (resolved.length === 0 && typeof value !== "string")

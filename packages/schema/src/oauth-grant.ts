@@ -4,9 +4,10 @@ import { Schema } from "effect"
 import { ascending } from "./identifier.js"
 import * as OAuthClient from "./oauth-client.js"
 import { statics } from "./schema.js"
+import { brand } from "./brand.js"
 
-export const ID = Schema.String.check(Schema.isStartsWith("ogr_")).pipe(
-  Schema.brand("OAuthGrant.ID"),
+export const ID = Schema.String.check(Schema.isStartingWith("ogr_")).pipe(
+  brand("OAuthGrant.ID"),
   statics((schema) => ({ create: () => schema.make("ogr_" + ascending()) })),
 )
 export type ID = typeof ID.Type

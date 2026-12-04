@@ -9,9 +9,11 @@ registry/snapshot path, public Mcp/private discovery split, and plugin OpenAPI s
 gates below. Existing source is not proof that the safety contract or application verification is satisfied.
 Integration questions explicitly listed below are not new approved interfaces.
 
-**Dependency upgrade:** the current root catalog pins Effect to `4.0.0-rc.112` and both
-`@opencode-ai/ai` and `@opencode-ai/codemode` to `0.0.0-beta-19192`. Code Mode no longer needs the
-beta.102 compatibility patch. The [rc.112 checkpoint](#rc112-upgrade-checkpoint) records current upgrade evidence;
+**Dependency upgrade:** the root catalog now pins Effect to `4.1.0` and both `@opencode/ai` and
+`@opencode/codemode` to `2.4.4` (#43). The earlier pins (Effect `4.0.0-rc.112`, `@opencode-ai/ai` and
+`@opencode-ai/codemode` `0.0.0-beta-19192`) and the [rc.112 checkpoint](#rc112-upgrade-checkpoint) are the
+historical upgrade record; this contract's registration behavior is unchanged by the move. Code Mode no longer
+needs the beta.102 compatibility patch. The rc.112 checkpoint records that upgrade's evidence;
 the later implementation checkpoint retains the earlier installation's verification counts. See
 [Code Mode provenance](../../references/codemode.md) for artifact identity and separately labeled historical results.
 

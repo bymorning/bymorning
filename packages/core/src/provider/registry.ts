@@ -31,11 +31,11 @@ const definition = (
   authentication,
   catalog: listing,
   package: {
-    openai: "@opencode-ai/ai/providers/openai/responses",
-    anthropic: "@opencode-ai/ai/providers/anthropic",
-    google: "@opencode-ai/ai/providers/google",
-    "oa-compat": "@opencode-ai/ai/providers/openai-compatible",
-    "bedrock-converse": "@opencode-ai/ai/providers/amazon-bedrock",
+    openai: "@opencode/ai/providers/openai/responses",
+    anthropic: "@opencode/ai/providers/anthropic",
+    google: "@opencode/ai/providers/google",
+    "oa-compat": "@opencode/ai/providers/openai-compatible",
+    "bedrock-converse": "@opencode/ai/providers/amazon-bedrock",
   }[format],
   settings: { baseURL: api },
   integration: {
@@ -99,7 +99,7 @@ export const registry = [
     endpoint: Provider.EndpointStrategy.make({ _tag: "aws-regional", partitions: ["aws", "aws-us-gov"] }),
     authentication: "bearer",
     catalog: "direct",
-    package: "@opencode-ai/ai/providers/amazon-bedrock",
+    package: "@opencode/ai/providers/amazon-bedrock",
     settings: {},
     integration: {
       key: true,
@@ -157,7 +157,7 @@ export const nativeRegistry = [
   return [{
     ...info,
     info: id === "xai" ? { ...info.info, format: "openai" } : info.info,
-    package: id === "deepseek" || id === "baseten" ? "@opencode-ai/ai/providers/openai-compatible" : `@opencode-ai/ai/providers/${id}`,
+    package: id === "deepseek" || id === "baseten" ? "@opencode/ai/providers/openai-compatible" : `@opencode/ai/providers/${id}`,
   }]
 })
 

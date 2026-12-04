@@ -2,8 +2,8 @@ import { OAuth } from "@bymorning/core/oauth"
 import { OAuthAuthorization } from "@bymorning/schema/oauth-authorization"
 import { OAuthClient } from "@bymorning/schema/oauth-client"
 import { Effect, Option, Schema } from "effect"
-import { HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpServerRequest, HttpServerResponse } from "effect/http"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 
 const Registration = Schema.Struct({

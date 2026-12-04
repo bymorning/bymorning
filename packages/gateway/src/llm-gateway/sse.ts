@@ -1,1 +1,1 @@
-export * as Sse from "effect/unstable/encoding/Sse"
+export * as Sse from "effect/encoding/Sse"

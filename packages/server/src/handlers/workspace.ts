@@ -2,7 +2,7 @@ import { Workspace } from "@bymorning/core/workspace"
 import { ServiceUnavailableError } from "@bymorning/protocol/errors"
 import { CurrentAccount } from "@bymorning/protocol/middleware/account-middleware"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 
 /** Project only active Workspace memberships for the authenticated Account. */

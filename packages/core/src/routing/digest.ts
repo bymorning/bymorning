@@ -1,6 +1,6 @@
 export * as RoutingDigest from "./digest.js"
 
-import type { Message, SystemPart } from "@opencode-ai/ai/schema/messages"
+import type { Message, SystemPart } from "@opencode/ai"
 
 /** Classification input derived from one model request's conversation. */
 export interface Digest {
@@ -45,8 +45,11 @@ const size = (part: Part): number => {
   return 0
 }
 
-/** Lowered synthetic context is user-role but never a participant ask. */
-const synthetic = (message: Message) => message.role === "user" && message.metadata?.synthetic === true
+/**
+ * Lowered synthetic context is user-role but never a participant ask. Session marks it with this id prefix (its
+ * private `syntheticPrefix`); Routing cannot import Session internals, so the two must change together.
+ */
+const synthetic = (message: Message) => message.role === "user" && message.id?.startsWith("synthetic:") === true
 
 /** Derive a classification Digest from canonical provider history. */
 export const make = (messages: ReadonlyArray<Message>, system: ReadonlyArray<SystemPart> = []): Digest => {
@@ -56,7 +59,7 @@ export const make = (messages: ReadonlyArray<Message>, system: ReadonlyArray<Sys
   messages.forEach((message, index) => {
     for (const part of message.content) {
       chars += size(part)
-      if (part.type === "media" && part.mediaType.startsWith("image/")) images = true
+      if (part.type === "media" && part.media.mediaType.startsWith("image/")) images = true
     }
     if (message.role !== "user" || synthetic(message)) return
     const text = strip(textOf(message.content))

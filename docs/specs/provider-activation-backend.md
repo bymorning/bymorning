@@ -342,7 +342,7 @@ Use the existing Catalog transform to register one explicit no-auth custom Provi
   format: "oa-compat",
   status: "auto",
   execution: {
-    package: "@opencode-ai/ai/providers/openai-compatible",
+    package: "@opencode/ai/providers/openai-compatible",
     authentication: { type: "none" },
   },
 }
@@ -359,7 +359,7 @@ No environment, saved Credential, admission list, activation override, or Model 
     format: "oa-compat",
     status: "auto",
     execution: {
-      package: "@opencode-ai/ai/providers/openai-compatible",
+      package: "@opencode/ai/providers/openai-compatible",
       authentication: { type: "none" },
     },
   },

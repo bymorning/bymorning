@@ -1,5 +1,5 @@
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { WebSearch } from "@bymorning/core/websearch"
 import { InvalidRequestError, ServiceUnavailableError } from "@bymorning/protocol/errors"
 import { Api } from "../api.js"

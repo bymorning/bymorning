@@ -1,6 +1,6 @@
 import * as AuthProvider from "@bymorning/schema/auth-provider"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import { ForbiddenError, InputError, InternalError } from "../errors.js"
 
 /**

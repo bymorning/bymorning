@@ -9,7 +9,8 @@ import { SessionEvent } from "@bymorning/schema/session-event"
 import { SessionError } from "@bymorning/schema/session-error"
 import type { SessionInbox as InboxSchema } from "@bymorning/schema/session-inbox"
 import { Workspace } from "@bymorning/schema/workspace"
-import { Cause, Context, Crypto, Effect, Exit, Layer, Schedule, Schema, Stream } from "effect"
+import { Cause, Context, Effect, Exit, Layer, Schedule, Schema, Stream } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { Agent } from "../agent.js"
 import { Actor } from "../actor.js"
 import { Bus } from "../bus.js"
@@ -74,13 +75,13 @@ export const sharedLayer = (
     Effect.gen(function* () {
       const database = yield* Database.Service
       const bus = yield* Bus.Service
-      const crypto = yield* Crypto.Crypto
+      const crypto = yield* SecureRandom.SecureRandom
       const hooks = yield* PluginHooks.Service
       const jobs = yield* Job.Service
       const inbox = yield* SessionInbox.make(workspaceID).pipe(
         Effect.provideService(Database.Service, database),
         Effect.provideService(Bus.Service, bus),
-        Effect.provideService(Crypto.Crypto, crypto),
+        Effect.provideService(SecureRandom.SecureRandom, crypto),
       )
       // This is the sole Provider decoration in the retained Session graph.
       // Runner, one-shot generation, title work, and both compaction paths all
@@ -154,7 +155,7 @@ export const sharedLayer = (
               yield* activatePlugins.pipe(Effect.orDie)
               const messageID =
                 request.id ??
-                (yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie))
+                (yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)), Effect.orDie))
               const prompt = {
                 text: request.text,
                 ...(request.agents === undefined ? {} : { agents: request.agents.map((agent) => ({ ...agent })) }),
@@ -250,7 +251,7 @@ export const workspaceNodes = <E>(input: {
   readonly activatePlugins?: Effect.Effect<void, import("../plugin/registry-service.js").ActivationError>
   readonly agent: WorkspaceNode<Agent.Service, E>
   readonly bus: WorkspaceNode<Bus.Service, E>
-  readonly crypto: GlobalNode<Crypto.Crypto, E>
+  readonly crypto: GlobalNode<SecureRandom.SecureRandom, E>
   readonly config: WorkspaceNode<Config.Service, E>
   readonly database: GlobalNode<Database.Service, E>
   readonly instructionEntry: WorkspaceNode<InstructionEntry.Service, E>

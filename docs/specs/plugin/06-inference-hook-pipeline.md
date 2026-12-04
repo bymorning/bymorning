@@ -1,5 +1,8 @@
 # 06 — Concentrate the physical inference hook pipeline
 
+> **Snippets predate `@opencode/ai` 2.4.4.** They import the beta's deep paths and names (`LLMEvent` is now
+> `StreamEvent`, `RequestInput` is `LLMRequestInput`, all from `@opencode/ai`); update them when implementing.
+
 ## Summary
 
 Every physical model inference (`assistant`, `generate`, `title`, `compaction`) replays the same hook ordering — `model.request` → `context` → `http.request` → provider → `http.response` — but the ordering, the mutable hook payload construction, provider-context assembly, tool re-binding, and defect translation are re-implemented across four call sites with three different error vocabularies. This spec proposes one internal Module, `SessionInference` (`packages/core/src/session/inference.ts`), whose Interface is `plan(identity)` and `stream(plan, content)`; it privately owns hook ordering, payload construction, tool re-binding, the HTTP middleware, and one consistent error model. `PluginHooks` itself stays untouched — it is already deep; this concentrates its *callers*.

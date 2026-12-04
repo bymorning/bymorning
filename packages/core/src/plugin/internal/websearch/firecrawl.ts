@@ -2,7 +2,7 @@ export * as WebSearchFirecrawl from "./firecrawl.js"
 
 import { define } from "@bymorning/plugin/effect/plugin"
 import { Effect, Option, Schema, Scope } from "effect"
-import { HttpClient } from "effect/unstable/http"
+import { HttpClient } from "effect/http"
 import { WebSearchMcp } from "./mcp.js"
 
 export const endpoint = "https://mcp.firecrawl.dev/v2/mcp"

@@ -1,6 +1,6 @@
 export * as SessionCompaction from "./compaction.js"
 
-import { Message, ToolChoice } from "@opencode-ai/ai/schema/messages"
+import { Message } from "@opencode/ai"
 import { Compaction, CompactionCompleted, CompactionFailed, CompactionRunning } from "@bymorning/schema/message"
 import type { Message as SessionMessage, ToolContent } from "@bymorning/schema/message"
 import type { Agent } from "@bymorning/schema/agent"
@@ -12,7 +12,8 @@ import { context, empty, type Usage } from "@bymorning/schema/usage"
 import type { Workspace } from "@bymorning/schema/workspace"
 import type { Project } from "@bymorning/schema/project"
 import { and, eq } from "drizzle-orm"
-import { Array, Context, Crypto, Effect, Option, Schema, Stream } from "effect"
+import { Array, Context, Effect, Option, Schema, Stream } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { Bus } from "../bus.js"
 import { Config } from "../config.js"
 import { type Database, SessionMessageTable, SessionTable } from "../database.js"
@@ -179,11 +180,11 @@ export const make = (
 ): Effect.Effect<
   Interface,
   never,
-  Config.Service | Crypto.Crypto | Provider.Service | PluginHooks.Service | Permission.Service | ModelResolver.Service
+  Config.Service | SecureRandom.SecureRandom | Provider.Service | PluginHooks.Service | Permission.Service | ModelResolver.Service
 > =>
   Effect.gen(function* () {
     const config = yield* Config.Service
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     const providers = yield* Provider.Service
     const hooks = yield* PluginHooks.Service
     const permission = yield* Permission.Service
@@ -258,7 +259,7 @@ export const make = (
           http,
           messages: [Message.user(prompt)],
           tools: [],
-          toolChoice: ToolChoice.make("none"),
+          toolChoice: "none",
         })
         .pipe(
           Stream.runForEach((event) => {
@@ -357,9 +358,9 @@ export const make = (
     })
     const compact = Effect.fn("SessionCompaction.compact")(function* (input: AutoInput) {
       const content = plan(input.messages, settings.keep.tokens)
-      const id = yield* crypto.randomUUIDv4.pipe(
+      const id = yield* crypto.uuidV4().pipe(
         Effect.flatMap(Schema.decodeUnknownEffect(CompactionRunning.fields.id)),
-        Effect.provideService(Crypto.Crypto, crypto),
+        Effect.provideService(SecureRandom.SecureRandom, crypto),
         Effect.orDie,
       )
       const now = new Date()

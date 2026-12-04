@@ -3,7 +3,7 @@ import * as Session from "@bymorning/schema/session"
 import * as SessionInbox from "@bymorning/schema/session-inbox"
 import * as InstructionEntry from "@bymorning/schema/instruction-entry"
 import { Context, Schema, SchemaTransformation } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/http-api"
 import {
   CompactionConflictError,
   EmptyInput,
@@ -19,7 +19,7 @@ import {
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 
 const canonicalInteger = <S extends Schema.Codec<number, number>>(schema: S) =>
-  Schema.String.check(Schema.isPattern(/^(?:0|[1-9][0-9]*)$/)).pipe(
+  Schema.String.check(Schema.isPattern(/^(?:0|[1-9][0-9]*)$/u)).pipe(
     Schema.decodeTo(
       schema,
       SchemaTransformation.transform({

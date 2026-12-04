@@ -4,7 +4,7 @@ import { Auth } from "@bymorning/schema/auth"
 import { OAuthClient } from "@bymorning/schema/oauth-client"
 import { OAuthGrant } from "@bymorning/schema/oauth-grant"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import {
   ForbiddenError,
   InputError,

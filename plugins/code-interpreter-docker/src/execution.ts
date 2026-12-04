@@ -2,8 +2,8 @@ import type { Executor } from "@bymorning/plugin/effect/code-interpreter"
 import { CodeInterpreter } from "@bymorning/schema/code-interpreter"
 import { layer as nodeServices } from "@effect/platform-node/NodeServices"
 import { Context, Effect, Layer, Scope, Stream } from "effect"
-import { ChildProcess } from "effect/unstable/process"
-import { ChildProcessSpawner } from "effect/unstable/process/ChildProcessSpawner"
+import { ChildProcess } from "effect/process"
+import { ChildProcessSpawner } from "effect/process/ChildProcessSpawner"
 import { randomUUID } from "node:crypto"
 
 const outputError = () =>

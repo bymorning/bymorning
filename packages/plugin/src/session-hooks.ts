@@ -3,7 +3,7 @@ import type { ID as MessageID } from "@bymorning/schema/message"
 import type { Model } from "@bymorning/schema/model"
 import type { Session } from "@bymorning/schema/session"
 import type { SessionError } from "@bymorning/schema/session-error"
-import type { Message, SystemPart } from "@opencode-ai/ai/schema/messages"
+import type { Message, SystemPart } from "@opencode/ai"
 import type { JsonSchema, Types } from "effect"
 
 /** Physical inference purpose exposed to Session policy hooks. */

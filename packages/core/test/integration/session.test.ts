@@ -24,32 +24,16 @@ import { ServiceAccount } from "@bymorning/schema/service-account"
 import { Usage, empty as emptyUsage } from "@bymorning/schema/usage"
 import * as CoreUsageSchema from "@bymorning/schema/usage"
 import { Tool as ToolSchema } from "@bymorning/schema/tool"
-import {
-  Cause,
-  Context,
-  Crypto,
-  DateTime,
-  Deferred,
-  Effect,
-  Exit,
-  Fiber,
-  Layer,
-  Option,
-  Redacted,
-  Ref,
-  Schema,
-  Scope,
-  Stream,
-  Types,
-} from "effect"
+import { Cause, Context, DateTime, Deferred, Effect, Exit, Fiber, Layer, Option, Redacted, Ref, Schema, Scope, Stream, Types } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { TestClock } from "effect/testing"
 import { it as effectIt } from "@effect/vitest"
-import { LLMEvent } from "@opencode-ai/ai/schema/events"
-import { AIError, RateLimitError } from "@opencode-ai/ai/schema/errors"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import { configure } from "@opencode-ai/ai/providers/openai-compatible"
-import type { HttpMiddleware } from "@opencode-ai/ai/route/executor"
-import { Message, SystemPart, ToolCallPart } from "@opencode-ai/ai/schema/messages"
+import { StreamEvent } from "@opencode/ai"
+import { AIError, RateLimitError } from "@opencode/ai"
+import { Auth } from "@opencode/ai/route"
+import { configure } from "@opencode/ai/providers/openai-compatible"
+import type { HttpMiddleware } from "@opencode/ai/route"
+import { Message, SystemPart, ToolCallPart } from "@opencode/ai"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
 import { Bus } from "../../src/bus.js"
@@ -163,7 +147,7 @@ let layerA: Layer.Layer<
   | Project.Service
   | Bus.Service
   | Database.Service
-  | Crypto.Crypto
+  | SecureRandom.SecureRandom
   | InstructionEntry.Service
   | InstructionDiscovery.Service
   | Mcp.Service
@@ -182,7 +166,7 @@ let layerB: Layer.Layer<
   | Project.Service
   | Bus.Service
   | Database.Service
-  | Crypto.Crypto
+  | SecureRandom.SecureRandom
   | InstructionEntry.Service
   | InstructionDiscovery.Service
   | Mcp.Service
@@ -789,22 +773,27 @@ const makeRunnerDependencies = (
 
 beforeAll(async () => {
   await Effect.runPromise(
+    // One statement per query: @effect/sql-pg sends every query through the extended protocol.
     PgClient.PgClient.use((sql) =>
-      sql.unsafe(
-        `INSERT INTO workspace (id, name, status) VALUES
-         ('${workspaceA}', 'Session A', 'active'),
-         ('${workspaceB}', 'Session B', 'active');
-       INSERT INTO account (id, status) VALUES
-         ('${ownerA.accountID}', 'active'), ('${ownerB.accountID}', 'active');
-       INSERT INTO "user" (id, workspace_id, account_id, role) VALUES
-         ('${ownerA.userID}', '${workspaceA}', '${ownerA.accountID}', 'admin'),
-         ('${ownerB.userID}', '${workspaceB}', '${ownerB.accountID}', 'admin');
-       INSERT INTO project (workspace_id, id, name) VALUES
-          ('${workspaceA}', '${projectID}', 'Default'),
-          ('${workspaceB}', '${projectID}', 'Default');
-        INSERT INTO session (id, workspace_id, user_id, project_id, agent, model) VALUES
+      Effect.forEach(
+        [
+          `INSERT INTO workspace (id, name, status) VALUES
+           ('${workspaceA}', 'Session A', 'active'),
+           ('${workspaceB}', 'Session B', 'active')`,
+          `INSERT INTO account (id, status) VALUES
+           ('${ownerA.accountID}', 'active'), ('${ownerB.accountID}', 'active')`,
+          `INSERT INTO "user" (id, workspace_id, account_id, role) VALUES
+           ('${ownerA.userID}', '${workspaceA}', '${ownerA.accountID}', 'admin'),
+           ('${ownerB.userID}', '${workspaceB}', '${ownerB.accountID}', 'admin')`,
+          `INSERT INTO project (workspace_id, id, name) VALUES
+           ('${workspaceA}', '${projectID}', 'Default'),
+           ('${workspaceB}', '${projectID}', 'Default')`,
+          `INSERT INTO session (id, workspace_id, user_id, project_id, agent, model) VALUES
            ('${sessionA}', '${workspaceA}', '${ownerA.userID}', '${projectID}', 'build', '{"provider":"initial","id":"initial"}'),
-           ('${sessionB}', '${workspaceB}', '${ownerB.userID}', '${projectID}', 'build', '{"provider":"initial","id":"initial"}');`,
+           ('${sessionB}', '${workspaceB}', '${ownerB.userID}', '${projectID}', 'build', '{"provider":"initial","id":"initial"}')`,
+        ],
+        (statement) => sql.unsafe(statement),
+        { discard: true },
       ),
     ).pipe(Effect.provide(PgClient.layer({ url: Redacted.make(databaseURL), maxConnections: 1 })), Effect.scoped),
   )
@@ -2289,15 +2278,15 @@ describe("PostgreSQL Session persistence and execution", () => {
       const calls = yield* Ref.make(0)
       const provider = withProviderStream((input) =>
         input.context.purpose === "title"
-          ? Stream.make(LLMEvent.textDelta({ id: "title", text: "Lifecycle" }))
+          ? Stream.make(StreamEvent.textDelta({ id: "title", text: "Lifecycle" }))
           : Ref.getAndUpdate(calls, (count) => count + 1).pipe(
               Effect.map((index) =>
                 index === 0
                   ? [
-                      LLMEvent.toolCall({ id: "unavailable", name: "missing", input: {} }),
-                      LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+                      StreamEvent.toolCall({ id: "unavailable", name: "missing", input: {} }),
+                      StreamEvent.finish({ reason: "tool-calls" }),
                     ]
-                  : [LLMEvent.finish({ reason: { normalized: "stop" } })],
+                  : [StreamEvent.finish({ reason: "stop" })],
               ),
               Stream.fromEffect,
               Stream.flatMap(Stream.fromIterable),
@@ -2484,7 +2473,7 @@ describe("PostgreSQL Session persistence and execution", () => {
         const assistant = yield* insertAssistant(database, created, messageID, selectedModel)
         const recorder = yield* SessionRecorder.make({ database, events, assistant, workspaceID: workspaceA })
         yield* recorder.write(
-          LLMEvent.toolCall({
+          StreamEvent.toolCall({
             id: "call_restart_subagent",
             name: "subagent",
             input: { agent: "explore", description: "inspect restart", prompt: "inspect" },
@@ -2806,7 +2795,7 @@ describe("PostgreSQL Session persistence and execution", () => {
             workspaceA,
             withProviderStream((input) =>
               input.context.purpose === "title"
-                ? Stream.make(LLMEvent.textDelta({ id: "title", text: "Interrupted" }))
+                ? Stream.make(StreamEvent.textDelta({ id: "title", text: "Interrupted" }))
                 : Stream.fromEffect(Ref.getAndUpdate(calls, (count) => count + 1)).pipe(
                     Stream.flatMap((index) =>
                       index === 0
@@ -2818,7 +2807,7 @@ describe("PostgreSQL Session persistence and execution", () => {
                               ),
                             ),
                           )
-                        : Stream.make(LLMEvent.finish({ reason: { normalized: "stop" } })),
+                        : Stream.make(StreamEvent.finish({ reason: "stop" })),
                     ),
                   ),
             ),
@@ -3028,13 +3017,13 @@ describe("PostgreSQL Session persistence and execution", () => {
         },
         {
           name: "provider error finish",
-          stream: () => Stream.make(LLMEvent.finish({ reason: { normalized: "error" } })),
+          stream: () => Stream.make(StreamEvent.finish({ reason: "error" })),
           prepare: () => Effect.void,
           error: SessionError.Provider.make({ message: "Provider execution failed" }),
         },
         {
           name: "content filter finish",
-          stream: () => Stream.make(LLMEvent.finish({ reason: { normalized: "content-filter" } })),
+          stream: () => Stream.make(StreamEvent.finish({ reason: "content-filter" })),
           prepare: () => Effect.void,
           error: SessionError.Provider.make({ message: "The response was blocked by the provider's content filter" }),
         },
@@ -3042,8 +3031,8 @@ describe("PostgreSQL Session persistence and execution", () => {
           name: "recorder structure",
           stream: () =>
             Stream.fromIterable([
-              LLMEvent.textStart({ id: "open" }),
-              LLMEvent.finish({ reason: { normalized: "stop" } }),
+              StreamEvent.textStart({ id: "open" }),
+              StreamEvent.finish({ reason: "stop" }),
             ]),
           prepare: () => Effect.void,
           error: SessionError.Provider.make({ message: "Provider stream ended before text end: open" }),
@@ -3111,12 +3100,12 @@ describe("PostgreSQL Session persistence and execution", () => {
                 count % 2 === 0
                   ? Stream.fail(new Provider.FailureError({ cause: failure }))
                   : Stream.fromIterable([
-                      LLMEvent.stepStart({ index: 0 }),
-                      LLMEvent.textStart({ id: "answer" }),
-                      LLMEvent.textDelta({ id: "answer", text: "Recovered" }),
-                      LLMEvent.textEnd({ id: "answer" }),
-                      LLMEvent.stepFinish({ index: 0, reason: { normalized: "stop" } }),
-                      LLMEvent.finish({ reason: { normalized: "stop" } }),
+                      StreamEvent.stepStart({ index: 0 }),
+                      StreamEvent.textStart({ id: "answer" }),
+                      StreamEvent.textDelta({ id: "answer", text: "Recovered" }),
+                      StreamEvent.textEnd({ id: "answer" }),
+                      StreamEvent.stepFinish({ index: 0, reason: "stop" }),
+                      StreamEvent.finish({ reason: "stop" }),
                     ]),
                 count + 1,
               ] as const,
@@ -3217,8 +3206,8 @@ describe("PostgreSQL Session persistence and execution", () => {
         {
           name: "declined",
           providerEvents: [
-            LLMEvent.toolCall({ id: "call", name: "focused", input: {} }),
-            LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+            StreamEvent.toolCall({ id: "call", name: "focused", input: {} }),
+            StreamEvent.finish({ reason: "tool-calls" }),
           ],
           execute: Effect.die(new Permission.RejectedError({})),
           hooks: undefined,
@@ -3227,8 +3216,8 @@ describe("PostgreSQL Session persistence and execution", () => {
         {
           name: "failed Tool-success publication",
           providerEvents: [
-            LLMEvent.toolCall({ id: "call", name: "focused", input: {} }),
-            LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+            StreamEvent.toolCall({ id: "call", name: "focused", input: {} }),
+            StreamEvent.finish({ reason: "tool-calls" }),
           ],
           execute: Effect.succeed({ output: {}, content: [], metadata: {} }),
           hooks: {
@@ -3240,13 +3229,13 @@ describe("PostgreSQL Session persistence and execution", () => {
         {
           name: "finishTools",
           providerEvents: [
-            LLMEvent.toolCall({ id: "call", name: "focused", input: {} }),
-            LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+            StreamEvent.toolCall({ id: "call", name: "focused", input: {} }),
+            StreamEvent.finish({ reason: "tool-calls" }),
           ],
           execute: Effect.succeed({ output: {}, content: [], metadata: {} }),
           hooks: {
             beforeFinishTools: (recorder: SessionRecorder.Interface) =>
-              recorder.write(LLMEvent.toolCall({ id: "late", name: "focused", input: {} })).pipe(Effect.orDie),
+              recorder.write(StreamEvent.toolCall({ id: "late", name: "focused", input: {} })).pipe(Effect.orDie),
           },
           error: SessionError.Provider.make({ message: "Tool call did not settle: late" }),
         },
@@ -3367,7 +3356,7 @@ describe("PostgreSQL Session persistence and execution", () => {
           name: "nothing to compact",
           seed: false,
           route: true,
-          compact: Stream.make(LLMEvent.textDelta({ id: "summary", text: "unused" })),
+          compact: Stream.make(StreamEvent.textDelta({ id: "summary", text: "unused" })),
           error: SessionError.Internal.make({ message: "Nothing to compact yet" }),
         },
         {
@@ -3404,7 +3393,7 @@ describe("PostgreSQL Session persistence and execution", () => {
         // and races the asserted run.
         const provider = withProviderStream((input) =>
           input.context.purpose === "assistant"
-            ? Stream.make(LLMEvent.finish({ reason: { normalized: "stop" } }))
+            ? Stream.make(StreamEvent.finish({ reason: "stop" }))
             : input.context.purpose === "compaction"
               ? testCase.compact
               : Stream.empty,
@@ -3510,8 +3499,8 @@ describe("PostgreSQL Session persistence and execution", () => {
               workspaceA,
               withProviderStream((input) =>
                 input.context.purpose === "assistant"
-                  ? Stream.make(LLMEvent.finish({ reason: { normalized: "stop" } }))
-                  : Stream.make(LLMEvent.textDelta({ id: "summary", text: "## Objective\n- done" })),
+                  ? Stream.make(StreamEvent.finish({ reason: "stop" }))
+                  : Stream.make(StreamEvent.textDelta({ id: "summary", text: "## Objective\n- done" })),
               ),
               executableAgents,
             ),
@@ -3538,19 +3527,19 @@ describe("PostgreSQL Session persistence and execution", () => {
       const continuationStarted = yield* Deferred.make<void>()
       const releaseContinuation = yield* Deferred.make<void>()
       const calls = yield* Ref.make(0)
-      const firstEvents: ReadonlyArray<LLMEvent> = [
-        LLMEvent.toolCall({ id: "call_missing", name: "missing", input: {} }),
-        LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+      const firstEvents: ReadonlyArray<StreamEvent> = [
+        StreamEvent.toolCall({ id: "call_missing", name: "missing", input: {} }),
+        StreamEvent.finish({ reason: "tool-calls" }),
       ]
-      const finalEvents: ReadonlyArray<LLMEvent> = [
-        LLMEvent.textStart({ id: "final" }),
-        LLMEvent.textDelta({ id: "final", text: "final response" }),
-        LLMEvent.textEnd({ id: "final" }),
-        LLMEvent.finish({ reason: { normalized: "stop" } }),
+      const finalEvents: ReadonlyArray<StreamEvent> = [
+        StreamEvent.textStart({ id: "final" }),
+        StreamEvent.textDelta({ id: "final", text: "final response" }),
+        StreamEvent.textEnd({ id: "final" }),
+        StreamEvent.finish({ reason: "stop" }),
       ]
       const provider = withProviderStream((input) => {
         if (input.context.purpose === "title")
-          return Stream.make(LLMEvent.textDelta({ id: "title", text: "Continuation" }))
+          return Stream.make(StreamEvent.textDelta({ id: "title", text: "Continuation" }))
         return Stream.fromEffect(Ref.getAndUpdate(calls, (count) => count + 1)).pipe(
           Stream.flatMap((index) => {
             if (index === 0) return Stream.fromIterable(firstEvents)
@@ -3608,20 +3597,20 @@ describe("PostgreSQL Session persistence and execution", () => {
       const calls = yield* Ref.make(0)
       const provider = withProviderStream((input) => {
         if (input.context.purpose === "title")
-          return Stream.make(LLMEvent.textDelta({ id: "title", text: "Durable update" }))
+          return Stream.make(StreamEvent.textDelta({ id: "title", text: "Durable update" }))
         return Stream.fromEffect(Ref.getAndUpdate(calls, (count) => count + 1)).pipe(
-          Stream.flatMap((index): Stream.Stream<LLMEvent> => {
-            if (index === 0) return Stream.make(LLMEvent.finish({ reason: { normalized: "stop" } }))
+          Stream.flatMap((index): Stream.Stream<StreamEvent> => {
+            if (index === 0) return Stream.make(StreamEvent.finish({ reason: "stop" }))
             if (index === 1)
               return Stream.fromIterable([
-                LLMEvent.toolCall({ id: "call_missing", name: "missing", input: {} }),
-                LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+                StreamEvent.toolCall({ id: "call_missing", name: "missing", input: {} }),
+                StreamEvent.finish({ reason: "tool-calls" }),
               ])
             return Stream.fromIterable([
-              LLMEvent.textStart({ id: "final" }),
-              LLMEvent.textDelta({ id: "final", text: "final response" }),
-              LLMEvent.textEnd({ id: "final" }),
-              LLMEvent.finish({ reason: { normalized: "stop" } }),
+              StreamEvent.textStart({ id: "final" }),
+              StreamEvent.textDelta({ id: "final", text: "final response" }),
+              StreamEvent.textEnd({ id: "final" }),
+              StreamEvent.finish({ reason: "stop" }),
             ])
           }),
         )
@@ -3685,31 +3674,31 @@ describe("PostgreSQL Session persistence and execution", () => {
           Stream.flatMap((index) => {
             if (index === 0)
               return Stream.fromIterable([
-                LLMEvent.toolCall({ id: "call_local_snapshot", name: "snapshot", input: { value: 1 } }),
-                LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+                StreamEvent.toolCall({ id: "call_local_snapshot", name: "snapshot", input: { value: 1 } }),
+                StreamEvent.finish({ reason: "tool-calls" }),
               ])
             if (index === 1)
               return Stream.fromIterable([
-                LLMEvent.toolCall({ id: "call_unknown_snapshot", name: "missing", input: {} }),
-                LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+                StreamEvent.toolCall({ id: "call_unknown_snapshot", name: "missing", input: {} }),
+                StreamEvent.finish({ reason: "tool-calls" }),
               ])
             if (index === 2)
               return Stream.fromIterable([
-                LLMEvent.toolCall({
+                StreamEvent.toolCall({
                   id: "call_hosted_snapshot",
                   name: "snapshot",
                   input: { value: 3 },
                   providerExecuted: true,
                 }),
-                LLMEvent.toolResult({
+                StreamEvent.toolResult({
                   id: "call_hosted_snapshot",
                   name: "snapshot",
                   result: { type: "json", value: { hosted: true } },
                   providerExecuted: true,
                 }),
-                LLMEvent.finish({ reason: { normalized: "stop" } }),
+                StreamEvent.finish({ reason: "stop" }),
               ])
-            return Stream.make(LLMEvent.finish({ reason: { normalized: "stop" } }))
+            return Stream.make(StreamEvent.finish({ reason: "stop" }))
           }),
         ),
       )
@@ -3824,15 +3813,15 @@ describe("PostgreSQL Session persistence and execution", () => {
           Stream.flatMap((index) =>
             index === 0
               ? Stream.fromIterable([
-                  LLMEvent.toolInputStart({ id: "call_malformed", name: "parallel" }),
-                  LLMEvent.toolInputDelta({ id: "call_malformed", name: "parallel", text: raw }),
-                  LLMEvent.toolInputError({ id: "call_malformed", name: "parallel", raw }),
+                  StreamEvent.toolInputStart({ id: "call_malformed", name: "parallel" }),
+                  StreamEvent.toolInputDelta({ id: "call_malformed", name: "parallel", text: raw }),
+                  StreamEvent.toolInputError({ id: "call_malformed", name: "parallel", raw }),
                   ...Array.from({ length: 4 }, (_, sibling) =>
-                    LLMEvent.toolCall({ id: `call_valid_${sibling}`, name: "parallel", input: { sibling } }),
+                    StreamEvent.toolCall({ id: `call_valid_${sibling}`, name: "parallel", input: { sibling } }),
                   ),
-                  LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+                  StreamEvent.finish({ reason: "tool-calls" }),
                 ])
-              : Stream.make(LLMEvent.finish({ reason: { normalized: "stop" } })),
+              : Stream.make(StreamEvent.finish({ reason: "stop" })),
           ),
         ),
       )
@@ -3932,11 +3921,11 @@ describe("PostgreSQL Session persistence and execution", () => {
               index === 0
                 ? Stream.fromIterable([
                     ...Array.from({ length: 5 }, (_, call) =>
-                      LLMEvent.toolCall({ id: `call_parallel_${call}`, name: "parallel", input: { call } }),
+                      StreamEvent.toolCall({ id: `call_parallel_${call}`, name: "parallel", input: { call } }),
                     ),
-                    LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+                    StreamEvent.finish({ reason: "tool-calls" }),
                   ])
-                : Stream.make(LLMEvent.finish({ reason: { normalized: "stop" } })),
+                : Stream.make(StreamEvent.finish({ reason: "stop" })),
             ),
           ),
         ),
@@ -4037,7 +4026,7 @@ describe("PostgreSQL Session persistence and execution", () => {
       const provider = withProviderStream((input) =>
         Stream.fromEffect(Ref.set(captured, input.tools?.map((tool) => tool.name) ?? [])).pipe(
           Stream.drain,
-          Stream.concat(Stream.make(LLMEvent.finish({ reason: { normalized: "stop" } }))),
+          Stream.concat(Stream.make(StreamEvent.finish({ reason: "stop" }))),
         ),
       )
       const tools = Tool.layer
@@ -4130,18 +4119,18 @@ describe("PostgreSQL Session persistence and execution", () => {
           Stream.flatMap((index) => {
             if (index === 0)
               return Stream.fromIterable([
-                LLMEvent.toolCall({
+                StreamEvent.toolCall({
                   id: "call_feedback_rejection",
                   name: "add",
                   input: { left: 1, right: 2 },
                 }),
-                LLMEvent.finish({ reason: { normalized: "tool-calls" } }),
+                StreamEvent.finish({ reason: "tool-calls" }),
               ]).pipe(
                 Stream.tap((event) =>
                   event.type === "tool-call" ? Deferred.succeed(toolCalled, undefined) : Effect.void,
                 ),
               )
-            return Stream.make(LLMEvent.finish({ reason: { normalized: "stop" } }))
+            return Stream.make(StreamEvent.finish({ reason: "stop" }))
           }),
         ),
       )
@@ -4462,16 +4451,16 @@ describe("PostgreSQL Session persistence and execution", () => {
             Ref.modify(requests, (current) => [current.length + 1, [...current, input]] as const).pipe(
               Effect.map((step) => {
                 if (step >= 6) return Stream.empty
-                const reason = { normalized: "tool-calls" as const }
+                const reason = "tool-calls" as const
                 return Stream.make(
-                  LLMEvent.stepStart({ index: 0 }),
-                  LLMEvent.toolCall({
+                  StreamEvent.stepStart({ index: 0 }),
+                  StreamEvent.toolCall({
                     id: `call-${profile.id}-${step}`,
                     name: "execute",
                     input: { description: "List project files", code: 'return await tools.glob({ pattern: "**/*" })' },
                   }),
-                  LLMEvent.stepFinish({ index: 0, reason }),
-                  LLMEvent.finish({ reason }),
+                  StreamEvent.stepFinish({ index: 0, reason }),
+                  StreamEvent.finish({ reason }),
                 )
               }),
             ),
@@ -4507,7 +4496,8 @@ describe("PostgreSQL Session persistence and execution", () => {
         const captured = yield* Ref.get(requests)
         expect(captured).toHaveLength(6)
         for (const request of captured.slice(4, 6)) {
-          expect(request.toolChoice).toMatchObject({ type: "auto" })
+          // Provider input carries the mode; `ai.request` normalizes it to `{ type: "auto" }`.
+          expect(request.toolChoice).toBe("auto")
           expect(request.tools?.map(({ name }) => name)).toContain("execute")
           expect(JSON.stringify(request.system)).toContain("tools.glob")
           expect(JSON.stringify(request.messages)).not.toContain(maximumStepHeading)
@@ -4526,16 +4516,16 @@ describe("PostgreSQL Session persistence and execution", () => {
           Ref.modify(cappedRequests, (current) => [current.length + 1, [...current, input]] as const).pipe(
             Effect.map((step) => {
               if (step >= 5) return Stream.empty
-              const reason = { normalized: "tool-calls" as const }
+              const reason = "tool-calls" as const
               return Stream.make(
-                LLMEvent.stepStart({ index: 0 }),
-                LLMEvent.toolCall({
+                StreamEvent.stepStart({ index: 0 }),
+                StreamEvent.toolCall({
                   id: `call-capped-${step}`,
                   name: "execute",
                   input: { description: "List project files", code: 'return await tools.glob({ pattern: "**/*" })' },
                 }),
-                LLMEvent.stepFinish({ index: 0, reason }),
-                LLMEvent.finish({ reason }),
+                StreamEvent.stepFinish({ index: 0, reason }),
+                StreamEvent.finish({ reason }),
               )
             }),
           ),
@@ -4567,7 +4557,7 @@ describe("PostgreSQL Session persistence and execution", () => {
         yield* runner.run(created.id).pipe(Effect.flip)
       }).pipe(Effect.provide(makeRunnerDependencies(workspaceA, cappedProvider, cappedLayer)))
       const cutoff = (yield* Ref.get(cappedRequests))[4]
-      expect(cutoff?.toolChoice).toMatchObject({ type: "none" })
+      expect(cutoff?.toolChoice).toBe("none")
       expect(cutoff?.tools).toEqual([])
       expect(JSON.stringify(cutoff?.messages)).toContain(maximumStepHeading)
     }).pipe(Effect.scoped),
@@ -4796,18 +4786,18 @@ describe("PostgreSQL Session persistence and execution", () => {
         sessions
           .messages({ sessionID: created.id })
           .pipe(Effect.map((messages) => messages.find((message) => message.id === messageID)))
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.textStart({ id: "text" }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.textStart({ id: "text" }))
       // A reconnecting client sees the part as soon as it starts, before any delta is durable.
       expect(yield* hydrate()).toMatchObject({ content: [{ type: "text", id: "text", text: "" }] })
-      for (const text of ["hel", "lo ", "wor", "ld"]) yield* recorder.write(LLMEvent.textDelta({ id: "text", text }))
+      for (const text of ["hel", "lo ", "wor", "ld"]) yield* recorder.write(StreamEvent.textDelta({ id: "text", text }))
       expect(yield* hydrate()).toMatchObject({ content: [{ type: "text", text: "" }] })
-      yield* recorder.write(LLMEvent.textEnd({ id: "text" }))
+      yield* recorder.write(StreamEvent.textEnd({ id: "text" }))
       // The boundary makes every coalesced delta readable through the Session service.
       expect(yield* hydrate()).toMatchObject({ content: [{ type: "text", text: "hello world" }] })
 
-      yield* recorder.write(LLMEvent.textStart({ id: "more" }))
-      yield* recorder.write(LLMEvent.textDelta({ id: "more", text: "pending" }))
+      yield* recorder.write(StreamEvent.textStart({ id: "more" }))
+      yield* recorder.write(StreamEvent.textDelta({ id: "more", text: "pending" }))
       expect(yield* hydrate()).toMatchObject({ content: [{ type: "text", text: "hello world" }, { type: "text", text: "" }] })
       // Closing the recording, as an interrupted run does before settling, writes what was pending.
       yield* Scope.close(recording, Exit.interrupt(0 as never))
@@ -4839,16 +4829,16 @@ describe("PostgreSQL Session persistence and execution", () => {
       const messageID = MessageID.make("00000000-0000-4000-8000-000000000610")
       const assistant = yield* insertAssistant(database, created, messageID, selectedModel)
       const recorder = yield* SessionRecorder.make({ database, events, assistant, workspaceID: workspaceA, cost: { cache: {} } })
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.textStart({ id: "text" }))
-      yield* recorder.write(LLMEvent.textDelta({ id: "text", text: "hel" }))
-      yield* recorder.write(LLMEvent.textEnd({ id: "text", text: "hello", providerMetadata: { test: { trace: "text-provider" } } }))
-      yield* recorder.write(LLMEvent.reasoningStart({ id: "reason" }))
-      yield* recorder.write(LLMEvent.reasoningDelta({ id: "reason", text: "bec" }))
-      yield* recorder.write(LLMEvent.reasoningEnd({ id: "reason", text: "because", providerMetadata: { test: { trace: "reason-provider" } } }))
-      yield* recorder.write(LLMEvent.toolInputStart({ id: "success", name: "search", providerExecuted: true, providerMetadata: { test: { trace: "input-provider" } } }))
-      yield* recorder.write(LLMEvent.toolInputDelta({ id: "success", name: "search", text: '{"q":"postgres"}' }))
-      yield* recorder.write(LLMEvent.toolInputEnd({ id: "success", name: "search", providerMetadata: { test: { trace: "input-end-provider" } } }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.textStart({ id: "text" }))
+      yield* recorder.write(StreamEvent.textDelta({ id: "text", text: "hel" }))
+      yield* recorder.write(StreamEvent.textEnd({ id: "text", text: "hello", providerMetadata: { test: { trace: "text-provider" } } }))
+      yield* recorder.write(StreamEvent.reasoningStart({ id: "reason" }))
+      yield* recorder.write(StreamEvent.reasoningDelta({ id: "reason", text: "bec" }))
+      yield* recorder.write(StreamEvent.reasoningEnd({ id: "reason", text: "because", providerMetadata: { test: { trace: "reason-provider" } } }))
+      yield* recorder.write(StreamEvent.toolInputStart({ id: "success", name: "search", providerExecuted: true, providerMetadata: { test: { trace: "input-provider" } } }))
+      yield* recorder.write(StreamEvent.toolInputDelta({ id: "success", name: "search", text: '{"q":"postgres"}' }))
+      yield* recorder.write(StreamEvent.toolInputEnd({ id: "success", name: "search", providerMetadata: { test: { trace: "input-end-provider" } } }))
       const ended = yield* sessions.messages({ sessionID: created.id })
       expect(ended[0]).toMatchObject({
         content: [
@@ -4862,10 +4852,10 @@ describe("PostgreSQL Session persistence and execution", () => {
           },
         ],
       })
-      yield* recorder.write(LLMEvent.toolCall({ id: "success", name: "search", input: { q: "postgres" }, providerExecuted: true, providerMetadata: { test: { trace: "call-provider" } } }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "success", name: "search", input: { q: "postgres" }, providerExecuted: true, providerMetadata: { test: { trace: "call-provider" } } }))
       yield* recorder.metadata("success", { source: "tool" })
-      yield* recorder.write(LLMEvent.toolResult({ id: "success", name: "search", result: { type: "content", value: [{ type: "text", text: "found" }] }, output: { structured: { count: 1 }, content: [{ type: "text", text: "found" }] }, providerExecuted: true, providerMetadata: { test: { trace: "result-provider" } } }))
-      yield* recorder.write(LLMEvent.toolCall({ id: "failure", name: "search", input: { q: "failure" }, providerMetadata: { test: { trace: "failed-call-provider" } } }))
+      yield* recorder.write(StreamEvent.toolResult({ id: "success", name: "search", result: { type: "content", value: [{ type: "text", text: "found" }] }, output: { structured: { count: 1 }, content: [{ type: "text", text: "found" }] }, providerExecuted: true, providerMetadata: { test: { trace: "result-provider" } } }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "failure", name: "search", input: { q: "failure" }, providerMetadata: { test: { trace: "failed-call-provider" } } }))
       const toolError = SessionError.Tool.make({ message: "tool failed", metadata: { retryable: false } })
       yield* recorder.failTool("failure", toolError)
       const usage = {
@@ -4873,8 +4863,8 @@ describe("PostgreSQL Session persistence and execution", () => {
         costComplete: false,
         tokens: { total: 21, input: 10, output: 6, reasoning: 3, cache: { read: 1, write: 1 } },
       }
-      yield* recorder.write(LLMEvent.stepFinish({ index: 0, reason: { normalized: "stop" }, usage: { inputTokens: 12, nonCachedInputTokens: 10, outputTokens: 9, reasoningTokens: 3, cacheReadInputTokens: 1, cacheWriteInputTokens: 1, totalTokens: 21 } }))
-      yield* recorder.write(LLMEvent.finish({ reason: { normalized: "stop" } }))
+      yield* recorder.write(StreamEvent.stepFinish({ index: 0, reason: "stop", usage: { inputTokens: 12, nonCachedInputTokens: 10, outputTokens: 9, reasoningTokens: 3, cacheReadInputTokens: 1, cacheWriteInputTokens: 1, totalTokens: 21 } }))
+      yield* recorder.write(StreamEvent.finish({ reason: "stop" }))
       yield* recorder.finishStream
       yield* SessionMessage.complete(database, events, workspaceA, created.id, messageID, "stop")
 
@@ -4929,7 +4919,7 @@ describe("PostgreSQL Session persistence and execution", () => {
         Effect.forkChild,
       )
 
-      yield* recorder.write(LLMEvent.toolCall({ id: "success", name: "observed", input: { value: 1 } }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "success", name: "observed", input: { value: 1 } }))
       yield* recorder.metadata("success", { childSessionID: "child-success", status: "running" })
       expect(
         (yield* sessions.messages({ sessionID: created.id }))[0],
@@ -4950,9 +4940,9 @@ describe("PostgreSQL Session persistence and execution", () => {
         content: [{ type: "text", text: "complete" }],
       })
 
-      yield* recorder.write(LLMEvent.toolCall({ id: "failure", name: "observed", input: { value: 2 } }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "failure", name: "observed", input: { value: 2 } }))
       yield* recorder.metadata("failure", { childSessionID: "child-failure", status: "running" })
-      yield* recorder.write(LLMEvent.toolError({ id: "failure", name: "observed", message: "failed" }))
+      yield* recorder.failTool("failure", SessionError.Tool.make({ message: "failed" }))
 
       expect(
         (yield* sessions.messages({ sessionID: created.id }))[0],
@@ -5291,10 +5281,10 @@ describe("PostgreSQL Session persistence and execution", () => {
         Stream.runHead,
         Effect.forkChild,
       )
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.toolCall({ id: "call_durable_skill", name: "skill", input: { id: loadedSkill.id } }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "call_durable_skill", name: "skill", input: { id: loadedSkill.id } }))
       yield* recorder.succeedTool("call_durable_skill", result)
-      yield* recorder.write(LLMEvent.stepFinish({ index: 0, reason: { normalized: "stop" } }))
+      yield* recorder.write(StreamEvent.stepFinish({ index: 0, reason: "stop" }))
       yield* SessionMessage.complete(database, events, workspaceA, created.id, messageID, "stop")
 
       const history = yield* sessions.messages({ sessionID: created.id })
@@ -5333,8 +5323,8 @@ describe("PostgreSQL Session persistence and execution", () => {
       const messageID = MessageID.make("00000000-0000-4000-8000-000000000611")
       const assistant = yield* insertAssistant(database, created, messageID, selectedModel)
       const recorder = yield* SessionRecorder.make({ database, events, assistant, workspaceID: workspaceA })
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.toolCall({ id: "open", name: "search", input: { q: "x" } }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.toolCall({ id: "open", name: "search", input: { q: "x" } }))
       const error = SessionError.Provider.make({ message: "provider failed" })
       yield* recorder.fail(error, 0)
       const page = yield* sessions.messages({ sessionID: created.id })
@@ -5383,13 +5373,13 @@ describe("PostgreSQL Session persistence and execution", () => {
         reasoningTokens: maximum,
         totalTokens: maximum,
       }
-      yield* recorder.write(LLMEvent.stepStart({ index: 0 }))
-      yield* recorder.write(LLMEvent.stepFinish({ index: 0, reason: { normalized: "tool-calls" }, usage: providerUsage }))
-      yield* recorder.write(LLMEvent.stepStart({ index: 1 }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 0 }))
+      yield* recorder.write(StreamEvent.stepFinish({ index: 0, reason: "tool-calls", usage: providerUsage }))
+      yield* recorder.write(StreamEvent.stepStart({ index: 1 }))
       yield* recorder.write(
-        LLMEvent.stepFinish({
+        StreamEvent.stepFinish({
           index: 1,
-          reason: { normalized: "stop" },
+          reason: "stop",
           usage: { ...providerUsage, reasoningTokens: 0 },
         }),
       )
@@ -5773,7 +5763,7 @@ describe("PostgreSQL Session persistence and execution", () => {
         if (input.tools?.some(({ name }) => name === "execute") !== true)
           return Stream.fromEffect(Ref.update(titleRequests, (requests) => [...requests, input])).pipe(
             Stream.drain,
-            Stream.concat(Stream.make(LLMEvent.textDelta({ id: "title", text: "Investigating durable sessions\n" }))),
+            Stream.concat(Stream.make(StreamEvent.textDelta({ id: "title", text: "Investigating durable sessions\n" }))),
           )
         return Stream.fromEffect(Deferred.succeed(mainStarted, undefined)).pipe(
           Stream.drain,
@@ -5837,7 +5827,7 @@ describe("PostgreSQL Session persistence and execution", () => {
             return [
               current.length === 0
                 ? Stream.fail(new Provider.FailureError({ cause: "title unavailable" }))
-                : Stream.make(LLMEvent.textDelta({ id: "title", text: "Recovered original title" })),
+                : Stream.make(StreamEvent.textDelta({ id: "title", text: "Recovered original title" })),
               next,
             ] as const
           }),
@@ -5881,7 +5871,7 @@ describe("PostgreSQL Session persistence and execution", () => {
   effectIt.effect("falls back to the first prompt text when the title model returns only a code block", () =>
     Effect.gen(function* () {
       const provider = withProviderStream(() =>
-        Stream.make(LLMEvent.textDelta({ id: "title", text: "```mermaid\nflowchart LR\n  A --> B\n```" })),
+        Stream.make(StreamEvent.textDelta({ id: "title", text: "```mermaid\nflowchart LR\n  A --> B\n```" })),
       )
       const created = yield* Session.Service.use((sessions) => sessions.create({ projectID, model: titleModel })).pipe(
         Effect.provide(layerA),
@@ -5914,7 +5904,7 @@ describe("PostgreSQL Session persistence and execution", () => {
         Stream.fromEffect(Deferred.succeed(started, undefined)).pipe(
           Stream.drain,
           Stream.concat(Stream.fromEffect(Deferred.await(release)).pipe(Stream.drain)),
-          Stream.concat(Stream.make(LLMEvent.textDelta({ id: "title", text: "Generated title" }))),
+          Stream.concat(Stream.make(StreamEvent.textDelta({ id: "title", text: "Generated title" }))),
         ),
       )
       const created = yield* Session.Service.use((sessions) => sessions.create({ projectID, model: titleModel })).pipe(

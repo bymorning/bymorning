@@ -2,7 +2,7 @@ import { OAuthAuthorization } from "@bymorning/schema/oauth-authorization"
 import { OAuthClient } from "@bymorning/schema/oauth-client"
 import { Workspace } from "@bymorning/schema/workspace"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { ForbiddenError, OAuthRequestNotFoundError } from "../errors.js"
 
 export const OAuthGroup = HttpApiGroup.make("api.oauth")

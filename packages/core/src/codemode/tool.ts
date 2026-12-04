@@ -1,8 +1,8 @@
 export * as CodeModeTool from "./tool.js"
 
-import { CodeMode, Namespace, Tool, toolError } from "@opencode-ai/codemode"
+import { CodeMode, Namespace, Tool, toolError } from "@opencode/codemode"
 import type { Tool as SchemaTool } from "@bymorning/schema/tool"
-import type { ToolDefinition } from "@opencode-ai/ai/schema/messages"
+import type { ToolDefinition } from "@opencode/ai"
 import { Effect, Ref, Schema, Semaphore } from "effect"
 import { CodeModeCatalog } from "./catalog.js"
 
@@ -57,7 +57,14 @@ export const create = (
   output: ExecuteOutput,
   execute: ({ code }, context) =>
     Effect.gen(function* () {
-      const callIndex = yield* Ref.make(0)
+      // Program call order: the first sight of a call key (its hook or its execution) fixes its index.
+      const indexes = new Map<string, number>()
+      const indexOf = (key: string) => {
+        const known = indexes.get(key)
+        if (known !== undefined) return known
+        indexes.set(key, indexes.size)
+        return indexes.size - 1
+      }
       const files = yield* Ref.make<Array<{ index: number; files: Array<typeof ExecuteFile.Type> }>>([])
       const calls = yield* Ref.make<Array<typeof ExecuteCall.Type>>([])
       const lock = Semaphore.makeUnsafe(1)
@@ -67,9 +74,9 @@ export const create = (
         )
       const result = yield* runtime(
         inventory,
-        (name, tool, input) =>
+        (name, tool, input, key) =>
           Effect.gen(function* () {
-            const index = yield* Ref.getAndUpdate(callIndex, (value) => value + 1)
+            const index = indexOf(key)
             const executed = yield* executeTool(name, tool, input, context)
             const content =
               typeof executed.content === "string"
@@ -94,7 +101,8 @@ export const create = (
             return text === "" ? null : text
           }),
         {
-          onToolCallStart: ({ index, name, input }) => {
+          "tool.before": ({ key, name, input }) => {
+            const index = indexOf(key)
             const shown = displayInput(input)
             return update((items) => {
               const next = [...items]
@@ -102,13 +110,14 @@ export const create = (
               return next
             })
           },
-          onToolCallEnd: ({ index, name, input, outcome }) => {
+          "tool.after": ({ key, name, input }, outcome) => {
+            const index = indexOf(key)
             const shown = displayInput(input)
             return update((items) => {
               const next = [...items]
               next[index] = {
                 ...(items[index] ?? { tool: name, ...(shown ? { input: shown } : {}) }),
-                status: outcome === "success" ? "completed" : "error",
+                status: outcome.status === "success" ? "completed" : "error",
               }
               return next
             })
@@ -142,7 +151,7 @@ export const catalog = (inventory: Inventory): CodeModeCatalog.Inventory => {
   )
   const root = { children: new Map() } as Node<CodeModeCatalog.Tool>
   for (const namespace of inventory.namespaces?.values() ?? []) getNode(root, namespace.name).namespace = namespace
-  for (const tool of runtime(inventory, () => Effect.fail(toolError("Execute context is unavailable"))).catalog()) {
+  for (const tool of runtime(inventory, () => Effect.fail(toolError("Execute context is unavailable"))).catalog) {
     getNode(root, tool.path).tool = {
       type: "tool",
       name: tool.path.split(".").at(-1) ?? tool.path,
@@ -156,8 +165,8 @@ export const catalog = (inventory: Inventory): CodeModeCatalog.Inventory => {
 
 function runtime(
   inventory: Inventory,
-  execute: (name: string, tool: SchemaTool.Info, input: unknown) => Effect.Effect<unknown, unknown>,
-  hooks?: CodeMode.ToolCallHooks,
+  execute: (name: string, tool: SchemaTool.Info, input: unknown, key: string) => Effect.Effect<unknown, unknown>,
+  hooks?: CodeMode.Hooks,
 ) {
   const root = { children: new Map() } as Node<Tool.Tool<never>>
   for (const namespace of inventory.namespaces?.values() ?? []) getNode(root, namespace.name).namespace = namespace
@@ -167,13 +176,13 @@ function runtime(
       description: definition.description,
       input: definition.inputSchema,
       output: definition.outputSchema ?? Schema.NullOr(Schema.String),
-      execute: (input) => execute(name, registration, input),
+      execute: (input, { key }) => execute(name, registration, input, key),
     })
   }
   const callables = new Map<string, Tool.Tool<never>>()
   const tools = renderChildren(root, [], callables)
   for (const [path, tool] of callables) tools[path] = tool
-  return CodeMode.make<typeof tools>({ tools, ...hooks })
+  return CodeMode.make({ tools, ...(hooks === undefined ? {} : { hooks }) })
 }
 
 function getNode<T>(root: Node<T>, path: string) {

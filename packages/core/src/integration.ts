@@ -30,7 +30,7 @@ import { Bus } from "./bus.js"
 import { Actor } from "./actor.js"
 import { IntegrationConnection } from "./integration/connection.js"
 import { AppProcess } from "./util/process.js"
-import { ChildProcess } from "effect/unstable/process"
+import { ChildProcess } from "effect/process"
 import { Form } from "./form.js"
 import type { Event as EventSchema } from "@bymorning/schema/event"
 import type {
@@ -468,7 +468,7 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
       })
 
       const readConfig = (name: string) =>
-        Config.option(Config.string(name)).pipe(
+        Config.option(Config.String(name)).pipe(
           Effect.orElseSucceed(() => Option.none()),
           Effect.map(Option.getOrUndefined),
           Effect.map((value) => (value === undefined || value.length === 0 ? undefined : value)),

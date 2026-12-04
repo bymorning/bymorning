@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Config as ConfigSchema } from "@bymorning/schema/config"
 import { Workspace } from "@bymorning/schema/workspace"
 import { Effect, Layer, Ref, Schema, Stream } from "effect"
-import * as RateLimiter from "effect/unstable/persistence/RateLimiter"
+import * as RateLimiter from "effect/persistence/RateLimiter"
 import { Config } from "../src/config.js"
 import { Limiter } from "../src/limiter.js"
 

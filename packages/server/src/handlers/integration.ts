@@ -1,6 +1,6 @@
 import { IntegrationOAuthMethodNotFoundError, InternalError, InvalidRequestError, ForbiddenError } from "@bymorning/protocol/errors"
 import { Cause, Effect } from "effect"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Audit } from "@bymorning/core/audit"
 import { Integration } from "@bymorning/core/integration"
 import { Actor } from "@bymorning/core/actor"

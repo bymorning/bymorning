@@ -5,7 +5,7 @@ export * as InstructionEntrySchema from "./instruction-entry.js"
 import { Schema } from "effect"
 
 /** Slash-free key whose Instruction source is namespaced under `api/`. */
-export const Key = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9._-]*$/)).annotate({
+export const Key = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9._-]*$/u)).annotate({
   identifier: "InstructionEntry.Key",
   description: "Instruction entry key (lowercase alphanumerics plus . _ -)",
 })

@@ -7,7 +7,7 @@ import type {
 } from "@bymorning/plugin/effect/integration"
 import type { Registration } from "@bymorning/plugin/effect/registration"
 import { Effect, Option } from "effect"
-import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/unstable/http"
+import { Headers, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { googleGmail } from "../src/google.js"
 import { register } from "../src/gmail.js"
 

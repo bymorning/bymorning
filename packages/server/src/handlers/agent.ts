@@ -3,7 +3,7 @@ import { AgentConflictError, AgentModelUnavailableError, AgentNotFoundError, For
 import { AgentSchema } from "@bymorning/schema/agent"
 import { CurrentActor } from "@bymorning/protocol/middleware/workspace-middleware"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 
 /** Agent management endpoint implementations. */

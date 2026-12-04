@@ -6,7 +6,7 @@ import { LayerNode } from "@bymorning/util/effect/layer-node"
 import { Duration, Effect, Layer, Redacted, Schedule } from "effect"
 import { WorkspaceConfig } from "@bymorning/core/config"
 import type { Config as ConfigSchema } from "@bymorning/schema/config"
-import { HttpRouter, HttpServer } from "effect/unstable/http"
+import { HttpRouter, HttpServer } from "effect/http"
 import { NodeHttpServer } from "@effect/platform-node"
 import http from "node:http"
 import https from "node:https"
@@ -265,6 +265,7 @@ export const process = <EDatabase = never, EStorage = never, EIdentity = never, 
     authProvider,
     workspace,
     oauth,
+    serviceAccount,
     llmGateway,
     toolGateway,
     toolRuntime,

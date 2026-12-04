@@ -3,9 +3,10 @@ export * as WebSearch from "./websearch.js"
 import { Schema } from "effect"
 import { Event as EventSchema } from "./event.js"
 import { optional } from "./schema.js"
+import { brand } from "./brand.js"
 
 /** Registered web-search capability identifier. */
-export const ID = Schema.String.pipe(Schema.brand("WebSearch.ID"))
+export const ID = Schema.String.pipe(brand("WebSearch.ID"))
 
 /** Registered web-search capability identifier. */
 export type ID = typeof ID.Type

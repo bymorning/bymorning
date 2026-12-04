@@ -11,7 +11,7 @@ export { CurrentActor as GatewayActor } from "./contract.js"
 export { layer as spendMiddlewareLayer } from "./spend.js"
 
 import { Layer } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { GatewayApi } from "./contract.js"
 import { layer as llm } from "./llm-gateway/handler.js"
 import { layer as tool } from "./tool-gateway/http.js"

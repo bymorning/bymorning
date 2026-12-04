@@ -1,5 +1,5 @@
 import { Command } from "@bymorning/core/command"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 
 /** Workspace command catalog endpoint implementation. */

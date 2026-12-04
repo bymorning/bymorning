@@ -1,4 +1,4 @@
-import { OpenApi } from "effect/unstable/httpapi"
+import { OpenApi } from "effect/http-api"
 import { describe, expect, test } from "vitest"
 import { Api } from "../src/api.js"
 

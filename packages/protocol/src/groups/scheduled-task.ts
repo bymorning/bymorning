@@ -1,7 +1,7 @@
 import * as ScheduledTask from "@bymorning/schema/scheduled-task"
 import * as Session from "@bymorning/schema/session"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import {
   InputError,
   InternalError,

@@ -2,7 +2,7 @@ export * as Model from "./model.js"
 
 import { Model } from "@bymorning/schema/model"
 import type { Provider } from "@bymorning/schema/provider"
-import type { ProviderOptions } from "@opencode-ai/ai/schema/options"
+import type { ProviderOptions } from "@opencode/ai"
 import { Context, Effect, Layer, Schema } from "effect"
 import type { CatalogEntry, Definition } from "./model/definition.js"
 import { catalog, registry } from "./model/registry.js"

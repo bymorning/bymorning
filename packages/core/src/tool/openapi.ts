@@ -7,7 +7,7 @@ import { ID } from "@bymorning/schema/integration"
 import { Tool } from "@bymorning/schema/tool"
 import type { Interface } from "../tool.js"
 import { Effect, Schema, Scope } from "effect"
-import { HttpClient, HttpClientError } from "effect/unstable/http"
+import { HttpClient, HttpClientError } from "effect/http"
 
 export interface Dependencies {
   readonly tool: Pick<Interface, "transform">
@@ -105,7 +105,7 @@ export const register = Effect.fn("Tool.OpenAPI.register")(function* (input: Dep
           Effect.flatMap(() => Effect.scoped(Effect.gen(function* () {
             const scope = yield* Scope.Scope
             const scoped = HttpClient.transformResponse(HttpClient.withScope(http), Scope.provide(scope))
-            return yield* operation.tool.execute(value).pipe(
+            return yield* invoke(operation.tool, value).pipe(
               Effect.provideService(HttpClient.HttpClient, scoped),
               // HttpClient.make traces full URLs and arbitrary headers before
               // dispatch, including query auth and reflected response secrets.
@@ -123,6 +123,13 @@ export const register = Effect.fn("Tool.OpenAPI.register")(function* (input: Dep
   })
   return { operationNames: operations.map((operation) => operationName(operation.path)), skipped: generated.skipped, ...registration }
 })
+
+/** Run one generated operation; the OpenAPI generator only builds plain execute functions. */
+function invoke(tool: CodeMode.Tool.Tool<HttpClient.HttpClient>, input: unknown) {
+  return typeof tool.execute === "function"
+    ? tool.execute(input, { key: "openapi" })
+    : Effect.die(new Error("Unsupported OpenAPI operation execution"))
+}
 
 function resolveAuth(integration: Dependencies["integration"], authentication: Extract<OpenAPI.Authentication, { readonly type: "integration" }> | undefined, name: string) {
   return Effect.gen(function* () {

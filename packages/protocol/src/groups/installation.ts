@@ -1,7 +1,7 @@
 import * as Account from "@bymorning/schema/account"
 import { Installation } from "@bymorning/schema/installation"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import { ForbiddenError, InputError, InternalError, ServiceUnavailableError } from "../errors.js"
 
 /** Wire view of whether the authenticated Account holds an Installation Admin grant. */

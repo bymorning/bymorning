@@ -1,6 +1,6 @@
 export * as SessionRouteJudge from "./route-judge.js"
 
-import { Message, ToolChoice } from "@opencode-ai/ai/schema/messages"
+import { Message } from "@opencode/ai"
 import type { Agent } from "@bymorning/schema/agent"
 import type { ID as MessageID } from "@bymorning/schema/message"
 import type { Project } from "@bymorning/schema/project"
@@ -77,7 +77,7 @@ export const make =
           messages: [Message.user(request.prompt)],
           system: request.system,
           tools: [],
-          toolChoice: ToolChoice.make("none"),
+          toolChoice: "none",
         })
         .pipe(
           Stream.runForEach((event) => {

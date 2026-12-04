@@ -1,4 +1,4 @@
-import { Message, ProviderMetadata, ReasoningPart, TextPart, ToolCallPart } from "@opencode-ai/ai/schema/messages"
+import { Message, ProviderMetadata, ReasoningPart, TextPart, ToolCallPart } from "@opencode/ai"
 import type { Message as SessionMessage } from "@bymorning/schema/message"
 import { Schema } from "effect"
 
@@ -20,6 +20,9 @@ export interface HistoryOptions {
   readonly model?: { readonly provider: string; readonly id: string }
 }
 
+/** Id prefix of lowered synthetic context. Provider requests never carry message ids. */
+export const syntheticPrefix = "synthetic:"
+
 /** Lower durable Messages into canonical OpenCode provider history. */
 export const fromHistory = (
   messages: ReadonlyArray<SessionMessage>,
@@ -29,18 +32,11 @@ export const fromHistory = (
   return messages.flatMap((message) => {
     if (message.type === "user")
       return [
-        Message.make({
-          id: message.id,
-          role: "user",
-          content: message.text,
-          ...(message.metadata === undefined && !message.agents?.length
-            ? {}
-            : { metadata: { ...message.metadata, ...(message.agents?.length ? { agents: message.agents } : {}) } }),
-        }),
+        Message.make({ id: message.id, role: "user", content: message.text }),
       ]
-    // Synthetic context is user-role but never participant-written; the tag lets Routing skip it as an ask.
+    // Synthetic context is user-role but never participant-written; its id prefix lets Routing skip it as an ask.
     if (message.type === "synthetic")
-      return [Message.make({ role: "user", content: message.text, metadata: { synthetic: true } })]
+      return [Message.make({ id: `${syntheticPrefix}${message.id}`, role: "user", content: message.text })]
     if (message.type === "system") return [Message.system(message.text)]
     if (message.type === "compaction")
       return message.status === "completed"
@@ -60,13 +56,13 @@ export const fromHistory = (
     const tools = Array<Message>()
     for (const part of message.content) {
       if (part.type === "text") {
-        assistant.push(TextPart.make({ type: "text", text: part.text, ...metadata(part.providerMetadata) }))
+        assistant.push(TextPart.make(part.text, metadata(part.providerMetadata)))
         continue
       }
       if (part.type === "reasoning") {
         if (continuation)
           assistant.push(
-            ReasoningPart.make({ type: "reasoning", text: part.text, ...providerMetadata(part.providerMetadata) }),
+            ReasoningPart.make(part.text, providerMetadata(part.providerMetadata)),
           )
         continue
       }
@@ -87,7 +83,6 @@ export const fromHistory = (
             id: part.id,
             name: part.name,
             result: { type: "content", value: part.state.content },
-            ...(part.state.metadata === undefined ? {} : { metadata: part.state.metadata }),
           }),
         )
       else if (part.state.status === "error")
@@ -96,7 +91,6 @@ export const fromHistory = (
             id: part.id,
             name: part.name,
             result: { type: "error", value: part.state.error.message },
-            ...(part.state.metadata === undefined ? {} : { metadata: part.state.metadata }),
           }),
         )
     }

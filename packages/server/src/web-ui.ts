@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { HttpRouter, HttpServerError, HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
+import { HttpRouter, HttpServerError, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { brotliDecompressSync } from "node:zlib"
 
 export type AssetMap = Readonly<Record<string, string | Uint8Array>>

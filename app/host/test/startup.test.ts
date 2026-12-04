@@ -10,7 +10,7 @@ import { TestDatabase } from "@bymorning/testing/database"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
 import { it } from "@effect/vitest"
 import { Cause, Config, ConfigProvider, Context, Effect, Layer, Logger, Redacted } from "effect"
-import { HttpServer } from "effect/unstable/http"
+import { HttpServer } from "effect/http"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -1113,7 +1113,7 @@ describe("the process entry", () => {
   it.effect("an Effect ConfigError collapses its multi-line message onto one line naming the variable", () =>
     Effect.gen(function* () {
       const logs = captureLogs()
-      yield* Host.main(Config.redacted("DATABASE_URL"), "migrate").pipe(
+      yield* Host.main(Config.Redacted("DATABASE_URL"), "migrate").pipe(
         provide({}),
         Effect.provide(logs.layer),
         Effect.flip,

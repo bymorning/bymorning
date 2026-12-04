@@ -134,16 +134,16 @@ function convertGenerated(
     ...(execution.modelFormat
       ? {
           package: {
-            openai: "@opencode-ai/ai/providers/openai/responses",
-            anthropic: "@opencode-ai/ai/providers/anthropic",
-            google: "@opencode-ai/ai/providers/google",
-            "oa-compat": "@opencode-ai/ai/providers/openai-compatible",
-            "bedrock-converse": "@opencode-ai/ai/providers/amazon-bedrock",
+            openai: "@opencode/ai/providers/openai/responses",
+            anthropic: "@opencode/ai/providers/anthropic",
+            google: "@opencode/ai/providers/google",
+            "oa-compat": "@opencode/ai/providers/openai-compatible",
+            "bedrock-converse": "@opencode/ai/providers/amazon-bedrock",
           }[format],
         }
       : {}),
     ...(transport === "mantle-responses"
-      ? { package: "@opencode-ai/ai/providers/amazon-bedrock/mantle", settings: { body: { store: false } } }
+      ? { package: "@opencode/ai/providers/amazon-bedrock/mantle", settings: { body: { store: false } } }
       : {}),
     options: { ...execution.options },
     ...(unsupported.sourceProviderOptions?.api === undefined

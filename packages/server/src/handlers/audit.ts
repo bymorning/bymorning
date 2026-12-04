@@ -3,7 +3,7 @@ import { Installation } from "@bymorning/core/installation"
 import type { UserActor } from "@bymorning/schema/actor"
 import { InternalError, InvalidCursorError } from "@bymorning/protocol/errors"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 import { requireAdmin } from "../middleware/admin.js"
 

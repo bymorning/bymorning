@@ -2,7 +2,8 @@ export * as WebCookie from "./web-cookie.js"
 
 import { NodeCrypto } from "@effect/platform-node"
 import { Auth } from "@bymorning/schema/auth"
-import { Config, Context, Crypto, Duration, Effect, Layer, Redacted, Schema } from "effect"
+import { Config, Context, Duration, Effect, Layer, Redacted, Schema } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { createCipheriv, createDecipheriv } from "node:crypto"
 import { makeGlobalNode, tags } from "@bymorning/util/effect/app-node"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
@@ -69,12 +70,12 @@ const decodeKey = (key: Key) =>
     catch: () => new ConfigError({}),
   })
 
-const layerWith = (key: Key): Layer.Layer<Service, ConfigError, Crypto.Crypto> =>
+const layerWith = (key: Key): Layer.Layer<Service, ConfigError, SecureRandom.SecureRandom> =>
   Layer.effect(
     Service,
     Effect.gen(function* () {
       const keyBytes = yield* decodeKey(key)
-      const crypto = yield* Crypto.Crypto
+      const crypto = yield* SecureRandom.SecureRandom
 
       const encrypt = Effect.fn("WebCookie.encrypt")(function* (payload: Payload) {
         const plaintext = yield* Schema.encodeUnknownEffect(PayloadJson)(payload).pipe(
@@ -149,7 +150,7 @@ const layerWith = (key: Key): Layer.Layer<Service, ConfigError, Crypto.Crypto> =
 
 /** Cookie encryption configured by WEB_COOKIE_KEY. */
 const configuredLayer = Layer.unwrap(
-  Config.redacted("WEB_COOKIE_KEY").pipe(
+  Config.Redacted("WEB_COOKIE_KEY").pipe(
     Effect.flatMap((key) => Schema.decodeUnknownEffect(Key)(key)),
     Effect.map(layerWith),
     Effect.mapError(() => new ConfigError({})),

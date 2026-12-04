@@ -1,6 +1,6 @@
 import * as User from "@bymorning/schema/user"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import { ForbiddenError, InputError, InternalError, ServiceUnavailableError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

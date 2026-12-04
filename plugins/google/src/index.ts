@@ -1,6 +1,6 @@
 import { Plugin } from "@bymorning/plugin/effect"
 import { Effect } from "effect"
-import { FetchHttpClient, HttpClient } from "effect/unstable/http"
+import { FetchHttpClient, HttpClient } from "effect/http"
 import { makePlugin } from "./gmail.js"
 import { googleGmail } from "./google.js"
 

@@ -4,7 +4,7 @@ import { Model as ModelSchema } from "@bymorning/schema/model"
 import { Provider as ProviderSchema } from "@bymorning/schema/provider"
 import { Effect, Layer } from "effect"
 import { Catalog } from "../../src/llm-gateway/catalog.js"
-import * as Compatible from "@opencode-ai/ai/providers/openai-compatible"
+import * as Compatible from "@opencode/ai/providers/openai-compatible"
 
 const bymorning = ProviderSchema.Name.make("bymorning")
 
@@ -31,10 +31,10 @@ const execution: CoreCatalog.Execution = {
     info: model,
     format: "oa-compat",
     options: {},
-    package: "@opencode-ai/ai/providers/openai-compatible",
+    package: "@opencode/ai/providers/openai-compatible",
     settings: {},
   },
-  package: "@opencode-ai/ai/providers/openai-compatible",
+  package: "@opencode/ai/providers/openai-compatible",
   settings: {},
   routing: { type: "fixed", baseURL: new URL("http://127.0.0.1:9999/v1") },
 }

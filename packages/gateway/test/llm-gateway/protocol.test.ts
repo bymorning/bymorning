@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect } from "effect"
-import { HttpServerRequest } from "effect/unstable/http"
+import { HttpServerRequest } from "effect/http"
 import { AuthenticationError, DeniedError, InputError, NotFoundError } from "../../src/llm-gateway/failure.js"
 import { adapters } from "../../src/llm-gateway/protocol.js"
 

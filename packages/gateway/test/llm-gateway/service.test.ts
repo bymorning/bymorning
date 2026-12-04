@@ -20,11 +20,11 @@ import {
   HttpClientRequest,
   HttpClientResponse,
   HttpServerRequest,
-} from "effect/unstable/http"
+} from "effect/http"
 import type { ConfigGateway } from "@bymorning/schema/config/gateway"
 import { LLMGateway } from "../../src/llm-gateway.js"
 import type { GatewayInvocation } from "@bymorning/plugin/effect/model"
-import * as Compatible from "@opencode-ai/ai/providers/openai-compatible"
+import * as Compatible from "@opencode/ai/providers/openai-compatible"
 
 const bymorning = ProviderSchema.Name.make("bymorning")
 
@@ -117,9 +117,9 @@ const catalogLayer = (format: "oa-compat" | "google") =>
             format,
             options: {},
             settings: {},
-            package: "@opencode-ai/ai/providers/openai-compatible",
+            package: "@opencode/ai/providers/openai-compatible",
           },
-          package: "@opencode-ai/ai/providers/openai-compatible",
+          package: "@opencode/ai/providers/openai-compatible",
           settings: {},
           routing: { type: "fixed" },
         }),

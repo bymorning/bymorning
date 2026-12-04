@@ -1,7 +1,7 @@
 export * as WebSearchMcp from "./mcp.js"
 
 import { Duration, Effect, Schema, Stream } from "effect"
-import { HttpClient, HttpClientRequest } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest } from "effect/http"
 
 export const MAX_RESPONSE_BYTES = 256 * 1024
 

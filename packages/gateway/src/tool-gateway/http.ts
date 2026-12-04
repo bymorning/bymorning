@@ -1,4 +1,4 @@
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { GatewayApi } from "../contract.js"
 import { ToolGateway } from "../tool-gateway.js"
 

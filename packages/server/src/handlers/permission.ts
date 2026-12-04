@@ -8,7 +8,7 @@ import { Request } from "@bymorning/protocol/groups/permission"
 import { CurrentActor } from "@bymorning/protocol/middleware/workspace-middleware"
 import { Info } from "@bymorning/schema/config"
 import { Effect, Schema } from "effect"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api.js"
 import { forbidden } from "../middleware/admin.js"
 

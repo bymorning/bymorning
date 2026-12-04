@@ -1,6 +1,6 @@
 import { Effect, Stream } from "effect"
-import { HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpServerRequest, HttpServerResponse } from "effect/http"
+import { HttpApiBuilder } from "effect/http-api"
 import { CurrentActor, CurrentBudget, CurrentReservation, GatewayApi, principal } from "../contract.js"
 import { LLMGateway } from "../llm-gateway.js"
 

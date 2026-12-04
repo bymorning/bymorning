@@ -4,7 +4,7 @@ import { Model } from "@bymorning/schema/model"
 import { Provider } from "@bymorning/schema/provider"
 import { Session } from "@bymorning/schema/session"
 import { Effect, Option } from "effect"
-import { Headers, HttpClientRequest, HttpClientResponse } from "effect/unstable/http"
+import { Headers, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { PluginHooks } from "../../src/plugin/hooks.js"
 import { SessionHttp } from "../../src/session/http.js"
 

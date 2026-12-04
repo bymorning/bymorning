@@ -1,5 +1,5 @@
 import { Layer } from "effect"
-import { OtlpLogger } from "effect/unstable/observability"
+import { OtlpLogger } from "effect/observability"
 import { runID } from "./shared.js"
 
 /** OTLP exporter connection options. */

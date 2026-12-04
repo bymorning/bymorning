@@ -51,8 +51,8 @@ export interface LoginInfo extends Auth.LoginInfo {}
  * lifetime. Both accept Effect duration inputs such as "15 minutes".
  */
 export const sessionLimits = Config.all({
-  idle: Config.duration("SESSION_IDLE_TIMEOUT").pipe(Config.withDefault(Duration.minutes(15))),
-  absolute: Config.duration("SESSION_ABSOLUTE_TIMEOUT").pipe(Config.withDefault(Duration.hours(12))),
+  idle: Config.Duration("SESSION_IDLE_TIMEOUT").pipe(Config.withDefault(Duration.minutes(15))),
+  absolute: Config.Duration("SESSION_ABSOLUTE_TIMEOUT").pipe(Config.withDefault(Duration.hours(12))),
 })
 
 /** Local development identity used by Auth.open. */

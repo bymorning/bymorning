@@ -3,11 +3,11 @@ import * as ToolUsage from "@bymorning/schema/tool-usage"
 import * as User from "@bymorning/schema/user"
 import * as Workspace from "@bymorning/schema/workspace"
 import { Schema, SchemaTransformation } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { InputError, InternalError, InvalidCursorError } from "../errors.js"
 
-const Cursor = Schema.String.check(Schema.isMinLength(1), Schema.isPattern(/^[A-Za-z0-9_-]+$/))
-const Limit = Schema.String.check(Schema.isPattern(/^(?:[1-9]|[1-9][0-9]|100)$/)).pipe(
+const Cursor = Schema.String.check(Schema.isMinLength(1), Schema.isPattern(/^[A-Za-z0-9_-]+$/u))
+const Limit = Schema.String.check(Schema.isPattern(/^(?:[1-9]|[1-9][0-9]|100)$/u)).pipe(
   Schema.decodeTo(
     Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
     SchemaTransformation.transform({ decode: Number, encode: String }),

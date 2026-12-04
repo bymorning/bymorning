@@ -4,13 +4,13 @@ import * as ProviderSchema from "@bymorning/schema/provider"
 import { Agent } from "@bymorning/schema/agent"
 import { Model as ModelSchema } from "@bymorning/schema/model"
 import { Session } from "@bymorning/schema/session"
-import { AIError, AuthenticationError, HttpContext } from "@opencode-ai/ai/schema/errors"
-import { Message } from "@opencode-ai/ai/schema/messages"
-import type { Interface } from "@opencode-ai/ai/route/client"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import { configure } from "@opencode-ai/ai/providers/openai-compatible"
+import { AIError, AuthenticationError, HttpContext } from "@opencode/ai"
+import { Message } from "@opencode/ai"
+import type { AI } from "@opencode/ai/effect"
+import { Auth } from "@opencode/ai/route"
+import { configure } from "@opencode/ai/providers/openai-compatible"
 import { Effect, Layer, Stream } from "effect"
-import { HttpBody, HttpClientRequest } from "effect/unstable/http"
+import { HttpBody, HttpClientRequest } from "effect/http"
 import { expect, test } from "vitest"
 
 const modelRef = ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-v4-pro" })
@@ -25,9 +25,7 @@ const runtimeModel = configure({ provider: "deepseek", baseURL: "https://provide
 
 test("redacts per-request header, query, and body credentials before a raw HTTP failure is observable", async () => {
   const sent: string[] = []
-  const client: Interface = {
-    compact: () => Effect.die("unused"),
-    generate: () => Effect.die("unused"),
+  const client: Pick<AI.Interface, "stream"> = {
     stream: (_request, options) => Stream.unwrap(
       options!.http!(
         HttpClientRequest.post("https://provider.test/v1?sig=query-secret&safe=yes", {

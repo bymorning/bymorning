@@ -1,10 +1,9 @@
 export * as Translation from "./exchange.js"
 
-import { request } from "@opencode-ai/ai/llm"
-import { LLMClient } from "@opencode-ai/ai/route/client"
-import { AIError } from "@opencode-ai/ai/schema/errors"
+import { AIError } from "@opencode/ai"
+import { AI, ai } from "@opencode/ai/effect"
 import { Clock, Effect, Schema, Sink, Stream } from "effect"
-import { Headers } from "effect/unstable/http"
+import { Headers } from "effect/http"
 import type { ModelResolver } from "@bymorning/core/model-resolver"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../../llm-gateway.js"
@@ -27,7 +26,7 @@ const bytes = (value: unknown) =>
   )
 
 export const make = Effect.gen(function* () {
-  const client = yield* LLMClient.Service
+  const client = yield* AI.Service
   return Effect.fn("LLMGateway.Translation.invoke")(function* (input: Input) {
     const usage = yield* Usage.Service
     const runtime = yield* Effect.context<Usage.Service>()
@@ -42,12 +41,12 @@ export const make = Effect.gen(function* () {
       "x-bymorning-upstream-model-id": input.destination.selection.info.apiID,
     })
     const canonical = yield* Effect.try({
-      try: () => request({ ...input.canonical, model: input.destination.runtimeModel }),
+      try: () => ai.request({ ...input.canonical, model: input.destination.runtimeModel }),
       catch: () => new InputError({ reason: "Request cannot be represented by the selected provider" }),
     })
     if (
       canonical.model.route.protocol === "openai-responses" &&
-      (canonical.generation?.topK !== undefined || canonical.generation?.stop?.length)
+      (canonical.topK !== undefined || canonical.stop?.length)
     )
       return yield* new InputError({
         reason: "The selected Responses transport cannot represent topK or stop sequences",
@@ -76,9 +75,8 @@ export const make = Effect.gen(function* () {
       .pipe(
         Stream.mapEffect((event) => {
           if (
-            event.type === "provider-error" ||
             event.type === "tool-input-error" ||
-            (event.type === "finish" && event.reason.normalized === "error")
+            (event.type === "finish" && event.reason === "error")
           )
             return Effect.fail(new StreamError({ cause: "Provider stream failed" }))
           return Effect.succeed(event)

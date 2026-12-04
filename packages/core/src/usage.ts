@@ -11,7 +11,8 @@ import { Model } from "./model.js"
 import type { Principal } from "@bymorning/schema/usage"
 import { Workspace } from "@bymorning/schema/workspace"
 import { and, asc, desc, eq, gt, gte, lt, lte, or, sql } from "drizzle-orm"
-import { Array, Context, Crypto, DateTime, Effect, Layer, Option, Schema, Stream } from "effect"
+import { Array, Context, DateTime, Effect, Layer, Option, Schema, Stream } from "effect"
+import { SecureRandom } from "effect/crypto"
 import {
   AccountTable,
   AuthTable,
@@ -124,7 +125,7 @@ export const providerLayer = Layer.effect(
   Effect.gen(function* () {
     const provider = yield* Provider.Service
     const database = yield* Database.Service
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     return Provider.Service.of({
       get: provider.get,
       list: provider.list,
@@ -134,7 +135,7 @@ export const providerLayer = Layer.effect(
             if (event.type !== "step-finish") return Effect.void
             const usage = normalize(event.usage, input.selection.info.cost)
             return Effect.gen(function* () {
-              const id = yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)))
+              const id = yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)))
               yield* database.use("Usage.recordSession", (db) =>
                 Effect.gen(function* () {
                   const session = (yield* db
@@ -174,7 +175,7 @@ export const sessionProviderLayer = Layer.effect(
   Effect.gen(function* () {
     const provider = yield* Provider.Service
     const database = yield* Database.Service
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     const hooks = yield* PluginHooks.Service
     const users = yield* User.Service
     const binding = yield* Actor.Binding.Service
@@ -208,7 +209,7 @@ export const sessionProviderLayer = Layer.effect(
                       }),
                   ),
                 )
-              const requestID = yield* crypto.randomUUIDv4.pipe(
+              const requestID = yield* crypto.uuidV4().pipe(
                 Effect.mapError(
                   () => new Provider.FailureError({ cause: "Request ID unavailable", category: "internal" }),
                 ),
@@ -254,7 +255,7 @@ export const sessionProviderLayer = Layer.effect(
               return provider.stream(input).pipe(
                 Stream.tap((event) => {
                   if (event.type !== "step-finish") return Effect.void
-                  // @opencode-ai/ai emits exactly one step-finish per physical model
+                  // @opencode/ai emits exactly one step-finish per physical model
                   // call. Record first, then settle with the same normalized tokens.
                   // A second event is provider corruption rather than a second call.
                   if (observed) return Effect.void
@@ -376,11 +377,11 @@ export const layer = (workspaceID: Workspace.ID) =>
     Service,
     Effect.gen(function* () {
       const database = yield* Database.Service
-      const crypto = yield* Crypto.Crypto
+      const crypto = yield* SecureRandom.SecureRandom
       return Service.of({
         record: Effect.fn("Usage.record")(
           function* (input) {
-            const id = yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)))
+            const id = yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(ID)))
             const priced = cost(input.selection, input.tokens)
             yield* database.use("Usage.record", (db) =>
               db.insert(UsageTable).values({

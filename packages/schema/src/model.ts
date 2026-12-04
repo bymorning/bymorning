@@ -5,12 +5,13 @@ import { Schema } from "effect"
 import { ascending } from "./identifier.js"
 import { optional, statics } from "./schema.js"
 import * as Provider from "./provider.js"
+import { brand } from "./brand.js"
 
 const NonNegative = Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))
 
 /** Installation-registered Model identifier. */
-export const ID = Schema.String.check(Schema.isStartsWith("mdl_")).pipe(
-  Schema.brand("Model.ID"),
+export const ID = Schema.String.check(Schema.isStartingWith("mdl_")).pipe(
+  brand("Model.ID"),
   statics((schema) => ({
     create: () => schema.make("mdl_" + ascending()),
   })),
@@ -30,7 +31,7 @@ export const Ref = Schema.Struct({
 export interface Ref extends Schema.Schema.Type<typeof Ref> {}
 
 /** Legacy persisted Model name retained for the untouched database schema. */
-export const Name = Schema.String.check(Schema.isMinLength(1)).pipe(Schema.brand("Model.Name"))
+export const Name = Schema.String.check(Schema.isMinLength(1)).pipe(brand("Model.Name"))
 export type Name = typeof Name.Type
 
 /** Model lifecycle status. */
@@ -113,11 +114,19 @@ export interface Info extends Schema.Schema.Type<typeof Info> {}
 export const Identity = Schema.Struct({ provider: Provider.Name, id: Schema.String })
 export interface Identity extends Schema.Schema.Type<typeof Identity> {}
 
+// No `u` flag: in Unicode mode Bun's engine reads a lone high surrogate followed by U+FEFF as one code point, which
+// `[^\s]` then accepts. The pattern still reaches JSON Schema, which Effect exports only for `u` patterns.
+const keyPattern = /^[^/\s]+$/
+
 /**
  * Key of a custom Model within its Provider. A slash would make its Gateway ID
  * ambiguous with a provider-qualified one.
  */
-export const Key = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(200), Schema.isPattern(/^[^/\s]+$/))
+export const Key = Schema.Trim.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(200),
+  Schema.isPattern(keyPattern, { toJsonSchema: () => ({ pattern: keyPattern.source }) }),
+)
 
 const Label = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(200))
 const Upstream = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(400))

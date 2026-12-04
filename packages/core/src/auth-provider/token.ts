@@ -1,13 +1,15 @@
 export * as AuthProviderToken from "./token.js"
 
-import { Crypto, Effect, Encoding, Redacted } from "effect"
+import { Effect, Redacted } from "effect"
+import { SecureRandom } from "effect/crypto"
+import { Base64Url } from "effect/encoding"
 import { createHash, timingSafeEqual } from "node:crypto"
 
 /** Create a 32-byte base64url setup token. */
 export const create = Effect.fn("AuthProvider.token.create")(function* () {
-  const crypto = yield* Crypto.Crypto
+  const crypto = yield* SecureRandom.SecureRandom
   const bytes = yield* crypto.randomBytes(32).pipe(Effect.orDie)
-  return Encoding.encodeBase64Url(bytes)
+  return Base64Url.encode(bytes)
 })
 
 /**

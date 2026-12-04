@@ -1,6 +1,6 @@
-import { OpenApi } from "effect/unstable/httpapi"
+import { OpenApi } from "effect/http-api"
 import { Effect, Layer, Option } from "effect"
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http"
 import * as Session from "@bymorning/schema/session"
 import * as Auth from "@bymorning/schema/auth"
 import * as User from "@bymorning/schema/user"

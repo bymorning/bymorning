@@ -1,7 +1,7 @@
 import { isAbsolute, join } from "node:path"
 import { Context, Effect, FileSystem, PlatformError, Schema, SchemaAST, SchemaRepresentation } from "effect"
-import { HttpMethod, type HttpRouter } from "effect/unstable/http"
-import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpMethod, type HttpRouter } from "effect/http"
+import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import { format } from "prettier"
 
 export type InputField = {
@@ -99,7 +99,14 @@ type PromiseInputField =
   | (InputField & { readonly optional: boolean })
   | { readonly name: string; readonly source: "wildcard"; readonly optional: false }
 
-const resolveHttpApiStatus = SchemaAST.resolveAt<number>("httpApiStatus")
+const resolveStatusAnnotation = SchemaAST.resolveAt<number>("httpApiStatus")
+/** Effect 4.1 records `HttpApiSchema.status` as a key annotation on the AST context when none is set directly. */
+const resolveHttpApiStatus = (ast: SchemaAST.AST): number | undefined => {
+  const direct = resolveStatusAnnotation(ast)
+  if (direct !== undefined) return direct
+  const keyed = ast.context?.annotations?.httpApiStatus
+  return typeof keyed === "number" ? keyed : undefined
+}
 const resolveHttpApiEncoding = SchemaAST.resolveAt<HttpApiSchema.Encoding>("~httpApiEncoding")
 const Manifest = Schema.fromJsonString(Schema.Array(Schema.String))
 const manifestName = ".httpapi-codegen.json"
@@ -698,7 +705,8 @@ function renderImportedEffectFiles(
           : `input${item.operation.inputMode === "optional" ? "?" : ""}: ${prefix}Input`
       // HttpApiClient distributes union payloads into union request objects, while rebuilding a flattened input
       // produces one object containing a union value. The shapes are equivalent but TypeScript cannot correlate them.
-      const rawCall = `raw[${JSON.stringify(item.endpoint.identifier)}]({ ${request} }${isOpaquePayload(item) ? ` as ${prefix}Request` : ""})`
+      // Opaque payloads are cast to the request type; pin the response mode so the cast does not widen the result.
+      const rawCall = `raw[${JSON.stringify(item.endpoint.identifier)}]${isOpaquePayload(item) ? `<"decoded-only">` : ""}({ ${request} }${isOpaquePayload(item) ? ` as ${prefix}Request` : ""})`
       const mapped = `${rawCall}.pipe(Effect.mapError(mapClientError)${item.unwrapData ? ", Effect.map((value) => value.data)" : ""})`
       const result =
         item.operation.success === "stream"
@@ -710,9 +718,9 @@ function renderImportedEffectFiles(
           : `${item.operation.success === "stream" ? "preserveStream" : "preserveEffect"}<${prefix}Output>()(${result})`
       const declarations =
         options.shapeModule === undefined && item.operation.inputMode !== "none"
-          ? `type ${prefix}Request = Parameters<${rawGroup}[${JSON.stringify(item.endpoint.identifier)}]>[0]\ntype ${prefix}Input = { ${input} }\n`
+          ? `type ${prefix}Request = Omit<Parameters<${rawGroup}[${JSON.stringify(item.endpoint.identifier)}]>[0], "responseMode">\ntype ${prefix}Input = { ${input} }\n`
           : isOpaquePayload(item)
-            ? `type ${prefix}Request = Parameters<${rawGroup}[${JSON.stringify(item.endpoint.identifier)}]>[0]\n`
+            ? `type ${prefix}Request = Omit<Parameters<${rawGroup}[${JSON.stringify(item.endpoint.identifier)}]>[0], "responseMode">\n`
             : ""
       return `${declarations}const ${prefix} = (raw: ${rawGroup}) => (${argument}) => ${output}`
     })
@@ -740,8 +748,8 @@ function renderImportedEffectFiles(
   const imports =
     projection === undefined
       ? `import { ${api} } from ${JSON.stringify(options.module)}`
-      : `import { HttpApi, HttpApiClient${"endpoints" in options ? ", HttpApiGroup" : ""} } from "effect/unstable/httpapi"\nimport { ${projection.imports.join(", ")} } from ${JSON.stringify(options.module)}`
-  const httpApiImport = projection === undefined ? 'import { HttpApiClient } from "effect/unstable/httpapi"\n' : ""
+      : `import { HttpApi, HttpApiClient${"endpoints" in options ? ", HttpApiGroup" : ""} } from "effect/http-api"\nimport { ${projection.imports.join(", ")} } from ${JSON.stringify(options.module)}`
+  const httpApiImport = projection === undefined ? 'import { HttpApiClient } from "effect/http-api"\n' : ""
   const shapeTypes = groups.flatMap((group, groupIndex) =>
     group.endpoints.flatMap((endpoint, endpointIndex) => [
       ...(endpoint.operation.inputMode === "none" ? [] : [`Endpoint${groupIndex}_${endpointIndex}Input`]),
@@ -756,7 +764,7 @@ function renderImportedEffectFiles(
     options.shapeModule === undefined
       ? ""
       : `const preserveEffect = <A>() => <E, R>(effect: Effect.Effect<A, E, R>) => effect\n${usesStream ? "const preserveStream = <A>() => <E, R>(stream: Stream.Stream<unknown, E, R>): Stream.Stream<A, E, R> => stream as Stream.Stream<A, E, R>\n" : ""}\n`
-  const client = `// Generated by @bymorning/httpapi-codegen. Do not edit.\nimport { Effect${usesStream ? ", Stream" : ""}, Schema } from "effect"\nimport { Sse } from "effect/unstable/encoding"\nimport { Headers, HttpClient, HttpClientError, HttpClientRequest } from "effect/unstable/http"\n${httpApiImport}${imports}\n${shapeImport}import { ClientError } from "./client-error.js"\n\n${projection?.source ?? ""}type RawClient = HttpApiClient.ForApi<typeof ${api}>\n\nconst mapClientError = <E>(error: E) => HttpClientError.isHttpClientError(error) || Schema.isSchemaError(error) || Sse.Retry.is(error) ? new ClientError({ cause: error }) : error\n\n${preserve}${adapters.join("\n\n")}\n\nconst adaptClient = (raw: RawClient) => ({ ${fields.join(", ")} })\n\nexport const make = (options?: { readonly baseUrl?: URL | string; readonly headers?: Headers.Input }) =>\n  HttpApiClient.make(${api}, {\n    baseUrl: options?.baseUrl,\n    transformClient:\n      options?.headers === undefined\n        ? undefined\n        : HttpClient.mapRequest(HttpClientRequest.setHeaders(options.headers)),\n  }).pipe(Effect.map(adaptClient))\n`
+  const client = `// Generated by @bymorning/httpapi-codegen. Do not edit.\nimport { Effect${usesStream ? ", Stream" : ""}, Schema } from "effect"\nimport { Sse } from "effect/encoding"\nimport { Headers, HttpClient, HttpClientError, HttpClientRequest } from "effect/http"\n${httpApiImport}${imports}\n${shapeImport}import { ClientError } from "./client-error.js"\n\n${projection?.source ?? ""}type RawClient = HttpApiClient.ForApi<typeof ${api}>\n\nconst mapClientError = <E>(error: E) => HttpClientError.isHttpClientError(error) || Schema.isSchemaError(error) || Sse.Retry.is(error) ? new ClientError({ cause: error }) : error\n\n${preserve}${adapters.join("\n\n")}\n\nconst adaptClient = (raw: RawClient) => ({ ${fields.join(", ")} })\n\nexport const make = (options?: { readonly baseUrl?: URL | string; readonly headers?: Headers.Input }) =>\n  HttpApiClient.make(${api}, {\n    baseUrl: options?.baseUrl,\n    transformClient:\n      options?.headers === undefined\n        ? undefined\n        : HttpClient.mapRequest(HttpClientRequest.setHeaders(options.headers)),\n  }).pipe(Effect.map(adaptClient))\n`
   return [
     {
       path: "client-error.ts",
@@ -1023,7 +1031,7 @@ function renderPromiseRuntimeClient(
   })
 
   return `import { Schema } from "effect"
-import { HttpApi, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiSchema } from "effect/http-api"
 import { ${runtime.api} } from ${JSON.stringify(runtime.module)}
 import type { ${imports.join(", ")} } from "./types.js"
 import { ClientError } from "./client-error.js"
@@ -1086,7 +1094,28 @@ HttpApi.reflect(${runtime.api}, {
 })
 
 const maxSseEventBytes = 16 * 1024 * 1024
-const responseOptions = { onExcessProperty: "preserve" } as const
+const responseOptions = { onExcessProperty: "ignore" } as const
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false
+  const prototype = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+/**
+ * Restore response keys the schema did not declare, so an older client still returns fields a newer server added.
+ * Decoding drops them (Effect has no preserving mode); only plain objects and same-length arrays are merged, so
+ * decoded dates, brands and class instances are never replaced.
+ */
+const preserveAdditive = (raw: unknown, decoded: unknown): unknown => {
+  if (Array.isArray(raw) && Array.isArray(decoded) && raw.length === decoded.length)
+    return decoded.map((item, index) => preserveAdditive(raw[index], item))
+  if (!isPlainObject(raw) || !isPlainObject(decoded)) return decoded
+  const merged: Record<string, unknown> = { ...decoded }
+  for (const [key, value] of Object.entries(raw))
+    merged[key] = key in decoded ? preserveAdditive(value, decoded[key]) : value
+  return merged
+}
 
 export function make(options: ClientOptions) {
   const fetch = options.fetch ?? globalThis.fetch
@@ -1108,7 +1137,10 @@ export function make(options: ClientOptions) {
 
   const decode = async <A>(schema: Schema.Top, value: unknown): Promise<A> => {
     try {
-      return await Schema.decodeUnknownPromise(schema as Schema.Codec<unknown, unknown>, responseOptions)(value) as A
+      return preserveAdditive(
+        value,
+        await Schema.decodeUnknownPromise(schema as Schema.Codec<unknown, unknown>, responseOptions)(value),
+      ) as A
     } catch (cause) {
       throw new ClientError("Schema", { cause })
     }
@@ -1584,10 +1616,48 @@ function codegenAsts(roots: ReadonlyArray<SchemaAST.AST>, dedupeIdentifiers = fa
         return Schema.make<Schema.Top>(fields).annotate({ identifier }).ast
       }
     }
-    if (!("recur" in ast) || typeof ast.recur !== "function") return ast
-    return ast.recur(recur)
+    const brand = brandAnnotation(ast)
+    // Record keys stay plain: an index signature parameter cannot be a declaration, and keys are emitted unbranded.
+    const keys = SchemaAST.isObjects(ast) ? new Set<SchemaAST.AST>(ast.indexSignatures.map((index) => index.parameter)) : undefined
+    const output =
+      !("recur" in ast) || typeof ast.recur !== "function"
+        ? ast
+        : ast.recur((child: SchemaAST.AST) => (keys?.has(child) ? child : recur(child)))
+    return brand === undefined ? output : brandedAst(output, brand)
   }
   return roots.map(recur)
+}
+
+/**
+ * The brand a schema declares with the `brand` annotation. Effect 4 keeps `Schema.brand` in TypeScript types only, so
+ * schemas that should generate branded types also carry their brand name as this annotation.
+ */
+function brandAnnotation(ast: SchemaAST.AST): string | undefined {
+  // `annotate` on a checked schema records the annotation on its last check, which `resolveAt` also reads.
+  const value = resolveBrand(ast)
+  return typeof value === "string" ? value : undefined
+}
+const resolveBrand = SchemaAST.resolveAt<unknown>("brand")
+
+/** A declaration that renders `ast` with its brand: `T & Brand.Brand<"name">` and `.pipe(Schema.brand("name"))`. */
+function brandedAst(ast: SchemaAST.AST, brand: string): SchemaAST.AST {
+  const name = JSON.stringify(brand)
+  const declaration = Schema.declareConstructor<unknown>()(
+    [Schema.make<Schema.Top>(ast)],
+    () => (input) => Effect.succeed(input),
+    {
+      toCode: ({ typeParameters: [inner] }) => ({
+        runtime: `${inner!.runtime}.pipe(Schema.brand(${name}))`,
+        Type: `${inner!.Type} & Brand.Brand<${name}>`,
+        importDeclarations: ['import type * as Brand from "effect/Brand"'],
+      }),
+    },
+  ).ast
+  // Field optionality and mutability live in the AST context; keep them on the wrapper.
+  let wrapped: Schema.Top = Schema.make<Schema.Top>(declaration)
+  if (ast.context?.isMutable === true) wrapped = Schema.mutableKey(wrapped)
+  if (ast.context?.isOptional === true) wrapped = Schema.optionalKey(wrapped)
+  return wrapped.ast
 }
 
 function preserveStringSuggestions(type: string) {
@@ -2046,9 +2116,8 @@ function checksPortable(checks: SchemaAST.Checks | undefined): boolean {
       ? !check.aborted &&
         check.annotations?.representation !== undefined &&
         serializable(check.annotations.representation) &&
-        typeof check.annotations.arbitrary === "object" &&
-        check.annotations.arbitrary !== null &&
-        "constraint" in check.annotations.arbitrary
+        typeof check.annotations.arbitraryConstraint === "object" &&
+        check.annotations.arbitraryConstraint !== null
       : checksPortable(check.checks),
   )
 }
@@ -2093,6 +2162,7 @@ function annotationsPortable(annotations: Schema.Annotations.Annotations | undef
         "toCode",
         "~constructor",
         "~effect/Schema/Class",
+        "~sentinels",
       ].includes(key)
     ) {
       return true
@@ -2166,7 +2236,12 @@ function isDataEnvelope(schema: Schema.Top) {
   )
 }
 
-function isStreamSchema(schema: Schema.Top): schema is HttpApiSchema.StreamSchema {
+/** The stream encodings the generator emits; NDJSON streams (added in Effect 4.1) are refused, not guessed. */
+type SupportedStream = Extract<HttpApiSchema.StreamSchema, { readonly _tag: "StreamSse" | "StreamUint8Array" }>
+
+function isStreamSchema(schema: Schema.Top): schema is SupportedStream {
+  if ("_tag" in schema && schema._tag === "StreamNdjson")
+    throw new GenerationError({ reason: "NDJSON stream responses are not supported" })
   return "_tag" in schema && (schema._tag === "StreamSse" || schema._tag === "StreamUint8Array")
 }
 
@@ -2263,12 +2338,12 @@ function renderGroup(group: Group, groupIndex: number) {
     const opaquePayload = isOpaquePayload(operation)
     // HttpApiClient distributes union payloads into union request objects, while rebuilding a flattened input
     // produces one object containing a union value. The shapes are equivalent but TypeScript cannot correlate them.
-    const rawCall = `raw[${JSON.stringify(endpoint.identifier)}]({ ${request} }${opaquePayload ? ` as ${prefix}Request` : ""})`
+    const rawCall = `raw[${JSON.stringify(endpoint.identifier)}]${opaquePayload ? `<"decoded-only">` : ""}({ ${request} }${opaquePayload ? ` as ${prefix}Request` : ""})`
     const mapped = `${rawCall}.pipe(Effect.mapError(map${prefix}Error)${operation.unwrapData ? ", Effect.map((value) => value.data)" : ""})`
     const inputDeclaration =
       operation.operation.inputMode === "none"
         ? ""
-        : `${opaquePayload ? `type ${prefix}Request = Parameters<RawGroup[${JSON.stringify(endpoint.identifier)}]>[0]\n` : ""}type ${prefix}Input = { ${inputType} }\n`
+        : `${opaquePayload ? `type ${prefix}Request = Omit<Parameters<RawGroup[${JSON.stringify(endpoint.identifier)}]>[0], "responseMode">\n` : ""}type ${prefix}Input = { ${inputType} }\n`
     adapters.push(
       `${inputDeclaration}const ${prefix}DeclaredError = ${declaredSchema}\nconst map${prefix}Error = (error: unknown) => HttpClientError.isHttpClientError(error) || Schema.isSchemaError(error) || Sse.Retry.is(error) ? new ClientError({ cause: error }) : Schema.is(${prefix}DeclaredError)(error) ? error : new ClientError({ cause: error })\nconst ${prefix} = (raw: RawGroup) => (${argument}) => ${operation.operation.success === "stream" ? `Stream.unwrap(${rawCall}.pipe(Effect.mapError(map${prefix}Error), Effect.map((stream) => stream.pipe(Stream.mapError(map${prefix}Error)))))` : mapped}`,
     )
@@ -2315,7 +2390,7 @@ function renderGroup(group: Group, groupIndex: number) {
     ? `HttpApiClient.Client<typeof Group${groupIndex}>`
     : `HttpApiClient.Client.Group<typeof Group${groupIndex}, never, never>`
   const usesStream = group.endpoints.some((item) => item.operation.success === "stream")
-  return `// Generated by @bymorning/httpapi-codegen. Do not edit.\nimport { Effect, Schema${usesStream ? ", Stream" : ""} } from "effect"\nimport { Sse } from "effect/unstable/encoding"\nimport { HttpClientError } from "effect/unstable/http"\nimport { HttpApiClient, HttpApiEndpoint, HttpApiGroup${usesHttpApiSchema ? ", HttpApiSchema" : ""} } from "effect/unstable/httpapi"\nimport { ClientError } from "./client-error.js"\n\n${declarations}\n\nexport const Group${groupIndex} = ${groupSource}\n\ntype RawGroup = ${rawGroup}\n\n${adapters.join("\n\n")}\n\nexport const adaptGroup${groupIndex} = (raw: RawGroup) => ({ ${methods} })\n`
+  return `// Generated by @bymorning/httpapi-codegen. Do not edit.\nimport { Effect, Schema${usesStream ? ", Stream" : ""} } from "effect"\nimport { Sse } from "effect/encoding"\nimport { HttpClientError } from "effect/http"\nimport { HttpApiClient, HttpApiEndpoint, HttpApiGroup${usesHttpApiSchema ? ", HttpApiSchema" : ""} } from "effect/http-api"\nimport { ClientError } from "./client-error.js"\n\n${declarations}\n\nexport const Group${groupIndex} = ${groupSource}\n\ntype RawGroup = ${rawGroup}\n\n${adapters.join("\n\n")}\n\nexport const adaptGroup${groupIndex} = (raw: RawGroup) => ({ ${methods} })\n`
 }
 
 function renderEffectRequestPart(
@@ -2394,5 +2469,5 @@ function renderClient(groups: ReadonlyArray<Group>) {
     const raw = `{ ${group.endpoints.map((item) => `${JSON.stringify(item.endpoint.identifier)}: raw[${JSON.stringify(item.endpoint.identifier)}]`).join(", ")} }`
     return [`...adaptGroup${index}(${raw})`]
   })
-  return `// Generated by @bymorning/httpapi-codegen. Do not edit.\nimport { Effect } from "effect"\nimport { Headers, HttpClient, HttpClientRequest } from "effect/unstable/http"\nimport { HttpApi, HttpApiClient } from "effect/unstable/httpapi"\n${imports}\n\nconst Api = ${api}\nconst adaptClient = (raw: HttpApiClient.ForApi<typeof Api>) => ({ ${fields.join(", ")} })\n\nexport const make = (options?: { readonly baseUrl?: URL | string; readonly headers?: Headers.Input }) =>\n  HttpApiClient.make(Api, {\n    baseUrl: options?.baseUrl,\n    transformClient:\n      options?.headers === undefined\n        ? undefined\n        : HttpClient.mapRequest(HttpClientRequest.setHeaders(options.headers)),\n  }).pipe(Effect.map(adaptClient))\n`
+  return `// Generated by @bymorning/httpapi-codegen. Do not edit.\nimport { Effect } from "effect"\nimport { Headers, HttpClient, HttpClientRequest } from "effect/http"\nimport { HttpApi, HttpApiClient } from "effect/http-api"\n${imports}\n\nconst Api = ${api}\nconst adaptClient = (raw: HttpApiClient.ForApi<typeof Api>) => ({ ${fields.join(", ")} })\n\nexport const make = (options?: { readonly baseUrl?: URL | string; readonly headers?: Headers.Input }) =>\n  HttpApiClient.make(Api, {\n    baseUrl: options?.baseUrl,\n    transformClient:\n      options?.headers === undefined\n        ? undefined\n        : HttpClient.mapRequest(HttpClientRequest.setHeaders(options.headers)),\n  }).pipe(Effect.map(adaptClient))\n`
 }

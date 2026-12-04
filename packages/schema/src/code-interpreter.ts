@@ -3,6 +3,7 @@ export * as CodeInterpreterSchema from "./code-interpreter.js"
 
 import { Schema } from "effect"
 import { Tool } from "./tool.js"
+import { brand } from "./brand.js"
 
 const Operation = Schema.Literals(["start", "invoke", "stream", "output"])
 
@@ -30,7 +31,7 @@ export class ExecutionError extends Schema.TaggedError<ExecutionError>()("CodeIn
 }) {}
 
 /** Registered code-execution implementation identifier. */
-export const ID = Schema.String.pipe(Schema.brand("CodeInterpreter.ID"))
+export const ID = Schema.String.pipe(brand("CodeInterpreter.ID"))
 export type ID = typeof ID.Type
 
 /** Secret-free registered code-execution implementation. */

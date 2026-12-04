@@ -3,7 +3,8 @@ export * as SessionOperations from "./session-operations.js"
 import { MessageSchema } from "@bymorning/schema/message"
 import { SessionSchema } from "@bymorning/schema/session"
 import { SessionInbox } from "@bymorning/schema/session-inbox"
-import { Context, Crypto, Effect, Layer, Schema } from "effect"
+import { Context, Effect, Layer, Schema } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { Command } from "./command.js"
 import type { Model } from "./model.js"
 import { PluginHooks } from "./plugin/hooks.js"
@@ -69,7 +70,7 @@ export const sharedLayer = (
     Effect.gen(function* () {
       const sessions = yield* Session.Service
       const commands = yield* Command.Service
-      const crypto = yield* Crypto.Crypto
+      const crypto = yield* SecureRandom.SecureRandom
       const hooks = yield* PluginHooks.Service
       const permission = yield* Permission.Service
       const bus = yield* Bus.Service
@@ -89,7 +90,7 @@ export const sharedLayer = (
       }) {
         const id =
           input.id ??
-          (yield* crypto.randomUUIDv4.pipe(Effect.flatMap(Schema.decodeUnknownEffect(MessageSchema.ID)), Effect.orDie))
+          (yield* crypto.uuidV4().pipe(Effect.flatMap(Schema.decodeUnknownEffect(MessageSchema.ID)), Effect.orDie))
         return yield* sessions.prompt({ sessionID: input.sessionID, id, text: input.text })
       })
 
@@ -151,7 +152,7 @@ export const node = makeWorkspaceNode({
 export const workspaceNodes = <E>(input: {
   readonly session: WorkspaceNode<Session.Service, E>
   readonly command: WorkspaceNode<Command.Service, E>
-  readonly crypto: GlobalNode<Crypto.Crypto, E>
+  readonly crypto: GlobalNode<SecureRandom.SecureRandom, E>
   readonly hooks: WorkspaceNode<PluginHooks.Service, E>
   readonly permission: WorkspaceNode<Permission.Service, E>
   readonly bus: WorkspaceNode<Bus.Service, E>

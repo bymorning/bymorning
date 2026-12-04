@@ -1,6 +1,6 @@
 import { Command } from "@bymorning/schema/command"
 import { Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { InputError, InternalError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

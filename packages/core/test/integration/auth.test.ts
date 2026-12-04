@@ -369,12 +369,17 @@ test("rolls back first-Account creation when Workspace defaults cannot be provis
             users: yield* db.select({ id: UserTable.id }).from(UserTable),
             agents: yield* db.select({ id: AgentTable.name, workspaceID: AgentTable.workspaceId }).from(AgentTable),
           }
+          // One statement per query: @effect/sql-pg sends every query through the extended protocol.
           yield* db.execute(
             sql.raw(`
         create function bm_test_reject_config() returns trigger language plpgsql as $$
-        begin raise exception 'intentional default failure'; end $$;
+        begin raise exception 'intentional default failure'; end $$
+      `),
+          )
+          yield* db.execute(
+            sql.raw(`
         create trigger bm_test_reject_config before insert on workspace_config
-        for each row execute function bm_test_reject_config();
+        for each row execute function bm_test_reject_config()
       `),
           )
           const error = yield* auth.resolve(input).pipe(Effect.flip)
@@ -392,11 +397,9 @@ test("rolls back first-Account creation when Workspace defaults cannot be provis
       Effect.ensuring(
         Database.Service.use((database) =>
           database.use("AuthTest.cleanupTrigger", (db) =>
-            db.execute(
-              sql.raw(`
-              drop trigger if exists bm_test_reject_config on workspace_config;
-              drop function if exists bm_test_reject_config();
-            `),
+            Effect.andThen(
+              db.execute(sql.raw(`drop trigger if exists bm_test_reject_config on workspace_config`)),
+              db.execute(sql.raw(`drop function if exists bm_test_reject_config()`)),
             ),
           ),
         ).pipe(Effect.orDie),

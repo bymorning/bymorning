@@ -2,7 +2,7 @@ import { ConfigSchema } from "@bymorning/schema/config"
 import type { Model } from "@bymorning/schema/model"
 import type { Routing as RoutingSchema } from "@bymorning/schema/routing"
 import { Workspace } from "@bymorning/schema/workspace"
-import { Message, SystemPart } from "@opencode-ai/ai/schema/messages"
+import { Media, Message, SystemPart } from "@opencode/ai"
 import { Effect, Layer, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { Catalog } from "../src/catalog.js"
@@ -129,7 +129,7 @@ describe("Routing.digest", () => {
     const digest = Routing.digest([
       Message.user([
         { type: "text", text: "x".repeat(400) },
-        { type: "media", mediaType: "image/png", data: "AAAA" },
+        { type: "media", media: Media.base64("AAAA", "image/png") },
       ]),
     ])
     expect(digest.images).toBe(true)
@@ -146,7 +146,7 @@ describe("Routing.digest", () => {
       Message.user("real ask"),
       Message.assistant("answer"),
       Message.user("<conversation-checkpoint>\nsummary of earlier work\n\nrecent turns\n</conversation-checkpoint>"),
-      Message.make({ role: "user", content: "Background work completed", metadata: { synthetic: true } }),
+      Message.make({ id: "synthetic:msg_inbox", role: "user", content: "Background work completed" }),
     ]
     const digest = Routing.digest(messages)
     expect(digest.ask).toBe("real ask")
@@ -296,7 +296,7 @@ describe("Routing.resolve", () => {
     const digest = Routing.digest([
       Message.user([
         { type: "text", text: "what is this" },
-        { type: "media", mediaType: "image/png", data: "AAAA" },
+        { type: "media", media: Media.base64("AAAA", "image/png") },
       ]),
     ])
     const decision = await run(
@@ -318,7 +318,7 @@ describe("Routing.resolve", () => {
     const digest = Routing.digest([
       Message.user([
         { type: "text", text: "y".repeat(8_000) },
-        { type: "media", mediaType: "image/png", data: "AAAA" },
+        { type: "media", media: Media.base64("AAAA", "image/png") },
       ]),
     ])
     const decision = await run(

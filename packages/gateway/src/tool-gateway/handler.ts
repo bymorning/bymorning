@@ -9,7 +9,7 @@ import {
   inputRequired,
 } from "@modelcontextprotocol/server"
 import { Effect } from "effect"
-import { HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
+import { HttpServerRequest, HttpServerResponse } from "effect/http"
 import { randomBytes } from "node:crypto"
 import { CurrentActor } from "../contract.js"
 import { Member } from "./member.js"

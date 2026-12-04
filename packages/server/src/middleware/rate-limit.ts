@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect"
-import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
+import { Headers, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 
 /**
  * In-process admission throttle for the unauthenticated authentication and

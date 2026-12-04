@@ -15,8 +15,9 @@ test("the role migration preserves memberships and converts legacy owners to adm
       ), "utf8"))
       yield* Effect.gen(function* () {
         const sql = yield* PgClient.PgClient
-        // Restore the legacy constraint/data to exercise the committed upgrade SQL.
-        yield* sql.unsafe(`
+        // Restore the legacy constraint/data to exercise the committed upgrade SQL. One statement per query:
+        // @effect/sql-pg sends each through the extended protocol, which takes a single statement.
+        const legacy = `
           ALTER TABLE "user" DROP CONSTRAINT user_role_check;
           ALTER TABLE "user" ADD CONSTRAINT user_role_check CHECK (role IN ('owner', 'admin', 'member'));
           INSERT INTO account (id, status) VALUES ('acc_legacy', 'active');
@@ -26,7 +27,12 @@ test("the role migration preserves memberships and converts legacy owners to adm
           INSERT INTO "user" (id, workspace_id, email, role)
             VALUES ('usr_admin', 'wrk_legacy', 'admin@example.com', 'admin'),
                    ('usr_member', 'wrk_legacy', 'member@example.com', 'member');
-        `)
+        `
+        yield* Effect.forEach(
+          legacy.split(";").filter((statement) => statement.trim() !== ""),
+          (statement) => sql.unsafe(statement),
+          { discard: true },
+        )
         yield* sql.withTransaction(Effect.forEach(
           migration.split("--> statement-breakpoint"),
           (statement) => sql.unsafe(statement),

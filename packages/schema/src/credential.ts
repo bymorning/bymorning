@@ -7,9 +7,10 @@ import { ascending } from "./identifier.js"
 import { NonNegativeInt, statics } from "./schema.js"
 import { Form } from "./form.js"
 import { AwsRegion } from "./aws-region.js"
+import { brand } from "./brand.js"
 
 export const ID = Schema.String.pipe(
-  Schema.brand("Credential.ID"),
+  brand("Credential.ID"),
   statics((schema) => ({ create: () => schema.make("cred_" + ascending()) })),
 )
 export type ID = typeof ID.Type

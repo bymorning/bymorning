@@ -2,10 +2,11 @@ export * as Budget from "./budget.js"
 
 import { Schema } from "effect"
 import { NonNegativeInt } from "./schema.js"
+import { brand } from "./brand.js"
 
 /** Opaque key for anything whose inference spend is limited. Budget never parses it. */
 export const Holder = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)).pipe(
-  Schema.brand("Budget.Holder"),
+  brand("Budget.Holder"),
 )
 export type Holder = typeof Holder.Type
 

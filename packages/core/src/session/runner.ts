@@ -1,6 +1,6 @@
 export * as Runner from "./runner.js"
 
-import { Message, SystemPart, ToolChoice, ToolDefinition } from "@opencode-ai/ai/schema/messages"
+import { Message, SystemPart, ToolDefinition } from "@opencode/ai"
 import { Assistant, ID } from "@bymorning/schema/message"
 import { ScheduledTask } from "@bymorning/schema/scheduled-task"
 import { Session } from "@bymorning/schema/session"
@@ -10,7 +10,8 @@ import { and, eq, isNull } from "drizzle-orm"
 import { Agent } from "@bymorning/core/agent"
 import { Config } from "@bymorning/core/config"
 import { Provider } from "@bymorning/core/provider"
-import { Cause, Crypto, Effect, Exit, Fiber, Match, Ref, Result, Schema, Scope, Stream } from "effect"
+import { Cause, Effect, Exit, Fiber, Match, Ref, Result, Schema, Scope, Stream } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { Bus } from "../bus.js"
 import { InstructionEntry } from "../instruction-entry.js"
 import { Mcp } from "../mcp.js"
@@ -87,7 +88,7 @@ export const make = (
   never,
   | Agent.Service
   | Config.Service
-  | Crypto.Crypto
+  | SecureRandom.SecureRandom
   | InstructionEntry.Service
   | import("../instruction-discovery.js").InstructionDiscovery.Service
   | Mcp.Service
@@ -106,7 +107,7 @@ export const make = (
     const hooks = yield* PluginHooks.Service
     const storage = yield* Storage.Service
     const toolOutput = yield* ToolOutput.Service
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     const resolveTools = yield* SessionTools.Service
     const agents = yield* Agent.Service
     const configuration = yield* Config.Service
@@ -356,7 +357,7 @@ export const make = (
                   )
             const sources = yield* context.load(sessionID, permissions, availableTools, workspaceID, session.projectID)
             const available = yield* InstructionState.prepare(database, bus, sources, sessionID).pipe(
-              Effect.provideService(Crypto.Crypto, crypto),
+              Effect.provideService(SecureRandom.SecureRandom, crypto),
               Effect.mapError((error) =>
                 error._tag === "Instruction.InitializationError"
                   ? error
@@ -471,7 +472,7 @@ export const make = (
                     outputSchema: value.original.outputSchema,
                   }),
                 ),
-                toolChoice: cutoff ? ToolChoice.make("none") : ToolChoice.make("auto"),
+                toolChoice: cutoff ? "none" : "auto",
                 ...(request.system.length === 0 ? {} : { system: request.system }),
               })
               .pipe(
@@ -674,7 +675,7 @@ export const make = (
               currentStep = 1
             } else currentStep++
           }
-        }).pipe(Effect.provideService(Crypto.Crypto, crypto))
+        }).pipe(Effect.provideService(SecureRandom.SecureRandom, crypto))
         const interruptActive = Ref.get(activeID).pipe(
           Effect.flatMap((messageID) => {
             if (messageID === undefined) return Effect.void

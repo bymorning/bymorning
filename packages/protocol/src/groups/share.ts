@@ -1,6 +1,6 @@
 import * as Share from "@bymorning/schema/share"
 import { Workspace } from "@bymorning/schema/workspace"
-import { HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { InputError, InternalError, ShareNotFoundError } from "../errors.js"
 
 /** Public Share HTTP endpoints. */

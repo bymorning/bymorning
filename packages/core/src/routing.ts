@@ -1,6 +1,6 @@
 export * as Routing from "./routing.js"
 
-import type { Message, SystemPart } from "@opencode-ai/ai/schema/messages"
+import type { Message, SystemPart } from "@opencode/ai"
 import type { ModelRequestPurpose } from "@bymorning/plugin/session-hooks"
 import { Model } from "@bymorning/schema/model"
 import { RoutingSchema } from "@bymorning/schema/routing"

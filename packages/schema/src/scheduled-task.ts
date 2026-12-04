@@ -9,10 +9,11 @@ import { Ref as ModelRef } from "./model.js"
 import { ID as ProjectID } from "./project.js"
 import { Timestamp, statics } from "./schema.js"
 import { SessionID } from "./identifier.js"
+import { brand } from "./brand.js"
 
 /** Canonical identity of a member-owned Scheduled Task. */
-export const ID = Schema.String.check(Schema.isPattern(/^tsk_[0-9A-Za-z]{26}$/)).pipe(
-  Schema.brand("ScheduledTask.ID"),
+export const ID = Schema.String.check(Schema.isPattern(/^tsk_[0-9A-Za-z]{26}$/u)).pipe(
+  brand("ScheduledTask.ID"),
   statics((schema) => ({ create: () => schema.make("tsk_" + ascending()) })),
 )
 

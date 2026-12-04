@@ -6,9 +6,10 @@ import * as Auth from "./auth.js"
 import { ascending } from "./identifier.js"
 import { statics } from "./schema.js"
 import * as Workspace from "./workspace.js"
+import { brand } from "./brand.js"
 
-export const ID = Schema.String.check(Schema.isStartsWith("usr_")).pipe(
-  Schema.brand("User.ID"),
+export const ID = Schema.String.check(Schema.isStartingWith("usr_")).pipe(
+  brand("User.ID"),
   statics((schema) => {
     const create = () => schema.make("usr_" + ascending())
     return {

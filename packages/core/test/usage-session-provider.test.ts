@@ -9,9 +9,9 @@ import { Workspace } from "@bymorning/schema/workspace"
 import { UserActor } from "@bymorning/schema/actor"
 import { NodeCrypto } from "@effect/platform-node"
 import { describe, expect, it } from "@effect/vitest"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import { configure } from "@opencode-ai/ai/providers/openai-compatible"
-import type { LLMEvent } from "@opencode-ai/ai/schema/events"
+import { Auth } from "@opencode/ai/route"
+import { configure } from "@opencode/ai/providers/openai-compatible"
+import type { StreamEvent } from "@opencode/ai"
 import { Deferred, Effect, Fiber, Layer, Ref, Stream } from "effect"
 import { Actor } from "../src/actor.js"
 import { Budget } from "../src/budget.js"
@@ -36,12 +36,12 @@ const model = Model.Info.make({
 const ref = Model.Ref.make({ provider: model.provider, id: model.id })
 const input: Provider.StreamInput = {
   context: { sessionID: Session.ID.make("00000000-0000-4000-8000-000000000001"), model: ref, requestedModel: ref, purpose: "assistant", agent: Agent.ID.make("build") },
-  selection: { info: model, format: "oa-compat", package: "@opencode-ai/ai/providers/openai-compatible", options: {}, settings: {} },
+  selection: { info: model, format: "oa-compat", package: "@opencode/ai/providers/openai-compatible", options: {}, settings: {} },
   runtimeModel: configure({ provider: "bymorning", baseURL: "https://example.test/v1", auth: Auth.none }).model("upstream"),
   messages: [], authentication: (request, handler) => handler(request), http: (request, handler) => handler(request),
 }
 
-const fixture = (source: Stream.Stream<LLMEvent, Provider.FailureError>, refusal?: ModelError) =>
+const fixture = (source: Stream.Stream<StreamEvent, Provider.FailureError>, refusal?: ModelError) =>
   Effect.gen(function* () {
     const events = yield* Ref.make<ReadonlyArray<SessionInput>>([])
     const calls = yield* Ref.make<ReadonlyArray<string>>([])

@@ -1,6 +1,6 @@
 import * as WorkspaceEvent from "@bymorning/schema/workspace-event"
 import { Context, Schema } from "effect"
-import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, OpenApi } from "effect/http-api"
 import { InputError, InternalError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 

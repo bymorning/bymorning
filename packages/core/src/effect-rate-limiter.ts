@@ -1,1 +1,1 @@
-export * as RateLimiter from "effect/unstable/persistence/RateLimiter"
+export * as RateLimiter from "effect/persistence/RateLimiter"

@@ -6,7 +6,7 @@ import { User } from "@bymorning/schema/user"
 import { Workspace } from "@bymorning/schema/workspace"
 import { WorkspaceEvent } from "@bymorning/schema/workspace-event"
 import { Cause, Context, Effect, Layer, Queue, Schema, Scope, Stream } from "effect"
-import { Sse } from "effect/unstable/encoding"
+import { Sse } from "effect/encoding"
 import { makeGlobalNode, type GlobalNode, makeWorkspaceNode } from "@bymorning/util/effect/app-node"
 
 /** Maximum live Events retained for an individual response. */

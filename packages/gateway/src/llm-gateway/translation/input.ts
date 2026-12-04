@@ -1,8 +1,8 @@
 export * as Translation from "./input.js"
 
 import type { LLMGateway } from "@bymorning/schema/llm-gateway"
-import type { RequestInput } from "@opencode-ai/ai/llm"
-import { Message, type ContentPart, type ToolDefinition } from "@opencode-ai/ai/schema/messages"
+import type { LLMRequestInput } from "@opencode/ai"
+import { Media, MediaPart, Message, type ContentPart as AnyPart, type ToolDefinition } from "@opencode/ai"
 import { Effect, Schema } from "effect"
 import { InputError } from "../failure.js"
 
@@ -194,7 +194,20 @@ const google = Schema.Struct({
 })
 
 /** Canonical request data; model and auth are selected by the gateway. */
-export type Input = Omit<RequestInput, "model">
+export type Input = Omit<LLMRequestInput, "model" | "prompt" | "messages"> & { readonly messages: ReadonlyArray<Message> }
+
+/** The parts this translation decodes: text, media and tool calls. */
+type ContentPart = Extract<AnyPart, { readonly type: "text" | "media" | "tool-call" }>
+type UserPart = Extract<ContentPart, { readonly type: "text" | "media" }>
+const isUserPart = (part: ContentPart): part is UserPart => part.type === "text" || part.type === "media"
+
+/** One decoded turn. Decoding admits tool calls only on assistant turns, so a user turn holds text and media alone. */
+const turn = (role: "user" | "assistant", content: ReadonlyArray<ContentPart>): Message => {
+  if (role === "assistant") return Message.assistant(content)
+  const user = content.filter(isUserPart)
+  if (user.length !== content.length) throw new Error("User turn decoded with non-user content")
+  return Message.user(user)
+}
 
 const decode = <A>(schema: Schema.Codec<A, unknown>, value: unknown) =>
   Schema.decodeUnknownEffect(schema, { onExcessProperty: "error" })(value).pipe(
@@ -209,8 +222,8 @@ const parts = (value: typeof content.Type): ContentPart[] =>
     : value.map((part): ContentPart => {
         if (part.type === "image_url" || part.type === "input_image") {
           const url = part.type === "image_url" ? part.image_url.url : part.image_url
-          const match = /^data:([^;,]+);base64,(.*)$/s.exec(url)
-          return { type: "media", mediaType: match?.[1] ?? "image/jpeg", data: url }
+          // A data URL carries its own media type; a remote image URL keeps the JPEG default.
+          return MediaPart.make(Media.parseDataUrl(url) ?? Media.url(url, { mediaType: "image/jpeg" }))
         }
         return { type: "text", text: part.text }
       })
@@ -269,7 +282,7 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
       else messages.push(Message.system(text))
       return
     }
-    messages.push(role === "user" ? Message.user(items) : Message.assistant(items))
+    messages.push(turn(role, items))
   }
   const result = (id: string, value: unknown, error = false) => {
     const name = calls.get(id)
@@ -318,12 +331,11 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
         typeof body.tool_choice === "object"
           ? { type: "tool", name: body.tool_choice.function.name }
           : body.tool_choice,
-      generation: {
-        maxTokens: body.max_completion_tokens ?? body.max_tokens,
-        temperature: body.temperature,
-        topP: body.top_p,
-        stop: typeof body.stop === "string" ? [body.stop] : body.stop,
-      },
+      // Generation settings are top-level request fields.
+      maxTokens: body.max_completion_tokens ?? body.max_tokens,
+      temperature: body.temperature,
+      topP: body.top_p,
+      stop: typeof body.stop === "string" ? [body.stop] : body.stop,
     }
   }
   if (request.protocol === "openai-responses") {
@@ -354,7 +366,9 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
       tools: body.tool_choice === "none" ? [] : body.tools?.map(definition),
       toolChoice:
         typeof body.tool_choice === "object" ? { type: "tool", name: body.tool_choice.name } : body.tool_choice,
-      generation: { maxTokens: body.max_output_tokens, temperature: body.temperature, topP: body.top_p },
+      maxTokens: body.max_output_tokens,
+      temperature: body.temperature,
+      topP: body.top_p,
     }
   }
   if (request.protocol === "anthropic-messages") {
@@ -366,17 +380,13 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
       }
       let pending: ContentPart[] = []
       const flush = () => {
-        if (pending.length) messages.push(item.role === "user" ? Message.user(pending) : Message.assistant(pending))
+        if (pending.length) messages.push(turn(item.role, pending))
         pending = []
       }
       for (const block of item.content) {
         if (block.type === "text") pending.push({ type: "text", text: block.text })
         if (block.type === "image")
-          pending.push({
-            type: "media",
-            mediaType: block.source.media_type,
-            data: `data:${block.source.media_type};base64,${block.source.data}`,
-          })
+          pending.push(MediaPart.make(Media.base64(block.source.data, block.source.media_type)))
         if (block.type === "tool_use") {
           if (item.role !== "assistant") return yield* new InputError({ reason: "Only assistants may call tools" })
           calls.set(block.id, block.name)
@@ -413,13 +423,12 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
           : body.tool_choice?.type === "any"
             ? "required"
             : body.tool_choice?.type,
-      generation: {
-        maxTokens: body.max_tokens,
-        temperature: body.temperature,
-        topP: body.top_p,
-        topK: body.top_k,
-        stop: body.stop_sequences,
-      },
+      // Generation settings are top-level request fields.
+      maxTokens: body.max_tokens,
+      temperature: body.temperature,
+      topP: body.top_p,
+      topK: body.top_k,
+      stop: body.stop_sequences,
     }
   }
   const body = yield* decode(google, request.body)
@@ -428,17 +437,13 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
   for (const item of body.contents) {
     let pending: ContentPart[] = []
     const flush = () => {
-      if (pending.length) messages.push(item.role === "model" ? Message.assistant(pending) : Message.user(pending))
+      if (pending.length) messages.push(turn(item.role === "model" ? "assistant" : "user", pending))
       pending = []
     }
     for (const part of item.parts) {
       if ("text" in part) pending.push({ type: "text", text: part.text })
       if ("inlineData" in part)
-        pending.push({
-          type: "media",
-          mediaType: part.inlineData.mimeType,
-          data: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`,
-        })
+        pending.push(MediaPart.make(Media.base64(part.inlineData.data, part.inlineData.mimeType)))
       if ("functionCall" in part) {
         if (item.role !== "model") return yield* new InputError({ reason: "Function calls require model role" })
         const call = part.functionCall
@@ -491,12 +496,11 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
         : config?.mode === "NONE"
           ? "none"
           : "auto",
-    generation: {
-      maxTokens: body.generationConfig?.maxOutputTokens,
-      temperature: body.generationConfig?.temperature,
-      topP: body.generationConfig?.topP,
-      topK: body.generationConfig?.topK,
-      stop: body.generationConfig?.stopSequences,
-    },
+    // Generation settings are top-level request fields.
+    maxTokens: body.generationConfig?.maxOutputTokens,
+    temperature: body.generationConfig?.temperature,
+    topP: body.generationConfig?.topP,
+    topK: body.generationConfig?.topK,
+    stop: body.generationConfig?.stopSequences,
   }
 })

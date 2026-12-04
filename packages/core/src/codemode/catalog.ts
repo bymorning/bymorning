@@ -1,6 +1,6 @@
 export * as CodeModeCatalog from "./catalog.js"
 
-import { searchSignature } from "@opencode-ai/codemode"
+import { searchSignature } from "@opencode/codemode"
 import { Schema } from "effect"
 
 export const Entry = Schema.Struct({

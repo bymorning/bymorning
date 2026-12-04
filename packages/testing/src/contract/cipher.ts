@@ -11,12 +11,13 @@ export * as CipherContract from "./cipher.js"
 import { Cipher } from "@bymorning/core/cipher"
 import { NodeCrypto } from "@effect/platform-node"
 import { it } from "@effect/vitest"
-import { Crypto, Effect, Redacted } from "effect"
+import { Effect, Redacted } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { randomBytes } from "node:crypto"
 import { describe, expect } from "vitest"
 
 /** Construct one backend over a fresh key; every evaluation yields an independent key. */
-export type Make = Effect.Effect<Cipher.Backend, unknown, Crypto.Crypto>
+export type Make = Effect.Effect<Cipher.Backend, unknown, SecureRandom.SecureRandom>
 
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64")
 const equal = (left: Uint8Array, right: Uint8Array) => Buffer.from(left).equals(Buffer.from(right))
@@ -34,7 +35,7 @@ const rekey = (envelope: string, keyID: string) => {
 
 /** Register the Cipher.Backend contract cases for one implementation. */
 export const run = (name: string, make: Make): void => {
-  const provided = <A, E>(effect: Effect.Effect<A, E, Crypto.Crypto>) => Effect.provide(effect, NodeCrypto.layer)
+  const provided = <A, E>(effect: Effect.Effect<A, E, SecureRandom.SecureRandom>) => Effect.provide(effect, NodeCrypto.layer)
 
   describe(`Cipher.Backend contract: ${name}`, () => {
     it.effect("generates a 32-byte data key whose wrapped form is opaque and unique per call", () =>

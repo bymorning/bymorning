@@ -1,7 +1,7 @@
 import { ToolUsage } from "@bymorning/core/tool-usage"
 import { InvalidCursorError } from "@bymorning/protocol/errors"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/unstable/httpapi"
+import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
 
 /** Tool endpoint implementations. */

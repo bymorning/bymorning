@@ -13,8 +13,8 @@ import {
 import { CurrentActor } from "@bymorning/protocol/middleware/workspace-middleware"
 import { NodeHttpServerRequest, NodeStream } from "@effect/platform-node"
 import { Effect, Stream } from "effect"
-import { HttpServerError, HttpServerRequest } from "effect/unstable/http"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpServerError, HttpServerRequest } from "effect/http"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api.js"
 
 const readBody = Effect.fn("ProjectHandler.readBody")(function* (request: HttpServerRequest.HttpServerRequest) {

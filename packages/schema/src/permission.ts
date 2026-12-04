@@ -7,18 +7,19 @@ import { AgentID } from "./agent-id.js"
 import { MessageID, SessionID, ascending } from "./identifier.js"
 import { optional, statics } from "./schema.js"
 import { ID as UserID } from "./user.js"
+import { brand } from "./brand.js"
 
 /** Pending Permission request identity. */
-export const ID = Schema.String.check(Schema.isStartsWith("per")).pipe(
-  Schema.brand("Permission.ID"),
+export const ID = Schema.String.check(Schema.isStartingWith("per")).pipe(
+  brand("Permission.ID"),
   statics((schema) => ({ create: (id?: string) => schema.make(id ?? "per_" + ascending()) })),
 )
 /** Pending Permission request identity. */
 export type ID = typeof ID.Type
 
 /** Durable saved Permission identity. */
-export const SavedID = Schema.String.check(Schema.isStartsWith("psv_")).pipe(
-  Schema.brand("Permission.SavedID"),
+export const SavedID = Schema.String.check(Schema.isStartingWith("psv_")).pipe(
+  brand("Permission.SavedID"),
   statics((schema) => ({ create: () => schema.make("psv_" + ascending()) })),
 )
 /** Durable saved Permission identity. */

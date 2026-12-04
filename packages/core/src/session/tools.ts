@@ -1,6 +1,6 @@
 export * as SessionTools from "./tools.js"
 
-import type { ToolCallPart, ToolDefinition } from "@opencode-ai/ai/schema/messages"
+import type { ToolCallPart, ToolDefinition } from "@opencode/ai"
 import { Content, Error } from "@bymorning/schema/tool"
 import type { Context as ToolContext, Result as ToolResult } from "@bymorning/schema/tool"
 import type { Agent as AgentSchema } from "@bymorning/schema/agent"

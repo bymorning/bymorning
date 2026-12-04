@@ -1,10 +1,10 @@
 export * as SessionHttp from "./http.js"
 
 import { Cause, Effect, Stream } from "effect"
-import { HttpClientRequest, HttpClientResponse } from "effect/unstable/http"
+import { HttpClientRequest, HttpClientResponse } from "effect/http"
 import { PluginHooks } from "../plugin/hooks.js"
 import { Provider } from "../provider.js"
-import type { HttpHandler } from "@opencode-ai/ai/route/executor"
+import type { HttpHandler } from "@opencode/ai"
 
 const runHook = <A>(effect: Effect.Effect<A>) =>
   effect.pipe(

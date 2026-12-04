@@ -78,3 +78,31 @@ test("rejects unsupported nested request controls and unmatched tool results", a
     expect(Exit.isFailure(exit)).toBe(true)
   }
 })
+
+test("OpenAI image parts keep a data URL inline and pass a remote URL by reference", async () => {
+  const input = await Effect.runPromise(
+    Input.parse({
+      protocol: "openai-chat",
+      model: "model",
+      stream: false,
+      body: {
+        model: "model",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "image_url", image_url: { url: "data:image/png;base64,iVBORw0KGgo=" } },
+              { type: "image_url", image_url: { url: "https://images.example/cat.webp" } },
+            ],
+          },
+        ],
+      },
+    }),
+  )
+  const [inline, remote] = input.messages[0]!.content.map((part) => (part.type === "media" ? part.media : undefined))
+  // A base64 data URL becomes inline bytes under its own media type, not an opaque string.
+  expect(inline?.source).toMatchObject({ type: "base64", data: "iVBORw0KGgo=" })
+  expect(inline?.mediaType).toBe("image/png")
+  // A remote URL stays a reference for the provider to resolve; nothing here downloads it.
+  expect(remote?.source).toMatchObject({ type: "url", url: "https://images.example/cat.webp" })
+})

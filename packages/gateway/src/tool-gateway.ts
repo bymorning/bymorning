@@ -4,7 +4,7 @@ export { UnavailableError } from "./tool-gateway/failure.js"
 export * as Runtime from "./tool-gateway/runtime.js"
 
 import { Context, Effect, Layer } from "effect"
-import type { HttpServerRequest, HttpServerResponse } from "effect/unstable/http"
+import type { HttpServerRequest, HttpServerResponse } from "effect/http"
 import { handle } from "./tool-gateway/handler.js"
 import { Runtime } from "./tool-gateway/runtime.js"
 

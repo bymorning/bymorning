@@ -1,7 +1,7 @@
 import { AccountActor } from "@bymorning/schema/actor"
 import { Auth } from "@bymorning/schema/auth"
 import { Context } from "effect"
-import { HttpApiMiddleware, HttpApiSecurity } from "effect/unstable/httpapi"
+import { HttpApiMiddleware, HttpApiSecurity } from "effect/http-api"
 import { ServiceUnavailableError, UnauthorizedError } from "../errors.js"
 
 /** Validated Account identity for the current browser request. */

@@ -2,7 +2,7 @@ export * as PluginInternal from "./internal.js"
 
 import type { Plugin } from "@bymorning/plugin/effect/plugin"
 import { Context, Effect, Option, type Scope } from "effect"
-import { HttpClient } from "effect/unstable/http"
+import { HttpClient } from "effect/http"
 import { Config } from "../config.js"
 import { Agent } from "../agent.js"
 import type { Model } from "@bymorning/schema/model"

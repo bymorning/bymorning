@@ -1,5 +1,5 @@
 import { AuthProvider } from "@bymorning/schema/auth-provider"
-import { Config, Effect, Option, Schema } from "effect"
+import { Config, ConfigProvider, Effect, Option, Schema } from "effect"
 
 const origin = (protocols: ReadonlyArray<string>) =>
   Schema.URL.pipe(
@@ -26,24 +26,54 @@ const displayName = {
   custom: "Custom",
 } as const satisfies Record<AuthProvider.Kind, string>
 
+const authNames = {
+  issuer: "AUTH_ISSUER",
+  clientID: "AUTH_CLIENT_ID",
+  clientSecret: "AUTH_CLIENT_SECRET",
+  kind: "AUTH_PROVIDER",
+  domains: "AUTH_EMAIL_DOMAINS",
+} as const
+
+/**
+ * The host Auth Provider seed: every AUTH_* setting or none. A partial set is an error, never a silent "no seed"
+ * (Effect 4.1's `Config.option` would read any missing setting as absence).
+ */
 const auth = Config.all({
-  issuer: Config.string("AUTH_ISSUER"),
-  clientID: Config.string("AUTH_CLIENT_ID"),
-  clientSecret: Config.string("AUTH_CLIENT_SECRET"),
-  kind: Config.string("AUTH_PROVIDER"),
-  domains: Config.string("AUTH_EMAIL_DOMAINS"),
+  issuer: Config.option(Config.String(authNames.issuer)),
+  clientID: Config.option(Config.String(authNames.clientID)),
+  clientSecret: Config.option(Config.String(authNames.clientSecret)),
+  kind: Config.option(Config.String(authNames.kind)),
+  domains: Config.option(Config.String(authNames.domains)),
 }).pipe(
-  Config.mapOrFail((input) =>
-    Schema.decodeUnknownEffect(AuthProvider.Seed)({
-      issuer: input.issuer,
-      clientID: input.clientID,
-      clientSecret: input.clientSecret,
-      kind: input.kind,
-      domains: input.domains.split(","),
-      displayName: displayName[input.kind as keyof typeof displayName] ?? "Custom",
-    }).pipe(Effect.mapError((cause) => new Config.ConfigError(cause))),
-  ),
-  Config.option,
+  Config.mapEffect((values) => {
+    const missing = (Object.keys(authNames) as Array<keyof typeof authNames>).filter((key) => Option.isNone(values[key]))
+    if (missing.length === Object.keys(authNames).length) return Effect.succeed(Option.none<AuthProvider.Seed>())
+    if (
+      Option.isNone(values.issuer) ||
+      Option.isNone(values.clientID) ||
+      Option.isNone(values.clientSecret) ||
+      Option.isNone(values.kind) ||
+      Option.isNone(values.domains)
+    )
+      return Effect.fail(
+        new Config.ConfigError(
+          new ConfigProvider.SourceError({
+            message: `Incomplete Auth Provider seed: set ${missing.map((key) => authNames[key]).join(", ")} or none of AUTH_*`,
+          }),
+        ),
+      )
+    return Schema.decodeUnknownEffect(AuthProvider.Seed)({
+      issuer: values.issuer.value,
+      clientID: values.clientID.value,
+      clientSecret: values.clientSecret.value,
+      kind: values.kind.value,
+      domains: values.domains.value.split(","),
+      displayName: displayName[values.kind.value as keyof typeof displayName] ?? "Custom",
+    }).pipe(
+      Effect.map(Option.some),
+      Effect.mapError((cause) => new Config.ConfigError(cause)),
+    )
+  }),
 )
 
 /** Deployment origin and optional Auth Provider seed owned by the Server composition root. */

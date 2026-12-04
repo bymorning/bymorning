@@ -17,7 +17,7 @@ const Watermark = Schema.Int.check(
   Schema.isGreaterThanOrEqualTo(0),
   Schema.isLessThanOrEqualTo(Number.MAX_SAFE_INTEGER),
 )
-const Cursor = Schema.String.check(Schema.isMinLength(1), Schema.isPattern(/^[A-Za-z0-9_-]+$/))
+const Cursor = Schema.String.check(Schema.isMinLength(1), Schema.isPattern(/^[A-Za-z0-9_-]+$/u))
 
 /** A normalized Session title displayed in summary surfaces. */
 export const Title = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(255))

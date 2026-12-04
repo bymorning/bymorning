@@ -1,1 +1,1 @@
-export * as CodeMode from "@opencode-ai/codemode"
+export * as CodeMode from "@opencode/codemode"

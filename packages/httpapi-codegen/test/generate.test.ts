@@ -1,5 +1,5 @@
 import { Option, Schema, SchemaGetter } from "effect"
-import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema, OpenApi } from "effect/http-api"
 import { execFile } from "node:child_process"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -26,8 +26,8 @@ const runPromiseClient = async (
 }
 
 const runtimeApiSource = `import { Schema } from "effect"
-import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi"
-export const ID = Schema.String.pipe(Schema.brand("Item.ID"))
+import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
+export const ID = Schema.String.pipe(Schema.brand("Item.ID")).annotate({ brand: "Item.ID" })
 export const Info = Schema.Struct({ id: ID, createdAt: Schema.DateFromString }).annotate({ identifier: "Item.Info" })
 export class MissingError extends Schema.TaggedError<MissingError>()("MissingError", { at: Schema.DateFromString }) {}
 const group = HttpApiGroup.make("source.item")
@@ -43,7 +43,7 @@ export const Api = HttpApi.make("api").add(group)
 `
 
 const runtimeApi = (() => {
-  const ID = Schema.String.pipe(Schema.brand("Item.ID"))
+  const ID = Schema.String.pipe(Schema.brand("Item.ID")).annotate({ brand: "Item.ID" })
   const Info = Schema.Struct({ id: ID, createdAt: Schema.DateFromString }).annotate({ identifier: "Item.Info" })
   class MissingError extends Schema.TaggedError<MissingError>()("MissingError", { at: Schema.DateFromString }) {}
   const group = HttpApiGroup.make("source.item")
@@ -145,7 +145,7 @@ test("generates imported config clients for rc.112 classes without losing constr
   const result = await runPromiseClient(
     output,
     `import { Effect } from "effect"
-import { HttpClient, HttpClientResponse } from "effect/unstable/http"
+import { HttpClient, HttpClientResponse } from "effect/http"
 import { Entry } from "./api.js"
 import { make } from "./client.js"
 const run = (body) => Effect.runPromise(Effect.gen(function* () {
@@ -164,7 +164,7 @@ console.log(JSON.stringify([
   await run({ plugins: [{ package: "" }] }),
 ]))`,
     `import { Schema } from "effect"
-import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 export class Entry extends Schema.Class<Entry>("Config.Plugin.Entry")({
   package: Schema.String.check(Schema.isMinLength(1)),
   options: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
@@ -235,7 +235,7 @@ await client.upload.put({ payload: Uint8Array.from([0, 255, 1]) })
 await client.upload.put({ payload: Uint8Array.from([2, 3]), contentType: "image/png" })
 console.log(JSON.stringify(seen))`,
     `import { Schema } from "effect"
-import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 const ContentType = Schema.Struct({ contentType: Schema.optionalKey(Schema.String) }).pipe(Schema.encodeKeys({ contentType: "content-type" }))
 export const Api = HttpApi.make("api").add(HttpApiGroup.make("upload").add(HttpApiEndpoint.put("put", "/upload", {
   headers: ContentType, payload: Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array()), success: HttpApiSchema.NoContent,
@@ -601,7 +601,7 @@ test("runtime Promise mode emits decoded branded and named types", () => {
 })
 
 test("runtime clients use plain string keys for branded JSON records", () => {
-  const ID = Schema.String.pipe(Schema.brand("Item.ID"))
+  const ID = Schema.String.pipe(Schema.brand("Item.ID")).annotate({ brand: "Item.ID" })
   const Api = HttpApi.make("api").add(
     HttpApiGroup.make("item").add(
       HttpApiEndpoint.get("active", "/item/active", {
@@ -639,7 +639,7 @@ const client = make({ baseUrl: "https://example.test", fetch: async (url) => {
 } })
 await client.session.list()`,
     `import { Schema } from "effect"
-import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/unstable/httpapi"
+import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 export const Api = HttpApi.make("api").add(HttpApiGroup.make("session").add(HttpApiEndpoint.get("list", "/session", {
   query: { cursor: Schema.optional(Schema.String) }, success: Schema.Array(Schema.String),
 })))`,

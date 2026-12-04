@@ -9,7 +9,7 @@ import {
   ScheduledTaskScheduleError,
 } from "@bymorning/protocol/errors"
 import { Effect } from "effect"
-import { HttpApiBuilder, HttpApiSchema } from "effect/unstable/httpapi"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api.js"
 
 const notFound = (error: ScheduledTask.NotFoundError) =>

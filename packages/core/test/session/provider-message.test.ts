@@ -1,13 +1,12 @@
 import { Message as SessionMessage } from "@bymorning/schema/message"
-import { Message } from "@opencode-ai/ai/schema/messages"
+import { AI, ai } from "@opencode/ai/effect"
+import { Message } from "@opencode/ai"
 import { Effect, Ref, Schema, Stream } from "effect"
-import { HttpClientRequest } from "effect/unstable/http"
-import { request } from "@opencode-ai/ai/llm"
-import { LLMClient } from "@opencode-ai/ai/route/client"
-import { RequestExecutor } from "@opencode-ai/ai/route/executor"
-import { Auth } from "@opencode-ai/ai/route/auth"
-import { configure } from "@opencode-ai/ai/providers/openai-compatible"
-import { AIError, InvalidRequestError } from "@opencode-ai/ai/schema/errors"
+import { HttpClientRequest } from "effect/http"
+import { RequestExecutor } from "@opencode/ai/route"
+import { Auth } from "@opencode/ai/route"
+import { configure } from "@opencode/ai/providers/openai-compatible"
+import { AIError, InvalidRequestError } from "@opencode/ai"
 import { describe, expect, test } from "vitest"
 import { serialize } from "../../src/session/compaction.js"
 import { fromHistory } from "../../src/session/provider-message.js"
@@ -40,7 +39,7 @@ describe("synthetic provider messages", () => {
   test("lowers only model-visible text as a user message, tagged so Routing skips it as an ask", () => {
     const lowered = fromHistory([synthetic])
     expect(lowered).toEqual([
-      { role: "user", content: [{ type: "text", text: "Background work completed" }], metadata: { synthetic: true } },
+      { id: `synthetic:${synthetic.id}`, role: "user", content: [{ type: "text", text: "Background work completed" }] },
     ])
     const digest = Routing.digest(lowered)
     expect(digest.ask).toBe("")
@@ -51,17 +50,10 @@ describe("synthetic provider messages", () => {
     expect(serialize(synthetic)).toBe("[Synthetic context]: Background work completed")
   })
 
-  test("preserves visible text and carries Agent mentions in provider metadata", () => {
+  // Provider messages carry no metadata in @opencode/ai 2.x; mentions stay on the Session message.
+  test("preserves visible text exactly as written", () => {
     expect(fromHistory([user])).toEqual([
-      {
-        id: user.id,
-        role: "user",
-        content: [{ type: "text", text: "Ask @unknown-agent exactly as written" }],
-        metadata: {
-          source: "composer",
-          agents: [{ name: "unknown-agent", mention: { start: 4, end: 18, text: "@unknown-agent" } }],
-        },
-      },
+      { id: user.id, role: "user", content: [{ type: "text", text: "Ask @unknown-agent exactly as written" }] },
     ])
   })
 })
@@ -149,10 +141,10 @@ describe("local tool provider messages", () => {
         const model = configure({ provider: "fixture", baseURL: "https://fixture.invalid", auth: Auth.none }).model(
           "test",
         )
-        const failure = yield* LLMClient.stream(request({ model, messages })).pipe(
+        const failure = yield* ai.stream(ai.request({ model, messages })).pipe(
           Stream.runDrain,
           Effect.flip,
-          Effect.provide(LLMClient.layer),
+          Effect.provide(AI.layer),
           Effect.provideService(RequestExecutor.Service, {
             execute: (physical) => Ref.set(captured, physical).pipe(Effect.andThen(Effect.fail(stopped))),
           }),
@@ -177,7 +169,7 @@ describe("local tool provider messages", () => {
     })
   })
 
-  test("replays bounded content and durable metadata without archived output", () => {
+  test("replays bounded content without archived output", () => {
     const history = Schema.decodeUnknownSync(SessionMessage)({
       id: "00000000-0000-4000-8000-000000000003",
       sessionID: "00000000-0000-4000-8000-000000000002",
@@ -216,7 +208,6 @@ describe("local tool provider messages", () => {
         {
           type: "tool-result",
           result: { type: "content", value: [{ type: "text", text: "bounded" }] },
-          metadata: { source: "local", truncated: true, outputID: "out_test" },
         },
       ],
     })

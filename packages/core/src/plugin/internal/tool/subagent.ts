@@ -1,6 +1,7 @@
 export * as SubagentTool from "./subagent.js"
 
 import { define } from "@bymorning/plugin/effect/plugin"
+import { brand } from "@bymorning/schema/brand"
 import { AgentSchema } from "@bymorning/schema/agent"
 import { MessageSchema } from "@bymorning/schema/message"
 import { Session } from "@bymorning/schema/session"
@@ -17,7 +18,7 @@ export const name = "subagent"
 const NO_TEXT = "Subagent completed without a text response."
 const SessionReference = Schema.String.check(
   Schema.isUUID(undefined, { toJsonSchema: () => ({ format: "uuid" }) }),
-).pipe(Schema.brand("Session.ID"))
+).pipe(brand("Session.ID"))
 const NewSession = Schema.Literal("new")
 const backgroundResult = (sessionID: Session.ID, startedAt: number) => {
   const output = [

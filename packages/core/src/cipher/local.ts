@@ -6,16 +6,17 @@ export * as LocalCipher from "./local.js"
  * file beside the cookie key) and by tests. Its only key identity is `local`;
  * an envelope naming any other key is refused before the master key is used.
  */
-import { Crypto, Effect, Redacted } from "effect"
+import { Effect, Redacted } from "effect"
+import { SecureRandom } from "effect/crypto"
 import { createCipheriv, createDecipheriv } from "node:crypto"
 import { UnavailableError, type Backend } from "../cipher.js"
 
 const unwrapAad = Buffer.from("bymorning/cipher/local/v1", "utf8")
 const keyID = "local"
 
-export const backend = (key: Redacted.Redacted<string>): Effect.Effect<Backend, UnavailableError, Crypto.Crypto> =>
+export const backend = (key: Redacted.Redacted<string>): Effect.Effect<Backend, UnavailableError, SecureRandom.SecureRandom> =>
   Effect.gen(function* () {
-    const crypto = yield* Crypto.Crypto
+    const crypto = yield* SecureRandom.SecureRandom
     const master = yield* Effect.try({
       try: () => {
         const bytes = Buffer.from(Redacted.value(key), "base64url")

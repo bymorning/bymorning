@@ -7,9 +7,10 @@ import * as Session from "./session.js"
 import { Timestamp } from "./schema.js"
 import * as User from "./user.js"
 import * as Workspace from "./workspace.js"
+import { brand } from "./brand.js"
 
 /** Stable identity of one recorded Tool invocation. */
-export const ID = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("ToolUsage.ID"))
+export const ID = Schema.String.check(Schema.isUUID()).pipe(brand("ToolUsage.ID"))
 /** Stable identity of one recorded Tool invocation. */
 export type ID = typeof ID.Type
 
