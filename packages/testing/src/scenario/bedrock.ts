@@ -1,5 +1,6 @@
 export * as Bedrock from "./bedrock.js"
 
+import type { AwsCredential } from "@bymorning/core/aws-credential"
 import { AwsRegion } from "@bymorning/schema/aws-region"
 import { Integration } from "@bymorning/schema/integration"
 import { Provider } from "@bymorning/schema/provider"
@@ -26,8 +27,8 @@ export interface Options extends Pick<TestApp.Input, "plugins"> {
 }
 
 /**
- * Process environment read by the AWS SDK default credential chain and by Core's
- * FIPS endpoint selection, restored when the scope closes.
+ * Process environment read by Core's FIPS endpoint selection, restored when the
+ * scope closes.
  */
 const environment = (values: Readonly<Record<string, string>>) =>
   Effect.acquireRelease(
@@ -45,21 +46,25 @@ const environment = (values: Readonly<Record<string, string>>) =>
       }),
   )
 
+/** The task role's credentials, as the host-bound default chain would resolve them on ECS. */
+const identity: AwsCredential.Source = {
+  resolve: () =>
+    Effect.succeed({
+      accessKeyId: "fixture-workspace",
+      secretAccessKey: "fixture-secret",
+      sessionToken: "fixture-token",
+    }),
+}
+
 /** Real SDK connection setup and a key authorized through the normal middleware. */
 export const make = Effect.fn("Bedrock.make")(function* (options: Options = {}) {
   const upstream = yield* TestBedrock.make()
   const { deployment: chain } = options
-  if (chain)
-    yield* environment({
-      AWS_ACCESS_KEY_ID: "fixture-workspace",
-      AWS_SECRET_ACCESS_KEY: "fixture-secret",
-      AWS_SESSION_TOKEN: "fixture-token",
-      AWS_USE_FIPS_ENDPOINT: chain.fips === true ? "true" : "false",
-    })
+  if (chain) yield* environment({ AWS_USE_FIPS_ENDPOINT: chain.fips === true ? "true" : "false" })
   const app = yield* TestApp.make({
     ...(options.plugins === undefined ? {} : { plugins: options.plugins }),
     outbound: upstream.outbound,
-    ...(chain ? { config: { AWS_REGION: chain.region } } : {}),
+    ...(chain ? { config: { AWS_REGION: chain.region }, awsCredential: identity } : {}),
   })
   const owner = yield* app.login()
   const deployment = yield* Effect.tryPromise(() => app.client.integration.get({ integrationID }))

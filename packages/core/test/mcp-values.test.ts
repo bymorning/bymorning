@@ -16,6 +16,7 @@ import * as Mcp from "../src/mcp.js"
 import * as AppProcess from "../src/util/process.js"
 import { offlineAccount } from "./fixtures/offline-account.js"
 import { server } from "./mcp/transport.js"
+import { AwsCredential } from "../src/aws-credential.js"
 
 const workspaceID = Workspace.ID.make("wrk_mcp_values")
 const tool = { name: "lookup", description: "Look something up", inputSchema: { type: "object" } }
@@ -83,6 +84,7 @@ const member = (name: string, email: string | null = `${name}@example.com`) =>
     })
     const context = yield* Layer.build(
       Integration.layer.pipe(
+        Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
         Layer.provideMerge(
           Layer.mergeAll(
             memberCredentials(),

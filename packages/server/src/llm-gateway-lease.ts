@@ -1,5 +1,6 @@
 import { NodeCrypto } from "@effect/platform-node"
 import { NodeServices } from "./node-services.js"
+import { AwsCredential } from "@bymorning/core/aws-credential"
 import { Bus } from "@bymorning/core/bus"
 import { Catalog } from "@bymorning/core/catalog"
 import { Cipher } from "@bymorning/core/cipher"
@@ -82,7 +83,7 @@ export const layer = Layer.effect(
   }),
 )
 
-type Shared = Database.Service | Provider.Service | Model.Service | Storage.Service | Limiter.Service | Installation.Service | Cipher.Service
+type Shared = Database.Service | Provider.Service | Model.Service | Storage.Service | Limiter.Service | Installation.Service | Cipher.Service | AwsCredential.Service
 
 const recipe = (
   workspaceID: Workspace.ID,
@@ -98,6 +99,7 @@ const recipe = (
     Layer.succeed(Limiter.Service, Context.get(shared, Limiter.Service)),
     Layer.succeed(Installation.Service, Context.get(shared, Installation.Service)),
     Layer.succeed(Cipher.Service, Context.get(shared, Cipher.Service)),
+    Layer.succeed(AwsCredential.Service, Context.get(shared, AwsCredential.Service)),
   )
   const bus = Bus.layer.pipe(Layer.provide(NodeCrypto.layer))
   const integration = Integration.layerWith().pipe(
@@ -149,7 +151,7 @@ export const runtimeNode = <E>(
         Plugin.Workspace.layer((workspaceID) => recipe(workspaceID, shared, startup, defaults)),
       ),
     ).pipe(Layer.provide(Limiter.sharedLayer)),
-    deps: [database, storage, Provider.node, Model.node, Limiter.stateNode, Installation.node, Cipher.node],
+    deps: [database, storage, Provider.node, Model.node, Limiter.stateNode, Installation.node, Cipher.node, AwsCredential.node],
   })
 
 /** Gateway consumes the same retained activation map as member composition. */

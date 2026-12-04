@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
+import { BedrockAuth } from "@opencode-ai/ai/protocols/utils/bedrock-auth"
+import { vi } from "vitest"
 import { AwsRegion } from "@bymorning/schema/aws-region"
 import { Credential } from "@bymorning/schema/credential"
 import { Effect, Option, Ref } from "effect"
@@ -124,6 +126,59 @@ describe("Bedrock authentication", () => {
       expect(Option.getOrUndefined(Headers.get(signed.headers, "x-amz-security-token"))).toBe("session-token")
       expect(Option.getOrUndefined(Headers.get(signed.headers, "x-amz-date"))).not.toBe("stale")
     }),
+  )
+
+  // Temporary: proves SigV4.sign reproduces the library signer this module replaced, header for
+  // header. Delete with the move to @opencode/ai 2.x, which no longer ships BedrockAuth.
+  it.effect("signs exactly as the replaced BedrockAuth.sigV4 did for the same instant", () =>
+    Effect.gen(function* () {
+      const credential = {
+        region,
+        accessKeyId: "AKIDEXAMPLE",
+        secretAccessKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+        sessionToken: "session-token",
+      }
+      for (const service of ["bedrock", "bedrock-mantle"] as const) {
+        const url = `${canonical}${path}`
+        const auth = middleware({
+          integrations: integration({
+            credential: Effect.succeed({ type: "aws-sigv4", ...credential }),
+            authKind: "sigv4",
+          }),
+          integration: integrationID,
+          region,
+          connection: { type: "credential", id, authKind: "sigv4" },
+          canonicalOrigin: canonical,
+          plannedOrigin: canonical,
+          apiID: "amazon.nova-lite-v1:0",
+          service,
+        })
+        const unsigned = request(url).pipe(HttpClientRequest.removeHeader("authorization"))
+        const reference = yield* BedrockAuth.sigV4(credential, { service }).apply({
+          request: {},
+          method: "POST",
+          url,
+          headers: unsigned.headers,
+          body: new TextDecoder().decode(body),
+        })
+        const observed = yield* Ref.make<HttpClientRequest.HttpClientRequest | undefined>(undefined)
+        yield* auth(request(url), (signed) => Ref.set(observed, signed).pipe(Effect.as(response(signed))))
+        const signed = yield* Ref.get(observed)
+        expect(Object.fromEntries(Object.entries(signed?.headers ?? {}))).toEqual(
+          Object.fromEntries(Object.entries(reference)),
+        )
+      }
+    }).pipe((signing) =>
+      // Both signers read the clock for X-Amz-Date; freeze it so their outputs are comparable.
+      Effect.acquireUseRelease(
+        Effect.sync(() => {
+          vi.useFakeTimers({ toFake: ["Date"] })
+          vi.setSystemTime(new Date("2026-12-03T12:00:00Z"))
+        }),
+        () => signing,
+        () => Effect.sync(() => vi.useRealTimers()),
+      ),
+    ),
   )
 
   it.effect("[SEC-FIPSEP-05] SigV4 signs the FIPS-designated hostname with the unchanged bedrock service scope", () =>

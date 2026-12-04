@@ -7,6 +7,14 @@ application carries the version from the root `package.json`
 
 ## [Unreleased]
 
+### Changed
+
+- Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which
+  `@opencode/ai` 2.x stops exporting (#43). Core resolves the deployment's AWS credentials through a new
+  `AwsCredential` authority whose source each host binds (the AWS SDK default chain, now in `@bymorning/backend-aws`),
+  and signs with `aws4fetch` directly. Credentials are still resolved per request; endpoints, FIPS hostnames, and
+  errors are unchanged.
+
 ## [1.3.4] — 2026-11-10
 
 Documentation, wording, and CI only: no runtime code, dependency, base image, or database migration changes. The

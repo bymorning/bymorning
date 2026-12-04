@@ -8,7 +8,7 @@ import { Auth } from "@bymorning/schema/auth"
 import { Config, Effect, Option } from "effect"
 import { Application } from "../../../packages/server/src/application.js"
 import { LocalWebProvider } from "../../../packages/server/src/application/adapters/identity-local.js"
-import { kms, s3 } from "./aws.js"
+import { credential, kms, s3 } from "./aws.js"
 import { blob, keyvault } from "./azure.js"
 import { Host } from "./host.js"
 import { filesystem, supplied } from "./local.js"
@@ -17,6 +17,7 @@ import { filesystem, supplied } from "./local.js"
 export const selection = {
   storage: { s3, "azure-blob": blob },
   cipher: { kms, keyvault },
+  awsCredential: credential,
   identity: Host.identity,
 } satisfies Host.Selection
 
@@ -34,6 +35,7 @@ export const identity = {
 export const evaluation = {
   storage: { ...selection.storage, filesystem },
   cipher: { ...selection.cipher, local: supplied },
+  awsCredential: selection.awsCredential,
   identity: LocalWebProvider.node(identity),
   local: identity,
   evaluation: true,

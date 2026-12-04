@@ -238,7 +238,7 @@ Session → ModelResolver.resolve(model)
       Integration.connection.active(id, { deployment: "allow" })
       confirm selected identity and region still match
       Integration.connection.resolve(selected)
-        BedrockAuth.defaultChain({ region }) NOW
+        AwsCredential.resolve(region) NOW (host source: backend-aws default chain)
         → fresh Credential.AwsSigV4 → sign final request → provider exchange
 
 LLMGateway private Catalog.list/resolve

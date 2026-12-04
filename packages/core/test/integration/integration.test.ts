@@ -68,6 +68,7 @@ import { WebSearch } from "../../src/websearch.js"
 import { Skill } from "../../src/skill.js"
 import { Form } from "../../src/form.js"
 import { CodeInterpreter } from "../../src/code-interpreter.js"
+import { AwsCredential } from "../../src/aws-credential.js"
 
 if (process.env.DATABASE_URL === undefined) throw new Error("DATABASE_URL is required for Core integration tests")
 
@@ -166,10 +167,12 @@ beforeAll(async () => {
   databaseLayer = Database.layer.pipe(Layer.provide(PgClient.layer({ url })))
   persistenceLayer = Layer.mergeAll(databaseLayer, cipherLayer)
   const integration = Integration.layer.pipe(
+    Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
     Layer.provide(Layer.mergeAll(Credential.layer(workspaceID), busLayer, LayerNode.compile(AppProcess.node))),
   )
   mcpIntegrationLayer = Layer.mergeAll(
     Integration.layer.pipe(
+      Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
       Layer.provideMerge(
         Layer.mergeAll(
           Credential.layer({ workspaceID, userID: User.ID.make("usr_oauth_test") }),

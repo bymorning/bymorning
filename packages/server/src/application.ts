@@ -38,6 +38,8 @@ export interface Settings {
   readonly cookiePolicy: WebCookie.Policy
   /** Credential-at-rest Cipher backend. Required: each host must decide. */
   readonly cipher: Cipher.Backend
+  /** The deployment's own AWS credential source; defaults to unavailable (no deployment Connections resolve). */
+  readonly awsCredential?: AwsCredential.Source
   readonly directory?: string
   readonly installPackage?: boolean
   /** Fixed Local Login identity. Honored only on loopback app origins. */
@@ -63,6 +65,7 @@ import { User } from "@bymorning/core/user"
 import { Auth } from "@bymorning/core/auth"
 import { AuthProvider } from "@bymorning/core/auth-provider"
 import { Installation } from "@bymorning/core/installation"
+import { AwsCredential } from "@bymorning/core/aws-credential"
 import { Cipher } from "@bymorning/core/cipher"
 import { Project } from "@bymorning/core/project"
 import { Workspace } from "@bymorning/core/workspace"
@@ -100,6 +103,8 @@ export interface Config {
   readonly setupToken?: Redacted.Redacted<string>
   /** Credential-at-rest Cipher backend. Required: each host must decide (KMS in AWS, key file locally). */
   readonly cipher: Cipher.Backend
+  /** The deployment's own AWS credential source; defaults to unavailable (no deployment Connections resolve). */
+  readonly awsCredential?: AwsCredential.Source
   /** System use notification text shown on the sign-in page; requires acknowledgment before continuing. */
   readonly banner?: string
   /** Proxy IPs or CIDRs whose X-Forwarded-For chains are trusted when throttling public auth endpoints. */
@@ -207,6 +212,7 @@ export const process = <EDatabase = never, EStorage = never, EIdentity = never, 
     databaseBinding,
     storageBinding,
     Cipher.node.replace(Cipher.configured(config.cipher)),
+    AwsCredential.node.replace(AwsCredential.configured(config.awsCredential ?? AwsCredential.unavailable)),
     identityBinding,
     cookieBinding,
     LLMGateway.lease.replace(LLMGatewayLease.node(pluginRuntime)),

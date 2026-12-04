@@ -5,12 +5,20 @@
  * `Host.resolve` validates for every selection (a GovCloud Region without it is
  * refused there).
  */
+import { chain } from "@bymorning/backend-aws/credential"
 import { kms as kmsBackend } from "@bymorning/backend-aws/kms"
 import { s3 as s3Provider } from "@bymorning/backend-aws/s3"
 import { Config, Effect, Schema } from "effect"
 import { Host } from "./host.js"
 
 const region = Config.schema(Schema.NonEmptyString, "AWS_REGION")
+
+/**
+ * The deployment's AWS credentials from the SDK default chain: the ECS task
+ * role, web identity on Kubernetes and Azure, profiles and SSO in development.
+ * Every selection offers it, whatever STORAGE_PROVIDER and CIPHER_BACKEND pick.
+ */
+export const credential = chain
 
 /** S3 storage on STORAGE_BUCKET in AWS_REGION. */
 export const s3: Host.StorageFactory = Effect.gen(function* () {

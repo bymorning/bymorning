@@ -15,7 +15,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { Application } from "../../../packages/server/src/application.js"
 import { LocalWebProvider } from "../../../packages/server/src/application/adapters/identity-local.js"
-import { kms, s3 } from "./aws.js"
+import { credential, kms, s3 } from "./aws.js"
 import { blob, keyvault } from "./azure.js"
 import { Host } from "./host.js"
 import { cipher, decodeKey, directory, filesystem } from "./local.js"
@@ -93,6 +93,7 @@ export const selection: Effect.Effect<Host.Selection<Scope.Scope>, Host.ConfigEr
     return {
       storage: { s3, "azure-blob": blob, filesystem },
       cipher: { kms, keyvault, local },
+      awsCredential: credential,
       database: database(data),
       // Local Login signs in on loopback origins only; the server refuses it
       // for any other origin, where sign-in runs through a registered Auth
