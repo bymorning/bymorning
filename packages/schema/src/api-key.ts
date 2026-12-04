@@ -14,7 +14,7 @@ export const ID = Schema.String.check(Schema.isStartingWith("apk_")).pipe(
 export type ID = typeof ID.Type
 
 /** A plaintext API key. Only its SHA-256 digest is persisted. */
-export const Secret = Schema.String.check(Schema.isPattern(/^bm_[A-Za-z0-9_-]{43}$/)).pipe(
+export const Secret = Schema.String.check(Schema.isPattern(/^bm_[A-Za-z0-9_-]{43}$/u)).pipe(
   brand("ApiKey.Secret"),
 )
 export type Secret = typeof Secret.Type

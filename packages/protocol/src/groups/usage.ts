@@ -5,14 +5,14 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { InputError, InternalError, InvalidCursorError } from "../errors.js"
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 
-const Cursor = Schema.String.check(Schema.isMinLength(1), Schema.isPattern(/^[A-Za-z0-9_-]+$/))
-const Limit = Schema.String.check(Schema.isPattern(/^(?:[1-9]|[1-9][0-9]|100)$/)).pipe(
+const Cursor = Schema.String.check(Schema.isMinLength(1), Schema.isPattern(/^[A-Za-z0-9_-]+$/u))
+const Limit = Schema.String.check(Schema.isPattern(/^(?:[1-9]|[1-9][0-9]|100)$/u)).pipe(
   Schema.decodeTo(
     Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
     SchemaTransformation.transform({ decode: Number, encode: String }),
   ),
 )
-const Days = Schema.String.check(Schema.isPattern(/^(?:7|30|90)$/)).pipe(
+const Days = Schema.String.check(Schema.isPattern(/^(?:7|30|90)$/u)).pipe(
   Schema.decodeTo(
     Schema.Literals([7, 30, 90]),
     SchemaTransformation.transform({

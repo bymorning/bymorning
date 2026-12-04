@@ -51,13 +51,20 @@ export const FailureReason = Schema.Literals([
 /** Coarse sign-in failure reason. */
 export type FailureReason = typeof FailureReason.Type
 
+// No `u` flag: in Unicode mode Bun's engine reads a lone high surrogate followed by U+FEFF as one code point, which
+// `[^\s]` then accepts. The pattern still reaches JSON Schema, which Effect exports only for `u` patterns.
+const emailPattern = /^[^\s@\u0000-\u001f\u007f]+@[^\s@\u0000-\u001f\u007f]+$/
+
 /** Normalized email attribute on a Subject or Account. */
 export const Email = Schema.String.pipe(
   Schema.decode({
     decode: SchemaGetter.transform((value) => value.trim().toLowerCase()),
     encode: SchemaGetter.transform((value) => value),
   }),
-  Schema.check(Schema.isMaxLength(254), Schema.isPattern(/^[^\s@\u0000-\u001f\u007f]+@[^\s@\u0000-\u001f\u007f]+$/)),
+  Schema.check(
+    Schema.isMaxLength(254),
+    Schema.isPattern(emailPattern, { toJsonSchema: () => ({ pattern: emailPattern.source }) }),
+  ),
   brand("Auth.Email"),
 )
 /** Normalized email attribute. */

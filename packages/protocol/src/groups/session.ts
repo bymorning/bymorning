@@ -19,7 +19,7 @@ import {
 import { WorkspaceQuery } from "../middleware/workspace-middleware.js"
 
 const canonicalInteger = <S extends Schema.Codec<number, number>>(schema: S) =>
-  Schema.String.check(Schema.isPattern(/^(?:0|[1-9][0-9]*)$/)).pipe(
+  Schema.String.check(Schema.isPattern(/^(?:0|[1-9][0-9]*)$/u)).pipe(
     Schema.decodeTo(
       schema,
       SchemaTransformation.transform({

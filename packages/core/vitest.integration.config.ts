@@ -9,7 +9,7 @@ export default defineConfig({
     setupFiles: ["../testing/src/vitest/file-database.ts"],
     server: {
       deps: {
-        inline: ["@opencode/ai", "@opencode-ai/schema"],
+        inline: ["@opencode/ai", "@opencode/schema"],
       },
     },
   },

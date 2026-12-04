@@ -9,7 +9,7 @@ export default defineConfig({
     hookTimeout: 60_000,
     server: {
       deps: {
-        inline: ["@opencode/ai", "@opencode-ai/schema"],
+        inline: ["@opencode/ai", "@opencode/schema"],
       },
     },
   },

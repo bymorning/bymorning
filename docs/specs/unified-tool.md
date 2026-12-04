@@ -301,7 +301,7 @@ packages/core/src/
   tool/
     registry.ts               private transforms and snapshots
     runtime.ts                shared execution and codecs
-    codemode.ts                adapter to @opencode-ai/codemode
+    codemode.ts                adapter to @opencode/codemode
     catalog.ts                namespace/signature/rendering
   outbound-mcp.ts             existing connection authority
   outbound-mcp/tool.ts        private import adapter

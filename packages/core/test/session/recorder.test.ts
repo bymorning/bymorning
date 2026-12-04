@@ -249,4 +249,21 @@ describe("Session Recorder streaming writes", () => {
       expect(database.message().error).toEqual(completed.error)
     }).pipe(Effect.provideService(ToolOutput.Service, output)),
   )
+
+  it.effect("fails a tool input error that no input stream in this step opened", () =>
+    Effect.gen(function* () {
+      const database = recorderDatabase(assistant)
+      const recorder = yield* SessionRecorder.make({
+        database: database.service,
+        events: bus([]),
+        workspaceID,
+        assistant,
+      })
+      // 2.x reports invalid tool input after `tool-input-end`; an error for an unknown call is out of order.
+      expect(
+        yield* Effect.flip(recorder.write(StreamEvent.toolInputError({ id: "orphan", name: "lookup", raw: "{" }))),
+      ).toMatchObject({ _tag: "Session.Recorder.OrderError" })
+      expect(database.message().content).toEqual([])
+    }).pipe(Effect.provideService(ToolOutput.Service, output)),
+  )
 })

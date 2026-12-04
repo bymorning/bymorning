@@ -10,7 +10,7 @@ export type AwsPartition = typeof AwsPartition.Type
  * AWS determines service availability. China and ISO partitions are rejected.
  */
 export const AwsRegion = Schema.String.check(
-  Schema.isPattern(/^(?!cn-|us-iso)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]*$/),
+  Schema.isPattern(/^(?!cn-|us-iso)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]*$/u),
 ).pipe(brand("AwsRegion"))
 
 /** Commercial or GovCloud AWS region used for endpoint construction and signing. */

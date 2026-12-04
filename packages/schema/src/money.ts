@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { statics } from "./schema.js"
 import { brand } from "./brand.js"
 
-const DecimalAmount = Schema.String.check(Schema.isPattern(/^(?:0|[1-9]\d*)(?:\.\d+)?$/))
+const DecimalAmount = Schema.String.check(Schema.isPattern(/^(?:0|[1-9]\d*)(?:\.\d+)?$/u))
 
 /** Exact non-negative USD amount encoded without floating-point loss. */
 export const USD = DecimalAmount.pipe(

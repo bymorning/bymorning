@@ -12,13 +12,13 @@ export const Event = { Updated, Definitions: EventSchema.inventory(Updated) }
 /** Stable key of one Instruction source. */
 export const Key = Schema.String.check(
   Schema.isMinLength(1),
-  Schema.isPattern(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._/-]*$/),
+  Schema.isPattern(/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._/-]*$/u),
 ).pipe(brand("Instruction.Key"))
 /** Stable key of one Instruction source. */
 export type Key = typeof Key.Type
 
 /** Lowercase SHA-256 hash of one canonical Instruction value. */
-export const Hash = Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/)).pipe(brand("Instruction.Hash"))
+export const Hash = Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/u)).pipe(brand("Instruction.Hash"))
 /** Lowercase SHA-256 hash of one canonical Instruction value. */
 export type Hash = typeof Hash.Type
 

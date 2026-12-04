@@ -20,10 +20,10 @@ export interface HistoryOptions {
   readonly model?: { readonly provider: string; readonly id: string }
 }
 
-/** Lower durable Messages into canonical OpenCode provider history. */
 /** Id prefix of lowered synthetic context. Provider requests never carry message ids. */
 export const syntheticPrefix = "synthetic:"
 
+/** Lower durable Messages into canonical OpenCode provider history. */
 export const fromHistory = (
   messages: ReadonlyArray<SessionMessage>,
   options: HistoryOptions = {},

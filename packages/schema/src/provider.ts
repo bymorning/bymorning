@@ -8,7 +8,7 @@ import { Integration } from "./integration.js"
 import { brand } from "./brand.js"
 
 /** Stable code-backed Provider identity. */
-const NameValue = Schema.String.check(Schema.isPattern(/^(?!prv_).+$/))
+const NameValue = Schema.String.check(Schema.isPattern(/^(?!prv_).+$/u))
 
 /** Stable code-backed Provider identity. */
 export const Name = NameValue.pipe(brand("Provider.Name"))

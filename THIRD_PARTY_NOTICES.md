@@ -16,7 +16,7 @@ The repository began from the SST monorepo template.
 Parts of the session, plugin, and web client design and code are ported or
 pinned from OpenCode (<https://github.com/sst/opencode>); see the "pinned from
 OpenCode" and "vendored" comments in `packages/core/src/session/limit.ts` and
-`packages/core/src/plugin/`. The runtime also depends on the `@opencode-ai/*`
+`packages/core/src/plugin/`. The runtime also depends on the `@opencode/*`
 packages from npm.
 
 > MIT License. Copyright (c) 2025 opencode

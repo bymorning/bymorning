@@ -114,11 +114,19 @@ export interface Info extends Schema.Schema.Type<typeof Info> {}
 export const Identity = Schema.Struct({ provider: Provider.Name, id: Schema.String })
 export interface Identity extends Schema.Schema.Type<typeof Identity> {}
 
+// No `u` flag: in Unicode mode Bun's engine reads a lone high surrogate followed by U+FEFF as one code point, which
+// `[^\s]` then accepts. The pattern still reaches JSON Schema, which Effect exports only for `u` patterns.
+const keyPattern = /^[^/\s]+$/
+
 /**
  * Key of a custom Model within its Provider. A slash would make its Gateway ID
  * ambiguous with a provider-qualified one.
  */
-export const Key = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(200), Schema.isPattern(/^[^/\s]+$/))
+export const Key = Schema.Trim.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(200),
+  Schema.isPattern(keyPattern, { toJsonSchema: () => ({ pattern: keyPattern.source }) }),
+)
 
 const Label = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(200))
 const Upstream = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(400))

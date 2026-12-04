@@ -8,7 +8,7 @@ import { PositiveInt, statics } from "./schema.js"
 import { brand } from "./brand.js"
 
 /** Permanent Auth Provider identity. */
-export const ID = Schema.String.check(Schema.isPattern(/^apv_[A-Za-z0-9]{26}$/)).pipe(
+export const ID = Schema.String.check(Schema.isPattern(/^apv_[A-Za-z0-9]{26}$/u)).pipe(
   brand("AuthProvider.ID"),
   statics((schema) => ({ create: () => schema.make(`apv_${ascending()}`) })),
 )
@@ -38,7 +38,7 @@ export const Domain = Schema.String.pipe(
   }),
   Schema.check(
     Schema.isMaxLength(253),
-    Schema.isPattern(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/),
+    Schema.isPattern(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/u),
   ),
   brand("AuthProvider.Domain"),
 )

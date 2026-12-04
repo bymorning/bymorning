@@ -5,7 +5,7 @@ export default defineConfig({
     fileParallelism: false,
     server: {
       deps: {
-        inline: ["@opencode/ai", "@opencode-ai/schema"],
+        inline: ["@opencode/ai", "@opencode/schema"],
       },
     },
   },

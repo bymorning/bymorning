@@ -45,7 +45,10 @@ const size = (part: Part): number => {
   return 0
 }
 
-/** Lowered synthetic context is user-role but never a participant ask. */
+/**
+ * Lowered synthetic context is user-role but never a participant ask. Session marks it with this id prefix (its
+ * private `syntheticPrefix`); Routing cannot import Session internals, so the two must change together.
+ */
 const synthetic = (message: Message) => message.role === "user" && message.id?.startsWith("synthetic:") === true
 
 /** Derive a classification Digest from canonical provider history. */

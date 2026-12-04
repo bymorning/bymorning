@@ -9,7 +9,7 @@ export const Pattern = Schema.String.annotate({ identifier: "Policy.Pattern" }).
 
 /** Canonical `provider/model[#variant]` reference. The `default` variant is omitted. */
 export const ModelResource = Schema.String.annotate({ identifier: "Policy.ModelResource" }).check(
-  Schema.isPattern(/^[^/#]+\/[^/#]+(#[^/#]+)?$/),
+  Schema.isPattern(/^[^/#]+\/[^/#]+(#[^/#]+)?$/u),
 )
 
 /**
@@ -18,7 +18,7 @@ export const ModelResource = Schema.String.annotate({ identifier: "Policy.ModelR
  */
 export const Regex = Schema.Struct({
   pattern: Schema.NonEmptyString.check(Schema.isMaxLength(512)),
-  flags: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[imsu]*$/))),
+  flags: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[imsu]*$/u))),
 }).annotate({ identifier: "Policy.Regex" })
 export interface Regex extends Schema.Schema.Type<typeof Regex> {}
 

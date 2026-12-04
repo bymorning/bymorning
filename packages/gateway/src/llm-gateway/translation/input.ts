@@ -332,12 +332,10 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
           ? { type: "tool", name: body.tool_choice.function.name }
           : body.tool_choice,
       // Generation settings are top-level request fields.
-      ...{
-        maxTokens: body.max_completion_tokens ?? body.max_tokens,
-        temperature: body.temperature,
-        topP: body.top_p,
-        stop: typeof body.stop === "string" ? [body.stop] : body.stop,
-      },
+      maxTokens: body.max_completion_tokens ?? body.max_tokens,
+      temperature: body.temperature,
+      topP: body.top_p,
+      stop: typeof body.stop === "string" ? [body.stop] : body.stop,
     }
   }
   if (request.protocol === "openai-responses") {
@@ -368,7 +366,9 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
       tools: body.tool_choice === "none" ? [] : body.tools?.map(definition),
       toolChoice:
         typeof body.tool_choice === "object" ? { type: "tool", name: body.tool_choice.name } : body.tool_choice,
-      ...{ maxTokens: body.max_output_tokens, temperature: body.temperature, topP: body.top_p },
+      maxTokens: body.max_output_tokens,
+      temperature: body.temperature,
+      topP: body.top_p,
     }
   }
   if (request.protocol === "anthropic-messages") {
@@ -424,13 +424,11 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
             ? "required"
             : body.tool_choice?.type,
       // Generation settings are top-level request fields.
-      ...{
-        maxTokens: body.max_tokens,
-        temperature: body.temperature,
-        topP: body.top_p,
-        topK: body.top_k,
-        stop: body.stop_sequences,
-      },
+      maxTokens: body.max_tokens,
+      temperature: body.temperature,
+      topP: body.top_p,
+      topK: body.top_k,
+      stop: body.stop_sequences,
     }
   }
   const body = yield* decode(google, request.body)
@@ -499,12 +497,10 @@ export const parse = Effect.fn("LLMGateway.Translation.parse")(function* (
           ? "none"
           : "auto",
     // Generation settings are top-level request fields.
-    ...{
-      maxTokens: body.generationConfig?.maxOutputTokens,
-      temperature: body.generationConfig?.temperature,
-      topP: body.generationConfig?.topP,
-      topK: body.generationConfig?.topK,
-      stop: body.generationConfig?.stopSequences,
-    },
+    maxTokens: body.generationConfig?.maxOutputTokens,
+    temperature: body.generationConfig?.temperature,
+    topP: body.generationConfig?.topP,
+    topK: body.generationConfig?.topK,
+    stop: body.generationConfig?.stopSequences,
   }
 })

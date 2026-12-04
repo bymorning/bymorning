@@ -9,6 +9,7 @@ import {
   Message,
   ModelSwitched,
 } from "@bymorning/schema/message"
+import { brand } from "@bymorning/schema/brand"
 import { Session } from "@bymorning/schema/session"
 import { SessionEvent } from "@bymorning/schema/session-event"
 import { SessionInbox } from "@bymorning/schema/session-inbox"
@@ -51,7 +52,7 @@ export type RunError = Runner.RunError
 /** Prompt admission conflicts with an existing Message identity. */
 export class PromptConflictError extends Schema.TaggedError<PromptConflictError>()("Session.PromptConflictError", {
   sessionID: Session.ID,
-  messageID: Schema.String.check(Schema.isUUID()).pipe(Schema.brand("Message.ID")),
+  messageID: Schema.String.check(Schema.isUUID()).pipe(brand("Message.ID")),
 }) {}
 
 /** Synthetic admission conflicts with an existing Message identity. */

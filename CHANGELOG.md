@@ -23,6 +23,14 @@ application carries the version from the root `package.json`
     correct; the old library ran the tool with whatever arguments it could salvage.
   - Provider messages no longer carry ByMorning metadata (Agent mentions, tool output bookkeeping). It was never sent
     to providers; Plugin hooks that read it see none.
+  - LLM Gateway requests with an OpenAI `image_url` or `input_image` that is a remote URL now reach the provider as
+    that URL. For OpenAI Chat-compatible providers, the old library sent the URL in place of base64 image data, which
+    they could not decode; OpenAI Responses, Anthropic, xAI, and Mistral already received the URL. Bedrock
+    Converse and Google accept only inline images and reject a remote URL as an invalid request; ByMorning never
+    downloads it. A base64 data URL keeps its own media type.
+  - GPT-5.x requests over the OpenAI Responses API (other than Codex and `-chat` Models) no longer send
+    `text.verbosity: "low"`; the old library set it by default and 2.4.4 does not, so those Models answer at OpenAI's
+    default verbosity.
   - The generated SDK clients keep response fields they do not know and keep branded ID types, as before. Effect 4
     removed both from the schema runtime, so the generator now does the first itself, and `packages/schema` records
     each brand with a `brand` helper.

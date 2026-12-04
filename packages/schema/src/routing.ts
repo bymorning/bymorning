@@ -19,7 +19,7 @@ export type Purpose = typeof Purpose.Type
 /** Pattern matched against the latest participant ask. */
 export const Text = Schema.Struct({
   pattern: Schema.NonEmptyString,
-  flags: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[imsu]*$/))),
+  flags: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[imsu]*$/u))),
 })
 export interface Text extends Schema.Schema.Type<typeof Text> {}
 
@@ -47,7 +47,7 @@ export interface Match extends Schema.Schema.Type<typeof Match> {}
 
 /** A named, described Catalog Model a judge may choose. */
 export const Tier = Schema.Struct({
-  name: Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9_-]{0,39}$/)),
+  name: Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9_-]{0,39}$/u)),
   model: Model.Ref,
   description: Schema.NonEmptyString,
 })
