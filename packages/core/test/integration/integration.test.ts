@@ -142,12 +142,16 @@ const busLayer = Layer.effect(
 
 beforeAll(async () => {
   await Effect.runPromise(
+    // One statement per query: @effect/sql-pg sends every query through the extended protocol.
     PgClient.PgClient.use((sql) =>
-      sql.unsafe(
-        `INSERT INTO workspace (id, name, status) VALUES ('${workspaceID}', 'Integration', 'active'), ('${otherWorkspaceID}', 'Other integration', 'active');
-       INSERT INTO account (id, status) VALUES ('acc_oauth_test', 'active');
-       INSERT INTO "user" (id, workspace_id, account_id, role) VALUES ('usr_oauth_test', '${workspaceID}', 'acc_oauth_test', 'admin');
-       `,
+      Effect.forEach(
+        [
+          `INSERT INTO workspace (id, name, status) VALUES ('${workspaceID}', 'Integration', 'active'), ('${otherWorkspaceID}', 'Other integration', 'active')`,
+          `INSERT INTO account (id, status) VALUES ('acc_oauth_test', 'active')`,
+          `INSERT INTO "user" (id, workspace_id, account_id, role) VALUES ('usr_oauth_test', '${workspaceID}', 'acc_oauth_test', 'admin')`,
+        ],
+        (statement) => sql.unsafe(statement),
+        { discard: true },
       ),
     ).pipe(Effect.provide(PgClient.layer({ url, maxConnections: 1 })), Effect.scoped),
   )

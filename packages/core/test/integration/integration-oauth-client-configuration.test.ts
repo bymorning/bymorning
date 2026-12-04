@@ -49,9 +49,17 @@ beforeAll(async () => {
   }
   await Effect.runPromise(run({ url, migrationsFolder: staged }))
   await Effect.runPromise(
+    // One statement per query: @effect/sql-pg sends every query through the extended protocol.
     PgClient.PgClient.use((sql) =>
-      sql.unsafe(
-        `insert into workspace (id, name, status) values ('${workspaceID}', 'OAuth', 'active'), ('${otherWorkspaceID}', 'Other', 'active'); insert into "user" (id, workspace_id, role) values ('${aliceID}', '${workspaceID}', 'member'), ('${bobID}', '${workspaceID}', 'member'); insert into credential (id, workspace_id, integration_id, label, active, value_json) values ('cred_legacy', '${workspaceID}', '${key.integrationID}', 'Legacy', true, '{"type":"key","key":"legacy"}'); insert into integration_oauth_client_configuration (workspace_id, integration_id, method_id, value_json) values ('${workspaceID}', '${key.integrationID}', '${key.methodID}', '{"client_id":"legacy-client"}')`,
+      Effect.forEach(
+        [
+          `insert into workspace (id, name, status) values ('${workspaceID}', 'OAuth', 'active'), ('${otherWorkspaceID}', 'Other', 'active')`,
+          `insert into "user" (id, workspace_id, role) values ('${aliceID}', '${workspaceID}', 'member'), ('${bobID}', '${workspaceID}', 'member')`,
+          `insert into credential (id, workspace_id, integration_id, label, active, value_json) values ('cred_legacy', '${workspaceID}', '${key.integrationID}', 'Legacy', true, '{"type":"key","key":"legacy"}')`,
+          `insert into integration_oauth_client_configuration (workspace_id, integration_id, method_id, value_json) values ('${workspaceID}', '${key.integrationID}', '${key.methodID}', '{"client_id":"legacy-client"}')`,
+        ],
+        (statement) => sql.unsafe(statement),
+        { discard: true },
       ),
     ).pipe(Effect.provide(PgClient.layer({ url, maxConnections: 1 })), Effect.scoped),
   )

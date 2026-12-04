@@ -773,22 +773,27 @@ const makeRunnerDependencies = (
 
 beforeAll(async () => {
   await Effect.runPromise(
+    // One statement per query: @effect/sql-pg sends every query through the extended protocol.
     PgClient.PgClient.use((sql) =>
-      sql.unsafe(
-        `INSERT INTO workspace (id, name, status) VALUES
-         ('${workspaceA}', 'Session A', 'active'),
-         ('${workspaceB}', 'Session B', 'active');
-       INSERT INTO account (id, status) VALUES
-         ('${ownerA.accountID}', 'active'), ('${ownerB.accountID}', 'active');
-       INSERT INTO "user" (id, workspace_id, account_id, role) VALUES
-         ('${ownerA.userID}', '${workspaceA}', '${ownerA.accountID}', 'admin'),
-         ('${ownerB.userID}', '${workspaceB}', '${ownerB.accountID}', 'admin');
-       INSERT INTO project (workspace_id, id, name) VALUES
-          ('${workspaceA}', '${projectID}', 'Default'),
-          ('${workspaceB}', '${projectID}', 'Default');
-        INSERT INTO session (id, workspace_id, user_id, project_id, agent, model) VALUES
+      Effect.forEach(
+        [
+          `INSERT INTO workspace (id, name, status) VALUES
+           ('${workspaceA}', 'Session A', 'active'),
+           ('${workspaceB}', 'Session B', 'active')`,
+          `INSERT INTO account (id, status) VALUES
+           ('${ownerA.accountID}', 'active'), ('${ownerB.accountID}', 'active')`,
+          `INSERT INTO "user" (id, workspace_id, account_id, role) VALUES
+           ('${ownerA.userID}', '${workspaceA}', '${ownerA.accountID}', 'admin'),
+           ('${ownerB.userID}', '${workspaceB}', '${ownerB.accountID}', 'admin')`,
+          `INSERT INTO project (workspace_id, id, name) VALUES
+           ('${workspaceA}', '${projectID}', 'Default'),
+           ('${workspaceB}', '${projectID}', 'Default')`,
+          `INSERT INTO session (id, workspace_id, user_id, project_id, agent, model) VALUES
            ('${sessionA}', '${workspaceA}', '${ownerA.userID}', '${projectID}', 'build', '{"provider":"initial","id":"initial"}'),
-           ('${sessionB}', '${workspaceB}', '${ownerB.userID}', '${projectID}', 'build', '{"provider":"initial","id":"initial"}');`,
+           ('${sessionB}', '${workspaceB}', '${ownerB.userID}', '${projectID}', 'build', '{"provider":"initial","id":"initial"}')`,
+        ],
+        (statement) => sql.unsafe(statement),
+        { discard: true },
       ),
     ).pipe(Effect.provide(PgClient.layer({ url: Redacted.make(databaseURL), maxConnections: 1 })), Effect.scoped),
   )
@@ -4491,7 +4496,8 @@ describe("PostgreSQL Session persistence and execution", () => {
         const captured = yield* Ref.get(requests)
         expect(captured).toHaveLength(6)
         for (const request of captured.slice(4, 6)) {
-          expect(request.toolChoice).toMatchObject({ type: "auto" })
+          // Provider input carries the mode; `ai.request` normalizes it to `{ type: "auto" }`.
+          expect(request.toolChoice).toBe("auto")
           expect(request.tools?.map(({ name }) => name)).toContain("execute")
           expect(JSON.stringify(request.system)).toContain("tools.glob")
           expect(JSON.stringify(request.messages)).not.toContain(maximumStepHeading)
@@ -4551,7 +4557,7 @@ describe("PostgreSQL Session persistence and execution", () => {
         yield* runner.run(created.id).pipe(Effect.flip)
       }).pipe(Effect.provide(makeRunnerDependencies(workspaceA, cappedProvider, cappedLayer)))
       const cutoff = (yield* Ref.get(cappedRequests))[4]
-      expect(cutoff?.toolChoice).toMatchObject({ type: "none" })
+      expect(cutoff?.toolChoice).toBe("none")
       expect(cutoff?.tools).toEqual([])
       expect(JSON.stringify(cutoff?.messages)).toContain(maximumStepHeading)
     }).pipe(Effect.scoped),
