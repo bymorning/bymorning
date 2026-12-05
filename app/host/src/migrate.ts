@@ -34,9 +34,16 @@ const setting = (issue: unknown, depth = 0): string | undefined => {
   return setting(pointer.issue ?? pointer.cause, depth + 1)
 }
 
+/** The DATABASE_URL parameter a `PostgresURL` error names, as `DATABASE_URL <parameter>`. */
+const parameter = (error: unknown) => {
+  const value = (error as { parameter?: unknown }).parameter
+  if (typeof value !== "string") return undefined
+  return value === "url" ? "DATABASE_URL" : `DATABASE_URL ${value}`
+}
+
 /**
  * What the log may say about a failed migration: the error's tag, the
- * provider's error code, and for a Config failure the setting it names. The
+ * provider's error code, and for a Config or DATABASE_URL failure the setting it names. The
  * connection URL, host, user, password, and SQL never qualify.
  */
 const classify = (error: unknown) => {
@@ -45,7 +52,7 @@ const classify = (error: unknown) => {
       ? error._tag
       : "Unknown"
   const found = code(error)
-  const named = tag === "ConfigError" ? setting(error) : undefined
+  const named = tag === "ConfigError" ? setting(error) : tag.startsWith("PostgresURL.") ? parameter(error) : undefined
   return {
     tag,
     ...(found === undefined ? {} : { code: found }),
