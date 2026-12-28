@@ -35,6 +35,7 @@ and confirm `terraform plan` shows no drift.
 | `assign_public_ip` | `false` (default) | The task stays private | plan |
 | `fips_endpoints` (module argument) | Unset: always on in AWS GovCloud (US), on by default in US commercial Regions; never `false` | FIPS endpoints for S3, KMS, Bedrock, and AgentCore, and the FIPS load balancer TLS policy | #2 |
 | `cui_profile`, `code_interpreter` | `true`, `true` | Loads the CUI installation document: AgentCore only, no Share or Google plugin | #5 |
+| `installation_config` | Unset, so the packaged CUI document loads. Where the deployment needs other approved plugins, the full document instead of `cui_profile`, reviewed like the Azure installer's ConfigMap: no Share plugin, and only plugins the Installation Policy admits | The document decides which plugins load and whether public Session links exist | #5 |
 | `bedrock_model_arns` | An explicit list of approved model and inference-profile ARNs | The task role may invoke only these; wildcards are refused | plan |
 | `database.deletion_protection` | `true` (default) | Prevents accidental deletion | #7 |
 | `database.backup_retention_days` | `7` (default) or longer per policy | Point-in-time recovery window | #7 |
@@ -175,9 +176,9 @@ out() { terraform output -raw "$1"; }
 task=$(aws ecs describe-services --cluster "$(out cluster)" --services "$(out service)" \
   --query 'services[0].taskDefinition' --output text)
 
-# 1. Both containers run the digest in §15.
+# 1. Every container runs the digest in §15.
 aws ecs describe-task-definition --task-definition "$task" \
-  --query 'taskDefinition.containerDefinitions[].image' --output text   # both end in @sha256:<digest>
+  --query 'taskDefinition.containerDefinitions[].image' --output text   # each ends in @sha256:<digest>
 
 # 2. FIPS endpoints, internal load balancer, FIPS listener policy.
 terraform output fips_endpoints                                          # true
@@ -199,6 +200,10 @@ aws logs filter-log-events --log-group-name "$(out log_group)" \
 aws ecs describe-task-definition --task-definition "$task" --output table \
   --query 'taskDefinition.containerDefinitions[?name==`gateway`].environment[?name==`BYMORNING_CONFIG` || name==`BYMORNING_EVALUATION` || name==`LOGIN_BANNER`]'
 # expect BYMORNING_CONFIG=/app/bymorning.cui.jsonc, LOGIN_BANNER present, no BYMORNING_EVALUATION
+# With installation_config, expect BYMORNING_CONFIG=/config/bymorning.jsonc instead, and review the
+# document the configure container writes (no Share plugin, only approved plugins):
+aws ecs describe-task-definition --task-definition "$task" --output text \
+  --query 'taskDefinition.containerDefinitions[?name==`configure`].environment[?name==`INSTALLATION_CONFIG`].value'
 
 # 6. One running task, ECS Exec off.
 aws ecs describe-services --cluster "$(out cluster)" --services "$(out service)" \

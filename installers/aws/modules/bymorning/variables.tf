@@ -107,6 +107,20 @@ variable "cui_profile" {
   }
 }
 
+variable "installation_config" {
+  description = "Your own installation document (JSONC text, for example from jsonencode), instead of one of the image's: which plugins load and with what options. Reference secrets with { env = \"NAME\" }, never inline them. Cannot be combined with cui_profile."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.installation_config == null ? true : trimspace(var.installation_config) != ""
+    error_message = "installation_config must be null or a non-empty installation document."
+  }
+  validation {
+    condition     = var.installation_config == null || !var.cui_profile
+    error_message = "installation_config and cui_profile both choose the installation document; set only one."
+  }
+}
+
 variable "fips_endpoints" {
   description = "Route S3, KMS, and Bedrock calls to FIPS endpoints. Always on in AWS GovCloud; on by default in US commercial Regions; FIPS endpoints don't exist outside the US."
   type        = bool

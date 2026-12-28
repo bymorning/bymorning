@@ -7,6 +7,15 @@ application carries the version from the root `package.json`
 
 ## [Unreleased]
 
+### Added
+
+- The AWS installer takes your own installation document in `installation_config`, as the Helm chart's
+  `installationConfig` does (#67). An AWS installation can now load another set of plugins than the image's three
+  documents, for example Google and Slack with the AgentCore Code Interpreter and without Share. A `configure`
+  container writes the document to `/config/bymorning.jsonc` and the Gateway reads it there. The image declares
+  `/config` as a volume owned by its runtime user, so on ECS no container runs as root (image security check
+  `SEC-IMG-13`). `installation_config` cannot be combined with `cui_profile`.
+
 ### Changed
 
 - Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which

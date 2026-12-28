@@ -73,6 +73,12 @@ COPY --from=certs --chmod=0644 /certs/rds-global-bundle.pem /app/certs/rds-globa
 # --chmod also strips the execute bit from the auto-created parent directory;
 # restore traversal so uid 65532 can reach the bundle.
 RUN chmod 0755 /app/certs
+# An installer can supply its own installation document as /config/bymorning.jsonc.
+# Kubernetes mounts a ConfigMap there. On ECS Fargate a task volume starts out owned
+# by root unless the image declares the path as a VOLUME, so declare it, owned by the
+# runtime user, for the installer's non-root `configure` container to write to.
+RUN mkdir /config && chown 65532:65532 /config
+VOLUME ["/config"]
 USER 65532:65532
 EXPOSE 3210
 
