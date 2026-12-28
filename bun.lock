@@ -36,6 +36,7 @@
         "@bymorning/plugin-google": "workspace:*",
         "@bymorning/plugin-share": "workspace:*",
         "@bymorning/plugin-slack": "workspace:*",
+        "@bymorning/plugin-websearch-agentcore": "workspace:*",
         "@bymorning/schema": "workspace:*",
         "@bymorning/server": "workspace:*",
         "@bymorning/util": "workspace:*",
@@ -677,6 +678,22 @@
         "vitest": "catalog:",
       },
     },
+    "plugins/websearch-agentcore": {
+      "name": "@bymorning/plugin-websearch-agentcore",
+      "version": "0.0.0",
+      "dependencies": {
+        "@aws-sdk/credential-providers": "3.1057.0",
+        "@bymorning/plugin": "workspace:*",
+        "@bymorning/schema": "workspace:*",
+        "@bymorning/util": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "vitest": "catalog:",
+      },
+    },
   },
   "patchedDependencies": {
     "@tanstack/virtual-core@3.17.8": "patches/@tanstack%2Fvirtual-core@3.17.8.patch",
@@ -1040,6 +1057,8 @@
     "@bymorning/plugin-share": ["@bymorning/plugin-share@workspace:plugins/share"],
 
     "@bymorning/plugin-slack": ["@bymorning/plugin-slack@workspace:plugins/slack"],
+
+    "@bymorning/plugin-websearch-agentcore": ["@bymorning/plugin-websearch-agentcore@workspace:plugins/websearch-agentcore"],
 
     "@bymorning/protocol": ["@bymorning/protocol@workspace:packages/protocol"],
 

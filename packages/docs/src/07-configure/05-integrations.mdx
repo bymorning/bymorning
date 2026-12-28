@@ -139,7 +139,7 @@ Set `websearch` to a provider selection or `false`. If you omit it, the runtime 
 | Value | Behavior |
 | --- | --- |
 | `{ "provider": "random" }` | Choose a registered provider for each search. This is also the runtime default when `websearch` is absent. |
-| `{ "provider": "exa" }` | Use the provider with that exact ID. Built-in IDs are `exa`, `firecrawl`, `parallel`, and `tavily`. |
+| `{ "provider": "exa" }` | Use the provider with that exact ID. Built-in IDs are `exa`, `firecrawl`, `parallel`, and `tavily`; the AgentCore Web Search plugin adds `agentcore`. |
 | `false` | Disable web search for the Workspace. |
 
 The provider ID is a string and must match a registered provider exactly. Configuration can name an unavailable provider, but a query then fails with provider-not-found. Tool Permission checks still apply independently of provider selection.
@@ -155,6 +155,19 @@ Add `allow` to limit the Workspace to listed provider IDs:
 Providers outside `allow` are hidden from discovery and refused with provider-not-found, including when a query names one explicitly. A `provider` outside `allow` falls back to random selection among the allowed providers. The Installation Policy can set its own `websearch` allowlist. The effective allowlist is the intersection of both lists, and an empty intersection disables web search.
 
 Web-search credentials are server environment connections or stored Integration keys. You do not put them in the `websearch` object.
+
+### AgentCore Web Search
+
+On AWS, `@bymorning/plugin-websearch-agentcore` registers the `agentcore` provider, which searches through an Amazon Bedrock AgentCore Gateway with the AWS Web Search connector. AWS serves the search itself, and the plugin signs each request with the deployment's AWS credentials, so there is no key to store. The AWS installer's `web_search` input creates the gateway and sets `WEB_SEARCH_GATEWAY_URL`, which the plugin reads when the installation document gives no `gateway`. Unset, web search through AgentCore is off.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `gateway` | `WEB_SEARCH_GATEWAY_URL`, else `off` | The gateway MCP URL, `https://<id>.gateway.bedrock-agentcore.<region>.amazonaws.com/mcp`, or `off` to register no provider. Any other URL stops the plugin from loading. |
+| `target` | `web-search-tool` | The gateway target name; the plugin calls `<target>___WebSearch`. |
+| `region` | from `gateway` | Must match the gateway's Region. |
+| `maxResults` | `8` | Results per query, 1 to 25. |
+
+The options come only from the installation document or that variable, not Workspace configuration. To keep queries in AWS, allow only `agentcore` in the Installation Policy's web search allowlist.
 
 | Provider | Environment variable | Request behavior without an active credential |
 | --- | --- | --- |

@@ -37,6 +37,8 @@ locals {
       TLS_CERT              = tls_self_signed_cert.listener.cert_pem
       TRUSTED_PROXIES       = data.aws_vpc.this.cidr_block
       BYMORNING_CONFIG      = local.config_file
+      # Read by the AgentCore Web Search plugin; "off" registers no provider.
+      WEB_SEARCH_GATEWAY_URL = local.web_search_gateway_url
     },
     var.code_interpreter ? { CODE_INTERPRETER_ID = aws_bedrockagentcore_code_interpreter.main[0].code_interpreter_id } : {},
     var.login_banner == "" ? {} : { LOGIN_BANNER = var.login_banner },

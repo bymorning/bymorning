@@ -66,6 +66,11 @@ variable "code_interpreter" {
   default = false
 }
 
+variable "web_search" {
+  type    = bool
+  default = false
+}
+
 variable "cui_profile" {
   type    = bool
   default = false

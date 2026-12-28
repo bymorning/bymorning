@@ -23,6 +23,7 @@ The AWS task definition or the Azure manifests (AKS) set these; you do not norma
 | `AWS_USE_FIPS_ENDPOINT`                                                                           | `true`                                                                                                        | only for Bedrock in a GovCloud partition                  |
 | `APP_ORIGIN`, `PORT`, `WEB_COOKIE_KEY`, `TRUSTED_PROXIES`, `TLS_CERT`/`TLS_KEY` (both or neither) | as today                                                                                                      | as today                                                  |
 | `BYMORNING_CONFIG`                                                                                | `/app/bymorning.cui.jsonc` or `/app/bymorning.jsonc`, or `/config/bymorning.jsonc` from `installation_config` | `/config/bymorning.jsonc` from the ConfigMap              |
+| `WEB_SEARCH_GATEWAY_URL`                                                                          | AgentCore Web Search gateway MCP URL; unset or `off` disables it                                              | not used                                                  |
 
 `/app/certs/rds-global-bundle.pem` is the AWS commercial global RDS CA bundle (114 certificates) followed by the AWS
 GovCloud global bundle (10 certificates, covering `us-gov-west-1` and `us-gov-east-1`), each pinned by sha256 in the root
@@ -34,7 +35,8 @@ reads only its own companions.
 
 The image ships three installation documents beside the bundle: `bymorning.jsonc` (Google, Share, AgentCore),
 `bymorning.cui.jsonc` (AgentCore only; no Share public links, no Google plugin), and `bymorning.azure.jsonc` (Google,
-Atlassian, Share; no Code Interpreter). The Kubernetes Code Interpreter document is deployment-specific because of its
+Atlassian, Share; no Code Interpreter). "AgentCore" in both AWS documents is the Code Interpreter and Web Search; Web
+Search registers no provider while `WEB_SEARCH_GATEWAY_URL` is unset or `off`. The Kubernetes Code Interpreter document is deployment-specific because of its
 digest-pinned `image`; the Azure installer's ConfigMap component carries the example.
 
 ### You may add
@@ -156,7 +158,7 @@ Local Login signs in `developer@local.test`; any other `APP_ORIGIN` refuses Loca
 and signs in through a seeded (`AUTH_*`) or Setup-registered Auth Provider. `BYMORNING_CONFIG` selects another
 installation document; `bymorning.docker.jsonc` names the execution image in `plugins[].options.image`.
 
-`bun run --cwd app/host build` produces the production bundle the root `Dockerfile` ships (seven plugins, three
+`bun run --cwd app/host build` produces the production bundle the root `Dockerfile` ships (eight plugins, three
 documents, no PGlite); `build:dev` adds the Docker plugin, the development document, and the PGlite runtime files.
 Both write `dist/`; distribute the complete directory and run `node dist/bymorning.mjs` with Node 22+.
 

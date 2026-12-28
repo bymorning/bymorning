@@ -4,7 +4,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 6.55.0, < 7.0.0"
+      version = ">= 6.63.0, < 7.0.0"
     }
   }
 
@@ -46,6 +46,7 @@ module "bymorning" {
 
   bedrock_model_arns  = var.bedrock_model_arns
   code_interpreter    = var.code_interpreter
+  web_search          = var.web_search
   cui_profile         = var.cui_profile
   installation_config = var.installation_config
   setup_token         = var.setup_token

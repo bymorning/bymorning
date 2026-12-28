@@ -22,9 +22,23 @@ application carries the version from the root `package.json`
   container writes the document to `/config/bymorning.jsonc` and the Gateway reads it there. The image declares
   `/config` as a volume owned by its runtime user, so on ECS no container runs as root (image security check
   `SEC-IMG-13`). `installation_config` cannot be combined with `cui_profile`.
+- Web search through Amazon Bedrock AgentCore Web Search (#68), which AWS serves from its own index, including in
+  AWS GovCloud (US). The new bundled plugin `@bymorning/plugin-websearch-agentcore` registers the `agentcore`
+  provider. It sends each query to an AgentCore Gateway as one MCP `tools/call`, signed with SigV4 using the AWS SDK
+  default credential chain. It accepts only a `https://<id>.gateway.bedrock-agentcore.<region>.amazonaws.com/mcp`
+  gateway, and `"off"` registers no provider. Queries over 200 characters are shortened at a word boundary.
+  AgentCore gateways have no FIPS hostname, so with `AWS_USE_FIPS_ENDPOINT=true` the plugin logs that once. The AWS
+  installer's new `web_search` input (needs `code_interpreter`) creates the gateway with the `web-search` connector
+  1.3.0 and lets the task role invoke only that gateway. Set the Installation Policy's web search allowlist to
+  `agentcore` to keep every query in AWS.
 
 ### Changed
 
+- The image's AWS installation documents, `bymorning.jsonc` (the default) and `bymorning.cui.jsonc`, load the
+  AgentCore Web Search plugin, which reads `WEB_SEARCH_GATEWAY_URL`. The AWS installer sets it when `web_search` is
+  enabled. Unset, the plugin registers no provider, so existing deployments start unchanged with AgentCore web search
+  off. A value that is set must be a gateway URL or `off`, or the Gateway refuses to start.
+- The AWS installer needs the Terraform AWS provider 6.63.0 or later (was 6.55.0) for AgentCore connector targets.
 - Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which
   `@opencode/ai` 2.x stops exporting (#43). Core resolves the deployment's AWS credentials through a new
   `AwsCredential` authority whose source each host binds (the AWS SDK default chain, now in `@bymorning/backend-aws`),

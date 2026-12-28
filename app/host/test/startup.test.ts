@@ -105,7 +105,8 @@ const aws = {
   STORAGE_BUCKET: "test-bucket",
   AWS_REGION: "us-east-1",
   CREDENTIAL_KMS_KEY: kmsARN,
-  // Referenced by the default installation document (AgentCore).
+  // Referenced by the default installation document (AgentCore). Web search
+  // is off without WEB_SEARCH_GATEWAY_URL, so it is deliberately not set.
   CODE_INTERPRETER_ID: "test-resource",
 }
 const azure = {
@@ -141,7 +142,7 @@ describe("the production selection", () => {
       expect(settings.tls).toBeUndefined()
       expect(settings.directory).toBe(path.join(tmpdir(), "bymorning"))
       // The default installation document is the packaged bymorning.jsonc with
-      // the deployment's AgentCore references substituted.
+      // the deployment's AgentCore references substituted; web search reads its gateway itself.
       expect(String(settings.configuration?.[0]?.path)).toBe(document("bymorning.jsonc"))
       expect(settings.configuration?.[0]?.info).toMatchObject({
         plugins: [
@@ -151,6 +152,7 @@ describe("the production selection", () => {
             package: "@bymorning/plugin-code-interpreter-agentcore",
             options: { identifier: "test-resource", region: "us-east-1" },
           },
+          "@bymorning/plugin-websearch-agentcore",
         ],
         code_interpreter: { implementation: "agentcore" },
       })
@@ -605,6 +607,7 @@ describe("the production selection", () => {
             package: "@bymorning/plugin-code-interpreter-agentcore",
             options: { identifier: "test-resource", region: "us-east-1" },
           },
+          "@bymorning/plugin-websearch-agentcore",
         ],
         code_interpreter: { implementation: "agentcore" },
       })
@@ -646,6 +649,7 @@ describe("the production selection", () => {
           package: "@bymorning/plugin-code-interpreter-agentcore",
           options: { identifier: "ci", region: "us-gov-west-1" },
         },
+        "@bymorning/plugin-websearch-agentcore",
       ])
       expect(JSON.stringify(cui.info)).not.toContain("plugin-share")
       expect(JSON.stringify(cui.info)).not.toContain("plugin-google")

@@ -28,6 +28,7 @@
     "@bymorning/plugin-google": "workspace:*",
     "@bymorning/plugin-share": "workspace:*",
     "@bymorning/plugin-slack": "workspace:*",
+    "@bymorning/plugin-websearch-agentcore": "workspace:*",
     "@bymorning/schema": "workspace:*",
     "@bymorning/server": "workspace:*",
     "@bymorning/util": "workspace:*",

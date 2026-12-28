@@ -36,6 +36,7 @@ and confirm `terraform plan` shows no drift.
 | `fips_endpoints` (module argument) | Unset: always on in AWS GovCloud (US), on by default in US commercial Regions; never `false` | FIPS endpoints for S3, KMS, Bedrock, and AgentCore, and the FIPS load balancer TLS policy | #2 |
 | `cui_profile`, `code_interpreter` | `true`, `true` | Loads the CUI installation document: AgentCore only, no Share or Google plugin | #5 |
 | `installation_config` | Unset, so the packaged CUI document loads. Where the deployment needs other approved plugins, the full document instead of `cui_profile`, reviewed like the Azure installer's ConfigMap: no Share plugin, and only plugins the Installation Policy admits | The document decides which plugins load and whether public Session links exist | #5 |
+| `web_search` | `true` where AgentCore Web Search is offered, otherwise `false` (default) | AWS serves the search; the task role may invoke only the module's gateway. Gateways have no FIPS hostname | plan |
 | `bedrock_model_arns` | An explicit list of approved model and inference-profile ARNs | The task role may invoke only these; wildcards are refused | plan |
 | `database.deletion_protection` | `true` (default) | Prevents accidental deletion | #7 |
 | `database.backup_retention_days` | `7` (default) or longer per policy | Point-in-time recovery window | #7 |
@@ -113,8 +114,9 @@ resolves against; a Workspace may tighten it, never loosen it (SEC-INST).
 | ------- | ----------------- | --- |
 | `provisioning` | `invite-only` (default) | First logins require an invitation |
 | `providers.allow` | `["amazon-bedrock"]` | Installation-wide Provider admission clamp |
-| `share`, `websearch` | `"off"` | Defense in depth beneath the profile's missing Share plugin; search providers are outside the boundary |
-| `plugins` | `"off"`, or an allowlist naming only the installation's Code Interpreter plugin | Enforced plugin allowlist; the image never installs packages at runtime |
+| `share` | `"off"` | Defense in depth beneath the profile's missing Share plugin |
+| `websearch` | `{ "allow": ["agentcore"] }` with `web_search`, otherwise `"off"` | Only AgentCore Web Search, which AWS serves, may receive query text; the built-in providers are third-party services outside the boundary |
+| `plugins` | `"off"`, or an allowlist naming only the installation's Code Interpreter plugin and, with `web_search`, `@bymorning/plugin-websearch-agentcore` | Enforced plugin allowlist; the image never installs packages at runtime. Leaving the web search plugin out of the allowlist turns web search off even when the `websearch` allowlist admits `agentcore` |
 | `invitations.domains` | The customer's email domains only | Invitation admission bound |
 
 ### 6.2.2 Installation and host settings
@@ -139,7 +141,7 @@ ConfigMap.
 | `providers.allow` | `["amazon-bedrock"]` only | Any other Provider is outside the CUI boundary (§6.3) |
 | Routing rules, model policy | Restricted to Models of allowed Providers | Routing rewrites destination Models, never authentication |
 | Share plugin | Not loaded: the CUI profile omits `@bymorning/plugin-share`, so the share Tool does not exist (SEC-CFG) | The default document enables unauthenticated public links |
-| WebSearch | Off | Third-party search providers are outside the boundary |
+| WebSearch | `agentcore` only (the Installation Policy allowlist), or off | Third-party search providers are outside the boundary |
 | WebFetch | Permission effect `ask` or `deny` | Indirect prompt-injection vector (§10); the SSRF guard screens destinations (SEC-SSRF) |
 | Code Interpreter | AgentCore on AWS; Kubernetes sandbox on Azure | Neither can open network connections; on AWS DNS names still resolve (§2.9) |
 | Outbound MCP | Admin-approved internal servers only; enablement off by default | Only Workspace administrators can enable it |
@@ -158,7 +160,7 @@ and the risk belong to the customer (§5).
 | Integration | Why it is outside the CUI boundary | CUI profile |
 | ----------- | ---------------------------------- | ----------- |
 | OpenRouter or any commercial LLM API provider | Prompts and Tool outputs transit a commercial service; export risk if accessible to unauthorized persons | Denied unless the customer issues a written authorization after export-control review |
-| WebSearch providers (Exa, Firecrawl, Parallel, Tavily) | Query text leaves the boundary to a commercial API | Off |
+| WebSearch providers (Exa, Firecrawl, Parallel, Tavily) | Query text leaves the boundary to a commercial API | Off: the Installation Policy web search allowlist admits only `agentcore` |
 | Third-party MCP servers | Tool calls and results go to an operator the customer has not assessed | Only internal, customer-operated MCP servers |
 | Bundled SaaS plugins (Google, Slack, Atlassian, Context7) | OAuth-connected commercial services; content leaves the boundary; plugins execute in-process | None enabled |
 | Share plugin | Anonymous readability of Session transcripts | Not loaded |
@@ -240,8 +242,9 @@ line shows storage `azure-blob`, the versioned Key Vault key URL, and no
 
 In the Console, as Installation Admin, confirm the following. The Auth
 Provider admits only the customer's domains, and the Installation Policy
-admits only `amazon-bedrock` with provisioning `invite-only`. Share and web
-search are off, and plugins are off or allowlisted. Confirm that WebFetch is
+admits only `amazon-bedrock` with provisioning `invite-only`. Share is off,
+web search is off or allows only `agentcore`, and plugins are off or
+allowlisted. Confirm that WebFetch is
 `ask` or `deny`, Spend Limits are set, Setup is complete, and the login
 banner shows the approved text.
 

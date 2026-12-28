@@ -97,6 +97,16 @@ variable "code_interpreter" {
   default     = false
 }
 
+variable "web_search" {
+  description = "Create a Bedrock AgentCore Gateway with the AWS Web Search connector and point the AgentCore Web Search plugin at it. Requires code_interpreter, whose installation documents load the plugin. Check that AgentCore Web Search is available in your Region first."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.web_search || var.code_interpreter
+    error_message = "web_search requires code_interpreter = true: only the AgentCore installation documents load the web search plugin."
+  }
+}
+
 variable "cui_profile" {
   description = "Load the CUI profile: only the AgentCore Code Interpreter, with no public Session links and no Google plugin. Requires code_interpreter. Pair it with an Installation Policy that admits only Amazon Bedrock."
   type        = bool

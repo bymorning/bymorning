@@ -22,6 +22,7 @@ allowed_cidrs            = ["10.0.0.0/8"]
 # internal         = false            # an internet-facing load balancer (use public subnets above)
 # assign_public_ip = true             # task subnets with an internet gateway and no NAT (such as a default VPC)
 # code_interpreter = true             # check AgentCore availability in your Region first
+# web_search       = true             # AgentCore Web Search; needs code_interpreter
 # cui_profile      = true             # the CUI profile; needs code_interpreter
 # Your own installation document instead of the image's (not with cui_profile); see the README.
 # installation_config = <<-EOT
