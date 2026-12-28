@@ -47,6 +47,9 @@ application carries the version from the root `package.json`
 ### Security
 
 - POA&M-13 now lists one pre-release dependency, Drizzle ORM. Effect and the model library are GA releases.
+- DOMPurify is 3.5.0 everywhere, including under `mermaid` and `blume`. The 3.5.0 bumps in `packages/web` and
+  `packages/session-ui` had no effect: the root override added for the 1.3.1 advisories still pinned 3.4.17, and
+  `bun.lock` kept it. The override and the lockfile now name 3.5.0.
 
 ## [1.3.4] — 2026-11-10
 
