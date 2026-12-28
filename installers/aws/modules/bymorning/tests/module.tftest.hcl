@@ -37,6 +37,13 @@ mock_provider "aws" {
   mock_resource "aws_s3_bucket" {
     defaults = { arn = "arn:aws-us-gov:s3:::bymorning-storage-mock", id = "bymorning-storage-mock" }
   }
+  mock_resource "aws_bedrockagentcore_gateway" {
+    defaults = {
+      gateway_arn = "arn:aws-us-gov:bedrock-agentcore:us-gov-west-1:123456789012:gateway/bymorning-web-search-abc123"
+      gateway_id  = "bymorning-web-search-abc123"
+      gateway_url = "https://bymorning-web-search-abc123.gateway.bedrock-agentcore.us-gov-west-1.amazonaws.com/mcp"
+    }
+  }
   mock_resource "aws_bedrockagentcore_code_interpreter" {
     defaults = {
       code_interpreter_arn = "arn:aws-us-gov:bedrock-agentcore:us-gov-west-1:123456789012:code-interpreter/bymorning-mock"
@@ -76,8 +83,10 @@ run "govcloud" {
       local.environment.TRUSTED_PROXIES == "10.20.0.0/16",
       local.environment.BYMORNING_CONFIG == "/app/bymorning.azure.jsonc",
       !contains(keys(local.environment), "CODE_INTERPRETER_ID"),
+      local.environment.WEB_SEARCH_GATEWAY_URL == "off",
+      length(aws_bedrockagentcore_gateway.web_search) == 0,
     ])
-    error_message = "The task environment binds the image to S3 and KMS with FIPS endpoints and no Code Interpreter."
+    error_message = "The task environment binds the image to S3 and KMS with FIPS endpoints, no Code Interpreter, and no web search gateway."
   }
   assert {
     # Secrets travel only as container secrets, never as environment.
@@ -211,6 +220,54 @@ run "code_interpreter" {
     ])
     error_message = "The Code Interpreter runs in VPC mode, and the task is told about it and may call it."
   }
+}
+
+run "web_search" {
+  command = apply
+  variables {
+    code_interpreter = true
+    web_search       = true
+  }
+  assert {
+    condition = alltrue([
+      aws_bedrockagentcore_gateway.web_search[0].protocol_type == "MCP",
+      aws_bedrockagentcore_gateway.web_search[0].authorizer_type == "AWS_IAM",
+      aws_bedrockagentcore_gateway_target.web_search[0].name == "web-search-tool",
+      aws_bedrockagentcore_gateway_target.web_search[0].target_configuration[0].mcp[0].connector[0].source[0].connector_id == "web-search",
+      aws_bedrockagentcore_gateway_target.web_search[0].target_configuration[0].mcp[0].connector[0].source[0].version == "1.3.0",
+      aws_bedrockagentcore_gateway_target.web_search[0].target_configuration[0].mcp[0].connector[0].configuration[0].name == "WebSearch",
+    ])
+    error_message = "The gateway authorizes with AWS_IAM and carries the web-search connector target the plugin calls."
+  }
+  assert {
+    condition = alltrue([
+      jsondecode(aws_iam_role.web_search[0].assume_role_policy).Statement[0].Principal.Service == "bedrock-agentcore.amazonaws.com",
+      jsondecode(aws_iam_role.web_search[0].assume_role_policy).Statement[0].Condition.StringEquals["aws:SourceAccount"] == "123456789012",
+      contains(
+        [for statement in jsondecode(aws_iam_role_policy.web_search[0].policy).Statement : statement.Resource[0] if statement.Sid == "InvokeWebSearch"],
+        "arn:aws-us-gov:bedrock-agentcore:us-gov-west-1:aws:tool/web-search.v1",
+      ),
+    ])
+    error_message = "Only AgentCore in this account assumes the gateway role, which may run the AWS web search tool."
+  }
+  assert {
+    condition = alltrue([
+      local.environment.WEB_SEARCH_GATEWAY_URL == "https://bymorning-web-search-abc123.gateway.bedrock-agentcore.us-gov-west-1.amazonaws.com/mcp",
+      [for statement in local.task_statements : statement.Resource if statement.Sid == "WebSearch"] == [
+        ["arn:aws-us-gov:bedrock-agentcore:us-gov-west-1:123456789012:gateway/bymorning-web-search-abc123"],
+      ],
+      [for statement in local.task_statements : statement.Action if statement.Sid == "WebSearch"] == [["bedrock-agentcore:InvokeGateway"]],
+    ])
+    error_message = "The task is told the gateway's MCP URL and may invoke only that gateway."
+  }
+}
+
+run "web_search_needs_the_code_interpreter" {
+  command = plan
+  variables {
+    web_search = true
+  }
+  expect_failures = [var.web_search]
 }
 
 run "cui_profile" {

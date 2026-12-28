@@ -12,17 +12,18 @@ enforces the rules below, and hands the result to `Application.serve`.
 
 The AWS task definition or the Azure manifests (AKS) set these; you do not normally edit them.
 
-| Variable                                                                                          | AWS (ECS)                                                          | Azure (AKS)                                               |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
-| `STORAGE_PROVIDER`                                                                                | `s3`                                                               | `azure-blob`                                              |
-| `CIPHER_BACKEND`                                                                                  | `kms`                                                              | `keyvault`                                                |
-| Storage companions                                                                                | `STORAGE_BUCKET`, `AWS_REGION`                                     | `STORAGE_ACCOUNT_URL`, `STORAGE_CONTAINER`, `AZURE_CLOUD` |
-| Cipher companions                                                                                 | `CREDENTIAL_KMS_KEY`, `AWS_REGION`                                 | `KEY_VAULT_KEY`, `AZURE_CLOUD`                            |
-| `DATABASE_URL`                                                                                    | `sslmode=verify-full&sslrootcert=/app/certs/rds-global-bundle.pem` | plain URL, trust from `DATABASE_CA`                       |
-| `DATABASE_CA`                                                                                     | not used                                                           | PEM of the PostgreSQL root CAs                            |
-| `AWS_USE_FIPS_ENDPOINT`                                                                           | `true`                                                             | only for Bedrock in a GovCloud partition                  |
-| `APP_ORIGIN`, `PORT`, `WEB_COOKIE_KEY`, `TRUSTED_PROXIES`, `TLS_CERT`/`TLS_KEY` (both or neither) | as today                                                           | as today                                                  |
-| `BYMORNING_CONFIG`                                                                                | `/app/bymorning.cui.jsonc` or `/app/bymorning.jsonc`               | `/config/bymorning.jsonc` from the ConfigMap              |
+| Variable                                                                                          | AWS (ECS)                                                                         | Azure (AKS)                                               |
+| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `STORAGE_PROVIDER`                                                                                | `s3`                                                                              | `azure-blob`                                              |
+| `CIPHER_BACKEND`                                                                                  | `kms`                                                                             | `keyvault`                                                |
+| Storage companions                                                                                | `STORAGE_BUCKET`, `AWS_REGION`                                                    | `STORAGE_ACCOUNT_URL`, `STORAGE_CONTAINER`, `AZURE_CLOUD` |
+| Cipher companions                                                                                 | `CREDENTIAL_KMS_KEY`, `AWS_REGION`                                                | `KEY_VAULT_KEY`, `AZURE_CLOUD`                            |
+| `DATABASE_URL`                                                                                    | `sslmode=verify-full&sslrootcert=/app/certs/rds-global-bundle.pem`                | plain URL, trust from `DATABASE_CA`                       |
+| `DATABASE_CA`                                                                                     | not used                                                                          | PEM of the PostgreSQL root CAs                            |
+| `AWS_USE_FIPS_ENDPOINT`                                                                           | `true`                                                                            | only for Bedrock in a GovCloud partition                  |
+| `APP_ORIGIN`, `PORT`, `WEB_COOKIE_KEY`, `TRUSTED_PROXIES`, `TLS_CERT`/`TLS_KEY` (both or neither) | as today                                                                          | as today                                                  |
+| `BYMORNING_CONFIG`                                                                                | `/app/bymorning.cui.jsonc` or `/app/bymorning.jsonc`                              | `/config/bymorning.jsonc` from the ConfigMap              |
+| `WEB_SEARCH_GATEWAY_URL`                                                                          | AgentCore Web Search gateway MCP URL, or `off` (referenced by both AWS documents) | not used                                                  |
 
 `/app/certs/rds-global-bundle.pem` is the AWS commercial global RDS CA bundle (114 certificates) followed by the AWS
 GovCloud global bundle (10 certificates, covering `us-gov-west-1` and `us-gov-east-1`), each pinned by sha256 in the root
@@ -34,7 +35,8 @@ reads only its own companions.
 
 The image ships three installation documents beside the bundle: `bymorning.jsonc` (Google, Share, AgentCore),
 `bymorning.cui.jsonc` (AgentCore only; no Share public links, no Google plugin), and `bymorning.azure.jsonc` (Google,
-Atlassian, Share; no Code Interpreter). The Kubernetes Code Interpreter document is deployment-specific because of its
+Atlassian, Share; no Code Interpreter). "AgentCore" in both AWS documents is the Code Interpreter and Web Search; Web
+Search registers no provider while `WEB_SEARCH_GATEWAY_URL` is `off`. The Kubernetes Code Interpreter document is deployment-specific because of its
 digest-pinned `image`; the Azure installer's ConfigMap component carries the example.
 
 ### You may add
@@ -156,7 +158,7 @@ Local Login signs in `developer@local.test`; any other `APP_ORIGIN` refuses Loca
 and signs in through a seeded (`AUTH_*`) or Setup-registered Auth Provider. `BYMORNING_CONFIG` selects another
 installation document; `bymorning.docker.jsonc` names the execution image in `plugins[].options.image`.
 
-`bun run --cwd app/host build` produces the production bundle the root `Dockerfile` ships (seven plugins, three
+`bun run --cwd app/host build` produces the production bundle the root `Dockerfile` ships (eight plugins, three
 documents, no PGlite); `build:dev` adds the Docker plugin, the development document, and the PGlite runtime files.
 Both write `dist/`; distribute the complete directory and run `node dist/bymorning.mjs` with Node 22+.
 

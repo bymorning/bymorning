@@ -339,12 +339,12 @@ expect_failure() { # id label needle env-file-line-to-remove-or-"" docker-args..
     report "$id" fail "$label: running=$running exit=$code output: $(echo "$output" | head -5 | tr '\n' ' ')"
   fi
 }
-# Installation documents and plugin inventory: the seven production plugins and
+# Installation documents and plugin inventory: the eight production plugins and
 # the three documents; nothing development-only. The leg's document must load
 # the plugins named in $3 and none of those in $4.
 inventory_check() { # id document must-load must-not-load
   packaged=$(node_run --entrypoint sh "$image" -c 'ls /app/node_modules/@bymorning | tr "\n" " "; ls /app/bymorning*.jsonc | tr "\n" " "; ls /app/*.wasm /app/*.data 2>/dev/null | tr "\n" " "')
-  want="plugin-atlassian plugin-code-interpreter-agentcore plugin-code-interpreter-kubernetes plugin-context7 plugin-google plugin-share plugin-slack"
+  want="plugin-atlassian plugin-code-interpreter-agentcore plugin-code-interpreter-kubernetes plugin-context7 plugin-google plugin-share plugin-slack plugin-websearch-agentcore"
   inventory=ok
   for plugin in $want; do case "$packaged" in *"$plugin"*) ;; *) inventory="missing $plugin" ;; esac; done
   case "$packaged" in *plugin-code-interpreter-docker*) inventory="docker Code Interpreter is packaged" ;; esac
@@ -390,6 +390,7 @@ CIPHER_BACKEND=kms
 AWS_USE_FIPS_ENDPOINT=true
 STORAGE_BUCKET=$bucket
 CODE_INTERPRETER_ID=smoke-interpreter-0000000000
+WEB_SEARCH_GATEWAY_URL=off
 AWS_REGION=$region
 CREDENTIAL_KMS_KEY=$kms_key
 WEB_COOKIE_KEY=$cookie_key
@@ -479,9 +480,9 @@ ENV
     report SMK-31 fail "container health probe failed"
   fi
 
-  # [SMK-35] Inventory; the CUI document loads only AgentCore.
+  # [SMK-35] Inventory; the CUI document loads only the AgentCore plugins.
   logs=$(docker logs "boot-gateway-$suffix" 2>&1)
-  inventory_check SMK-35 bymorning.cui.jsonc plugin-code-interpreter-agentcore "plugin-share plugin-google"
+  inventory_check SMK-35 bymorning.cui.jsonc "plugin-code-interpreter-agentcore plugin-websearch-agentcore" "plugin-share plugin-google"
 
   # [SMK-36] Credential-at-rest encryption reached KMS through the FIPS endpoint alias; S3 was reached too.
   aws_log=$(docker logs "boot-aws-$suffix" 2>&1)

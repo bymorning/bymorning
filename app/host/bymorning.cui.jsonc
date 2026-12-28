@@ -1,7 +1,7 @@
-// CUI profile: only the AgentCore
-// Code Interpreter is enabled. The Share plugin (unauthenticated public
-// Session links) and the Google plugin are not loaded, so their Tools do not
-// exist in this Installation. Select it with BYMORNING_CONFIG, for example
+// CUI profile: only the AgentCore Code Interpreter and, when the installer
+// enables it, AgentCore Web Search are loaded. The Share plugin
+// (unauthenticated public Session links) and the Google plugin are not
+// loaded, so their Tools do not exist in this Installation. Select it with BYMORNING_CONFIG, for example
 // BYMORNING_CONFIG=/app/bymorning.cui.jsonc (the installer's `config_file` setting).
 {
   "plugins": [
@@ -11,6 +11,12 @@
         "identifier": { "env": "CODE_INTERPRETER_ID" },
         "region": { "env": "AWS_REGION" },
       },
+    },
+    {
+      // AgentCore Web Search. The AWS installer sets WEB_SEARCH_GATEWAY_URL to
+      // its gateway, or to "off" when web_search is not enabled.
+      "package": "@bymorning/plugin-websearch-agentcore",
+      "options": { "gateway": { "env": "WEB_SEARCH_GATEWAY_URL" } },
     },
   ],
   "code_interpreter": { "implementation": "agentcore" },

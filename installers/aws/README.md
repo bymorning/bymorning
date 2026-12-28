@@ -11,7 +11,8 @@ Browser ─► Application Load Balancer (HTTPS, your ACM certificate; internal 
                    ├─► KMS key                   database, bucket, secrets, logs, and stored Credentials
                    ├─► Secrets Manager           database URL, cookie key, listener key, Setup token
                    ├─► Amazon Bedrock            only the model ARNs you list (optional)
-                   └─► AgentCore Code Interpreter no network connections (optional)
+                   ├─► AgentCore Code Interpreter no network connections (optional)
+                   └─► AgentCore Gateway          AWS Web Search, IAM-authorized (optional)
 ```
 
 The Region selects the partition. In AWS GovCloud the task always uses FIPS endpoints and the load balancer a FIPS TLS
@@ -25,7 +26,7 @@ they are off, because FIPS endpoints don't exist there.
   balancer in two Availability Zones. The task subnets need HTTPS out to ECR or `ghcr.io`, S3, KMS, Secrets Manager,
   CloudWatch Logs, Bedrock, and your identity provider: a NAT gateway, or VPC endpoints plus an approved route to your
   identity provider. In GovCloud these are the FIPS hostnames (`kms-fips`, `s3-fips`, `bedrock-runtime-fips`,
-  `bedrock-agentcore-fips`). Bedrock Mantle has no FIPS hostname.
+  `bedrock-agentcore-fips`). Bedrock Mantle and AgentCore gateways (`web_search`) have no FIPS hostname.
 - **A DNS name** and an **ACM certificate** for it in the same Region.
 - **Bedrock model access** for the models you'll list, if you use Bedrock.
 - **An OpenID Connect identity provider**, such as Microsoft Entra ID or Okta, where you can register an application.
@@ -113,6 +114,7 @@ The example's `terraform.tfvars.example` lists every setting. The ones you are m
 | `allowed_cidrs`                | required       | Who may reach the load balancer on 80 and 443.                                             |
 | `bedrock_model_arns`           | `[]`           | Models and inference profiles the task may invoke. No wildcards.                           |
 | `code_interpreter`             | `false`        | Adds an AgentCore Code Interpreter that opens no network connections (DNS still resolves). |
+| `web_search`                   | `false`        | AgentCore Web Search through an IAM-authorized Gateway; needs `code_interpreter`.          |
 | `cui_profile`                  | `false`        | The CUI profile: AgentCore only, no public Session links or Google plugin.                 |
 | `database.multi_az`            | `false`        | A standby in a second Availability Zone.                                                   |
 | `database.instance_class`      | `db.t4g.small` | The RDS instance size.                                                                     |
@@ -122,6 +124,18 @@ The example's `terraform.tfvars.example` lists every setting. The ones you are m
 | `fips_endpoints`               | by Region      | On in GovCloud and US commercial Regions, off elsewhere; `false` turns it off in the US.   |
 | `login_banner`                 | none           | A system use notification acknowledged before sign-in.                                     |
 | `setup_token`                  | generated      | Your own Setup token instead of the generated one.                                         |
+
+### Web search
+
+`web_search = true` creates an AgentCore Gateway (MCP, `AWS_IAM` authorization) with the AWS Web Search connector
+(`web-search`, version 1.3.0) and points the image's AgentCore Web Search plugin at it through
+`WEB_SEARCH_GATEWAY_URL`. AWS serves the search from its own index; queries do not reach a third-party search engine.
+The task role may invoke only this gateway. Without `web_search`, the module sets `WEB_SEARCH_GATEWAY_URL = "off"` and
+the plugin registers no provider. Check that AgentCore Web Search is available in your Region first.
+
+The built-in web search providers (Exa, Firecrawl, Parallel, Tavily) stay registered and are third-party services.
+To keep every query in AWS, the Installation Admin sets the Installation Policy's web search allowlist to `agentcore`
+(Console, Installation Policy, Web search: Allowlist).
 
 ## Upgrade
 

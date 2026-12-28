@@ -16,9 +16,23 @@ application carries the version from the root `package.json`
   outside the allowlist falls back to random selection among the allowed providers. An empty allowlist, including an
   empty intersection, disables web search and refuses every provider. The Console's Installation Policy page
   replaces the web search switch with Unrestricted, Off, and Allowlist choices.
+- Web search through Amazon Bedrock AgentCore Web Search (#68), which AWS serves from its own index, including in
+  AWS GovCloud (US). The new bundled plugin `@bymorning/plugin-websearch-agentcore` registers the `agentcore`
+  provider. It sends each query to an AgentCore Gateway as one MCP `tools/call`, signed with SigV4 using the AWS SDK
+  default credential chain. It accepts only a `https://<id>.gateway.bedrock-agentcore.<region>.amazonaws.com/mcp`
+  gateway, and `"off"` registers no provider. Queries over 200 characters are shortened at a word boundary.
+  AgentCore gateways have no FIPS hostname, so with `AWS_USE_FIPS_ENDPOINT=true` the plugin logs that once. The AWS
+  installer's new `web_search` input (needs `code_interpreter`) creates the gateway with the `web-search` connector
+  1.3.0 and lets the task role invoke only that gateway. Set the Installation Policy's web search allowlist to
+  `agentcore` to keep every query in AWS.
 
 ### Changed
 
+- The image's AWS installation documents, `bymorning.jsonc` (the default) and `bymorning.cui.jsonc`, load the
+  AgentCore Web Search plugin and reference `WEB_SEARCH_GATEWAY_URL`. The AWS installer sets it. A deployment that
+  runs either document without the installer must now set `WEB_SEARCH_GATEWAY_URL`, to its gateway URL or to `off`,
+  or the Gateway refuses to start naming the variable.
+- The AWS installer needs the Terraform AWS provider 6.63.0 or later (was 6.55.0) for AgentCore connector targets.
 - Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which
   `@opencode/ai` 2.x stops exporting (#43). Core resolves the deployment's AWS credentials through a new
   `AwsCredential` authority whose source each host binds (the AWS SDK default chain, now in `@bymorning/backend-aws`),

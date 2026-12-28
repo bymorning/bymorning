@@ -107,6 +107,7 @@ const aws = {
   CREDENTIAL_KMS_KEY: kmsARN,
   // Referenced by the default installation document (AgentCore).
   CODE_INTERPRETER_ID: "test-resource",
+  WEB_SEARCH_GATEWAY_URL: "off",
 }
 const azure = {
   ...common,
@@ -141,7 +142,7 @@ describe("the production selection", () => {
       expect(settings.tls).toBeUndefined()
       expect(settings.directory).toBe(path.join(tmpdir(), "bymorning"))
       // The default installation document is the packaged bymorning.jsonc with
-      // the deployment's AgentCore references substituted.
+      // the deployment's AgentCore references substituted ("off": no web search gateway).
       expect(String(settings.configuration?.[0]?.path)).toBe(document("bymorning.jsonc"))
       expect(settings.configuration?.[0]?.info).toMatchObject({
         plugins: [
@@ -151,6 +152,7 @@ describe("the production selection", () => {
             package: "@bymorning/plugin-code-interpreter-agentcore",
             options: { identifier: "test-resource", region: "us-east-1" },
           },
+          { package: "@bymorning/plugin-websearch-agentcore", options: { gateway: "off" } },
         ],
         code_interpreter: { implementation: "agentcore" },
       })
@@ -605,6 +607,7 @@ describe("the production selection", () => {
             package: "@bymorning/plugin-code-interpreter-agentcore",
             options: { identifier: "test-resource", region: "us-east-1" },
           },
+          { package: "@bymorning/plugin-websearch-agentcore", options: { gateway: "off" } },
         ],
         code_interpreter: { implementation: "agentcore" },
       })
@@ -635,9 +638,11 @@ describe("the production selection", () => {
 
   it.effect("[SEC-CFG-04] the bundled CUI document loads neither the Share nor the Google plugin", () =>
     Effect.gen(function* () {
+      const gateway = "https://web-search-abc123.gateway.bedrock-agentcore.us-gov-west-1.amazonaws.com/mcp"
       const cui = yield* loadConfiguration(document("bymorning.cui.jsonc"), {
         CODE_INTERPRETER_ID: "ci",
         AWS_REGION: "us-gov-west-1",
+        WEB_SEARCH_GATEWAY_URL: gateway,
       })
       // Tools exist only through loaded Plugins: with the Share and Google
       // plugins absent, the share Tool and the Gmail Tools are unavailable.
@@ -646,6 +651,7 @@ describe("the production selection", () => {
           package: "@bymorning/plugin-code-interpreter-agentcore",
           options: { identifier: "ci", region: "us-gov-west-1" },
         },
+        { package: "@bymorning/plugin-websearch-agentcore", options: { gateway } },
       ])
       expect(JSON.stringify(cui.info)).not.toContain("plugin-share")
       expect(JSON.stringify(cui.info)).not.toContain("plugin-google")

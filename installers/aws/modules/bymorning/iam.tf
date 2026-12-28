@@ -105,6 +105,15 @@ locals {
         Condition = null
       },
     ] : [],
+    var.web_search ? [
+      {
+        Sid       = "WebSearch"
+        Effect    = "Allow"
+        Resource  = [aws_bedrockagentcore_gateway.web_search[0].gateway_arn]
+        Action    = ["bedrock-agentcore:InvokeGateway"]
+        Condition = null
+      },
+    ] : [],
   )
 }
 
