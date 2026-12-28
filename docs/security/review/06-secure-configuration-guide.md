@@ -115,7 +115,7 @@ resolves against; a Workspace may tighten it, never loosen it (SEC-INST).
 | `providers.allow` | `["amazon-bedrock"]` | Installation-wide Provider admission clamp |
 | `share` | `"off"` | Defense in depth beneath the profile's missing Share plugin |
 | `websearch` | `{ "allow": ["agentcore"] }` with `web_search`, otherwise `"off"` | Only AgentCore Web Search, which AWS serves, may receive query text; the built-in providers are third-party services outside the boundary |
-| `plugins` | `"off"`, or an allowlist naming only the installation's Code Interpreter plugin | Enforced plugin allowlist; the image never installs packages at runtime |
+| `plugins` | `"off"`, or an allowlist naming only the installation's Code Interpreter plugin and, with `web_search`, `@bymorning/plugin-websearch-agentcore` | Enforced plugin allowlist; the image never installs packages at runtime. Leaving the web search plugin out of the allowlist turns web search off even when the `websearch` allowlist admits `agentcore` |
 | `invitations.domains` | The customer's email domains only | Invitation admission bound |
 
 ### 6.2.2 Installation and host settings
@@ -237,8 +237,9 @@ line shows storage `azure-blob`, the versioned Key Vault key URL, and no
 
 In the Console, as Installation Admin, confirm the following. The Auth
 Provider admits only the customer's domains, and the Installation Policy
-admits only `amazon-bedrock` with provisioning `invite-only`. Share and web
-search are off, and plugins are off or allowlisted. Confirm that WebFetch is
+admits only `amazon-bedrock` with provisioning `invite-only`. Share is off,
+web search is off or allows only `agentcore`, and plugins are off or
+allowlisted. Confirm that WebFetch is
 `ask` or `deny`, Spend Limits are set, Setup is complete, and the login
 banner shows the approved text.
 
