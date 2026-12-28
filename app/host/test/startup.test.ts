@@ -142,7 +142,7 @@ describe("the production selection", () => {
       expect(settings.tls).toBeUndefined()
       expect(settings.directory).toBe(path.join(tmpdir(), "bymorning"))
       // The default installation document is the packaged bymorning.jsonc with
-      // the deployment's AgentCore references substituted ("off": no web search gateway).
+      // the deployment's AgentCore references substituted; web search reads its gateway itself.
       expect(String(settings.configuration?.[0]?.path)).toBe(document("bymorning.jsonc"))
       expect(settings.configuration?.[0]?.info).toMatchObject({
         plugins: [
@@ -152,7 +152,7 @@ describe("the production selection", () => {
             package: "@bymorning/plugin-code-interpreter-agentcore",
             options: { identifier: "test-resource", region: "us-east-1" },
           },
-          { package: "@bymorning/plugin-websearch-agentcore", options: { gateway: "off" } },
+          "@bymorning/plugin-websearch-agentcore",
         ],
         code_interpreter: { implementation: "agentcore" },
       })
@@ -607,7 +607,7 @@ describe("the production selection", () => {
             package: "@bymorning/plugin-code-interpreter-agentcore",
             options: { identifier: "test-resource", region: "us-east-1" },
           },
-          { package: "@bymorning/plugin-websearch-agentcore", options: { gateway: "off" } },
+          "@bymorning/plugin-websearch-agentcore",
         ],
         code_interpreter: { implementation: "agentcore" },
       })
