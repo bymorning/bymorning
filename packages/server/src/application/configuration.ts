@@ -30,8 +30,23 @@ export const load = (file: string, environment: Readonly<Record<string, string |
   })
 
 /**
- * Names the document references through `{ "env": NAME }`, in document order,
- * so a host can resolve them from its own configuration source before
+ * An environment reference: `{ "env": NAME }` for a required input, or
+ * `{ "env": NAME, "default": VALUE }` for an optional one. Any other object,
+ * including one with further keys, is not a reference and passes through.
+ */
+const reference = (
+  node: object,
+): { readonly name: string; readonly optional: boolean; readonly fallback: unknown } | undefined => {
+  if (!("env" in node) || typeof node.env !== "string") return undefined
+  const keys = Object.keys(node)
+  if (keys.length === 1) return { name: node.env, optional: false, fallback: undefined }
+  if (keys.length === 2 && "default" in node) return { name: node.env, optional: true, fallback: node.default }
+  return undefined
+}
+
+/**
+ * Names the document references, with or without a default, in document
+ * order, so a host can resolve them from its own configuration source before
  * substitution. Malformed JSONC yields no names; `decode` reports it.
  */
 export const references = (text: string): ReadonlyArray<string> => {
@@ -42,8 +57,9 @@ export const references = (text: string): ReadonlyArray<string> => {
   const walk = (node: unknown): void => {
     if (Array.isArray(node)) return node.forEach(walk)
     if (node === null || typeof node !== "object") return
-    if ("env" in node && typeof node.env === "string" && Object.keys(node).length === 1) {
-      if (!names.includes(node.env)) names.push(node.env)
+    const found = reference(node)
+    if (found !== undefined) {
+      if (!names.includes(found.name)) names.push(found.name)
       return
     }
     Object.values(node).forEach(walk)
@@ -87,10 +103,14 @@ class MissingReference extends Error {
 function substitute(value: unknown, environment: Readonly<Record<string, string | undefined>>): unknown {
   if (Array.isArray(value)) return value.map((entry) => substitute(entry, environment))
   if (value === null || typeof value !== "object") return value
-  if ("env" in value && typeof value.env === "string" && Object.keys(value).length === 1) {
-    const resolved = environment[value.env]
-    if (resolved === undefined) throw new MissingReference(value.env)
-    return resolved
+  const found = reference(value)
+  if (found !== undefined) {
+    // A default is document text, never a secret, and a string like every resolved value.
+    if (found.optional && typeof found.fallback !== "string") throw new Error("Invalid reference default")
+    const resolved = environment[found.name]
+    if (resolved !== undefined) return resolved
+    if (found.optional) return found.fallback
+    throw new MissingReference(found.name)
   }
   return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, substitute(entry, environment)]))
 }
