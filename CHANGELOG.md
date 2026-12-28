@@ -34,6 +34,23 @@ application carries the version from the root `package.json`
 
 ### Changed
 
+- The bundled model catalog moves to the models.dev body observed 2026-12-28 (was 2026-09-03). New Models include
+  GPT-6, Claude Sonnet 5.5 and 5.6, Claude Opus 5.5 and 5.6, Claude Haiku 5.5, and Gemini 4, with their Bedrock and
+  OpenCode Zen rows. Prices follow the source (for example GPT-5.6). Visible differences:
+  - Models models.dev no longer lists leave the catalog: 23 OpenAI Models (among them `gpt-4`, `gpt-4-turbo`,
+    `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`, `o1`, `o3`, `o3-mini`, `o3-pro`, `o4-mini`, and the
+    `gpt-image-1` Models), Anthropic `claude-sonnet-4-5`, and the Bedrock profiles `eu.anthropic.claude-fable-5`,
+    `jp.anthropic.claude-opus-5`, and `jp.anthropic.claude-sonnet-5`. An Agent, default, or request that names one
+    fails as model unavailable; a Workspace `routing` rule can send it to another Model.
+  - Models the source marks deprecated are hidden, including Bedrock Claude Sonnet 4.5 and DeepSeek V4 Flash. An AWS
+    GovCloud (US) installation now defaults to `us-gov.anthropic.claude-sonnet-5` instead of Claude Sonnet 4.5. If
+    the AWS installer's `bedrock_model_arns` lists only Sonnet 4.5, add Sonnet 5's inference profile and
+    foundation-model ARNs; the example `terraform.tfvars` now shows them.
+  - Bedrock lists the source's own `us-gov.openai.gpt-oss-120b-1:0` and `us-gov.openai.gpt-oss-20b-1:0` rows.
+  - OpenCode Zen Models call the endpoint each source row names, `https://opencode.ai/inference/openai/v1`,
+    `.../inference/anthropic/v1`, or `.../inference/google/v1beta`, instead of `https://opencode.ai/zen/v1`. The host is
+    unchanged.
+  - The `xai` Provider's display name follows the source, which now calls it SpaceXSI.
 - The image's AWS installation documents, `bymorning.jsonc` (the default) and `bymorning.cui.jsonc`, load the
   AgentCore Web Search plugin, which reads `WEB_SEARCH_GATEWAY_URL`. The AWS installer sets it when `web_search` is
   enabled. Unset, the plugin registers no provider, so existing deployments start unchanged with AgentCore web search

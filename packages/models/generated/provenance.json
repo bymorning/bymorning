@@ -3,47 +3,47 @@
   "packageVersion": "0.0.0",
   "source": {
     "url": "https://models.dev/api.json",
-    "observedOn": "2026-09-03",
-    "bodyDigest": "d3664a808eabb66cb7bb50487193c963cb234ec1d7a53ee5a0143ec1cd93e56a",
-    "bodyBytes": 4445106,
+    "observedOn": "2026-12-28",
+    "bodyDigest": "4cd28c1c26fdb450a960107731bb078c145549a170f6e331d7d087d124f9aed0",
+    "bodyBytes": 7519678,
     "description": "Metadata projected from the pinned, fully resolved API response body"
   },
   "providers": [
     {
       "localID": "openai",
       "sourceID": "openai",
-      "digest": "a3cc7c5345a48c693df1ec33674f3ceeb049d9e78898b12cb059bc3fb76f8269",
-      "modelCount": 47
+      "digest": "203d9035e77f899392fc94e4bec2523a58fcfa51b02bbd1949b49d39b7aa4af0",
+      "modelCount": 41
     },
     {
       "localID": "anthropic",
       "sourceID": "anthropic",
-      "digest": "3e49e864fdb7b88710dbe92fe0fa11538781d276e017d3aadfe18a954a26f801",
-      "modelCount": 14
+      "digest": "60a1277f0447eae50cc3dc2af269c8681682db9f245d05d5339ef05eaf892172",
+      "modelCount": 18
     },
     {
       "localID": "fireworks",
       "sourceID": "fireworks-ai",
-      "digest": "8d0121ea22f8d7dfa9f95292dc88f5533eee04202938dfe6363b18baec2f72a1",
-      "modelCount": 19
+      "digest": "bba0ddf0d16817e84c64f6c7ad23b27f07823d925b4a6aae1b1e9dff74971200",
+      "modelCount": 76
     },
     {
       "localID": "google",
       "sourceID": "google",
-      "digest": "a379b9a3aa7211251bd299e3663c9101dd22d4c8206adf8279e864855fe1a13d",
-      "modelCount": 39
+      "digest": "766b8114707fb5e2063b850335f4c17542fa7c35696024aa0497888e070294d6",
+      "modelCount": 37
     },
     {
       "localID": "opencode",
       "sourceID": "opencode",
-      "digest": "28ce2b946b1f690ce509d28db1dffce7a23ec3affa5179e0f5f5a2467b040df2",
-      "modelCount": 97
+      "digest": "ea94afaf87546443cd94b1aa66c797f5629fdf50080e99508b9272d29ec757da",
+      "modelCount": 166
     },
     {
       "localID": "amazon-bedrock",
       "sourceID": "amazon-bedrock",
-      "digest": "69d03eca75e127a82a0325e6ab92dc375578ae6a7beb4b063e0a868e3f57b00c",
-      "modelCount": 123
+      "digest": "ab1104a5fe5b0c47a88811250b556e897392940117aca767d671acf3a43f2e49",
+      "modelCount": 228
     }
   ],
   "icons": {

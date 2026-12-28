@@ -13,16 +13,16 @@ import type { CatalogEntry, ExecutionBinding } from "./definition.js"
 
 /**
  * The pinned US geography (`us.`) profiles AWS also serves in AWS GovCloud (US),
- * where the same profile is named `us-gov.`. The pinned source lists no `us-gov.`
- * profiles, and many `us.` profiles have no GovCloud counterpart, so this is the
- * documented subset, in default order: a GovCloud deployment defaults to the first
- * one its connection can invoke. Source: Amazon Bedrock "Regional availability by
- * models", Geo (`bedrock-runtime`) column for us-gov-west-1 and us-gov-east-1,
- * checked 2026-10-16. Replace with ListInferenceProfiles discovery when the
+ * where the same profile is named `us-gov.`. The pinned source lists only a few
+ * `us-gov.` rows, and many `us.` profiles have no GovCloud counterpart, so this is
+ * the documented subset, in default order: a GovCloud deployment defaults to the
+ * first one its connection can invoke. Source: Amazon Bedrock "Regional
+ * availability by models", Geo (`bedrock-runtime`) column for us-gov-west-1 and
+ * us-gov-east-1, checked 2026-10-16; Claude Sonnet 4.5, deprecated in the
+ * source, is left out. Replace with ListInferenceProfiles discovery when the
  * deployment role may call it.
  */
 export const govCloudProfiles = [
-  "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
   "us.anthropic.claude-sonnet-5",
   "us.anthropic.claude-opus-5",
   "us.anthropic.claude-opus-4-8",

@@ -82,14 +82,14 @@ test("uses only code-backed provider adapters without generated transport metada
 })
 
 test("adds a GovCloud profile only for each US profile AWS documents in GovCloud", () => {
-  const sonnet = "anthropic.claude-sonnet-4-5-20250929-v1:0"
+  const sonnet = "anthropic.claude-sonnet-5"
   const us = bedrockCatalog.find(({ id }) => id === `us.${sonnet}`)!
   const gov = bedrockCatalog.find(({ id }) => id === `us-gov.${sonnet}`)!
   expect(gov).toEqual({
     ...us,
     id: `us-gov.${sonnet}`,
     apiID: `us-gov.${sonnet}`,
-    name: "Claude Sonnet 4.5 (US GovCloud)",
+    name: "Claude Sonnet 5 (US GovCloud)",
   })
   const binding = (id: string) => bindings.find((entry) => entry.provider === Provider.AmazonBedrock && entry.id === id)
   expect(binding(`us-gov.${sonnet}`)).toEqual({ ...binding(`us.${sonnet}`), id: `us-gov.${sonnet}` })
@@ -99,30 +99,35 @@ test("adds a GovCloud profile only for each US profile AWS documents in GovCloud
       bedrockModels.map((model) => model.apiID),
       apiID,
     ).toContain(apiID)
-  const derived = bedrockCatalog.filter(({ id }) => id.startsWith("us-gov."))
+  const sourced = new Set<string>(bedrockModels.map(({ apiID }) => apiID))
+  const derived = bedrockCatalog.filter(({ id }) => id.startsWith("us-gov.") && !sourced.has(id))
   expect(derived.map(({ apiID }) => apiID)).toEqual(govCloudProfiles.map((apiID) => `us-gov.${apiID.slice(3)}`))
   // Pinned US profiles GovCloud does not serve get no us-gov. row.
   expect(bedrockCatalog.some(({ id }) => id === "us-gov.anthropic.claude-fable-5")).toBe(false)
   expect(bedrockCatalog.some(({ id }) => id === "us-gov.meta.llama4-scout-17b-instruct-v1:0")).toBe(false)
   expect(derived.every(({ name }) => name.endsWith(" (US GovCloud)") && !name.includes("(US) "))).toBe(true)
-  expect(bedrockModels.some(({ apiID }) => apiID.startsWith("us-gov."))).toBe(false)
+  // `us-gov.` rows the source lists itself are kept as they are, beside the derived ones.
+  const upstream = bedrockModels.filter(({ apiID }) => apiID.startsWith("us-gov."))
+  expect(upstream.length).toBeGreaterThan(0)
+  for (const { apiID, metadata } of upstream)
+    expect(bedrockCatalog.find(({ id }) => id === apiID)?.name, apiID).toBe(metadata.name)
 })
 
 test("maps optional generated pricing lanes without importing unsupported fields", () => {
   const gpt56 = openAICatalog.find(({ id }) => id === "gpt-5.6")
   expect(gpt56?.cost).toEqual({
-    input: 4,
-    output: 20,
-    cache: { read: 0.4, write: 5 },
+    input: 5,
+    output: 30,
+    cache: { read: 0.5, write: 6.25 },
     tiers: [
       {
-        input: 8,
-        output: 30,
-        cache: { read: 0.8, write: 10 },
+        input: 10,
+        output: 45,
+        cache: { read: 1, write: 12.5 },
         tier: { type: "context", size: 272_000 },
       },
     ],
-    experimentalOver200K: { input: 8, output: 30, cache: { read: 0.8, write: 10 } },
+    experimentalOver200K: { input: 10, output: 45, cache: { read: 1, write: 12.5 } },
   })
   expect(gpt56).not.toHaveProperty("source")
   expect(gpt56).not.toHaveProperty("unsupported")

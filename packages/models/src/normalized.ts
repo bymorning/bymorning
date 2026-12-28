@@ -13,7 +13,7 @@ export interface GeneratedModel {
   }
   readonly apiID: string
   readonly format: "openai" | "anthropic" | "google" | "oa-compat" | "bedrock-converse"
-  readonly lifecycle: "active" | "beta" | "deprecated"
+  readonly lifecycle: "active" | "alpha" | "beta" | "deprecated"
   readonly transport?: "converse" | "mantle-responses"
   readonly metadata: {
     readonly name: string

@@ -46,7 +46,7 @@ test("a newly connected native provider executes a real Tool conversation and sh
     Effect.gen(function* () {
       const app = yield* TestApp.make()
       const data = yield* Chat.make(app)
-      const model = { provider: Provider.Name.make("groq"), id: "llama-3.3-70b-versatile" }
+      const model = { provider: Provider.Name.make("groq"), id: "openai/gpt-oss-120b" }
       yield* app.workspace(
         { account: data.account },
         Integration.Service.use((integration) =>
@@ -184,7 +184,7 @@ test("Workspace plugin custom Models execute through SDK chat and Gateway using 
           .filter((request) => request.purpose === "assistant")
           .map((request) => request.reasoning_effort),
       ).toEqual(["medium", "medium"])
-      const compatible = { provider: Provider.Name.make("deepseek"), id: "deepseek-v4-flash" }
+      const compatible = { provider: Provider.Name.make("deepseek"), id: "deepseek-flash" }
       const other = yield* Effect.tryPromise(() =>
         app.client.session.create({ projectID: data.project.id, model: compatible }),
       )
@@ -236,18 +236,18 @@ test("Workspace plugin custom Models execute through SDK chat and Gateway using 
       // A previously unintegrated compatible Provider uses the same effective endpoint in Gateway.
       yield* app.llm.expect(session.id, "generate", [
         {
-          expect: (request) => expect(request.model).toBe("deepseek-v4-flash"),
+          expect: (request) => expect(request.model).toBe("deepseek-flash"),
           response: { type: "success", events: [{ text: "Compatible Gateway answer" }] },
         },
       ])
-      expect((yield* invoke("deepseek/deepseek-v4-flash")).status).toBe(200)
+      expect((yield* invoke("deepseek/deepseek-flash")).status).toBe(200)
       yield* Effect.tryPromise(() => app.client.model.toggle({ workspace, ...model, enabled: false }))
       expect((yield* invoke("fixture-custom/custom")).status).toBe(404)
       yield* Effect.tryPromise(() =>
         expect(app.client.session.generate({ sessionID: session.id, prompt: "Must be refused" })).rejects.toBeDefined(),
       )
       yield* Effect.tryPromise(() => app.client.model.toggle({ workspace, ...compatible, enabled: false }))
-      expect((yield* invoke("deepseek/deepseek-v4-flash")).status).toBe(404)
+      expect((yield* invoke("deepseek/deepseek-flash")).status).toBe(404)
       yield* Effect.tryPromise(() =>
         expect(app.client.session.generate({ sessionID: other.id, prompt: "Must be refused" })).rejects.toBeDefined(),
       )

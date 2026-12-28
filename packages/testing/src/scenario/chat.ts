@@ -19,7 +19,7 @@ import type { Request } from "../llm.js"
 /** A shipped OpenAI-compatible model; the fixture routes its real transport locally. */
 export const model = Model.Ref.make({ provider: Provider.OpenCode, id: "deepseek-v4-pro" })
 /** A second shipped Model on the same Provider for routing scenarios. */
-export const routedModel = Model.Ref.make({ provider: Provider.OpenCode, id: "glm-5.1" })
+export const routedModel = Model.Ref.make({ provider: Provider.OpenCode, id: "glm-5.3" })
 
 /** Provision and select a real owner, connect the model, and create a Project file and Session. */
 export const make = Effect.fn("Chat.make")(function* (

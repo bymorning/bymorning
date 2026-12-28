@@ -26,7 +26,13 @@ export default Plugin.define({
     const generation = options.generation ?? 1
     if (options.nativeAPI !== undefined) {
       const api = options.nativeAPI
-      await context.catalog.transform((editor) => editor.provider.update(Provider.OpenCode, (provider) => { provider.api = api }))
+      await context.catalog.transform((editor) => {
+        editor.provider.update(Provider.OpenCode, (provider) => { provider.api = api })
+        // A Model's own source endpoint wins over its Provider's, so redirect those too.
+        for (const model of editor.provider.get(Provider.OpenCode)?.models.values() ?? [])
+          if (model.execution?.settings?.baseURL !== undefined)
+            editor.model.update(Provider.OpenCode, model.id, (row) => { delete row.execution?.settings?.baseURL })
+      })
     }
     const emit = async (event: Omit<Event, "generation" | "workspaceID">) => {
       const response = await fetch(options.endpoint, {

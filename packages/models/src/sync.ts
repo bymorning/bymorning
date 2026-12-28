@@ -533,6 +533,8 @@ const formatByNpm: Readonly<Record<string, GeneratedModel["format"]>> = {
   "@ai-sdk/anthropic": "anthropic",
   "@ai-sdk/google": "google",
   "@ai-sdk/openai-compatible": "oa-compat",
+  // Mistral's API is OpenAI-compatible chat completions.
+  "@ai-sdk/mistral": "oa-compat",
 }
 
 export function modelFormat(adapter: Adapter, modelNpm: string | undefined, providerNpm: string) {

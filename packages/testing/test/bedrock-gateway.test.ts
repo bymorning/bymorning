@@ -372,7 +372,7 @@ test("GovCloud deployment offers us-gov. profiles over FIPS and hides IDs the Re
 }) => {
   await Effect.runPromise(
     Effect.gen(function* () {
-      const sonnet = "anthropic.claude-sonnet-4-5-20250929-v1:0"
+      const sonnet = "anthropic.claude-sonnet-5"
       const gov = `us-gov.${sonnet}`
       const refused = [`us.${sonnet}`, `global.${sonnet}`, sonnet, "anthropic.claude-opus-5"]
       const region = AwsRegion.make("us-gov-west-1")

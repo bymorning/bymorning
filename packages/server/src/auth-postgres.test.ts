@@ -1010,6 +1010,11 @@ Complete the user's search request efficiently and report your findings clearly.
           methods: [{ type: "key" }, { type: "env", names: ["PARALLEL_API_KEY"] }],
         },
         {
+          id: "xai",
+          name: "SpaceXSI",
+          methods: [{ type: "key" }, { type: "env", names: ["XAI_API_KEY"] }],
+        },
+        {
           id: "tavily",
           name: "Tavily",
           methods: [{ type: "key" }, { type: "env", names: ["TAVILY_API_KEY"] }],
@@ -1018,11 +1023,6 @@ Complete the user's search request efficiently and report your findings clearly.
           id: "togetherai",
           name: "Together AI",
           methods: [{ type: "key" }, { type: "env", names: ["TOGETHER_API_KEY"] }],
-        },
-        {
-          id: "xai",
-          name: "xAI",
-          methods: [{ type: "key" }, { type: "env", names: ["XAI_API_KEY"] }],
         },
       ])
       const updatedConfigResponse = await fetch(`${baseURL}/api/config`, {
