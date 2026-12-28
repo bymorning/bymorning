@@ -332,6 +332,80 @@ describe("IntegrationDialog", () => {
     expect(document.body).not.toHaveTextContent("aws-session")
   })
 
+  it("reconnects an AWS SigV4 MCP server after a member stores their own credential", async () => {
+    const user = userEvent.setup()
+    const gateway: IntegrationInfo = {
+      id: Integration.ID.make("mcp-gateway"),
+      name: "gateway MCP",
+      methods: [
+        {
+          id: Integration.MethodID.make("aws-sigv4"),
+          type: "aws-sigv4",
+          label: "AWS credentials",
+          region: { key: "region", type: "string", title: "AWS region", required: true, default: "us-gov-west-1" },
+        },
+      ],
+      connections: [],
+    }
+    const value = client()
+    vi.mocked(value.integration.list).mockResolvedValue([gateway, ...catalog])
+    vi.mocked(value.integration.get).mockResolvedValue(gateway)
+    const connect = vi.fn().mockResolvedValue(undefined)
+    value.integration.connect.awsSigV4 = connect
+    const servers = [
+      { name: "other", url: "https://other.example.com/mcp", enabled: true, status: "needs_auth", integrationID: "mcp-other" },
+      { name: "gateway", url: "https://gateway.example.com/mcp", enabled: true, status: "needs_auth", integrationID: "mcp-gateway" },
+    ]
+    const reconnect = vi.fn().mockResolvedValue(undefined)
+    value.mcp = {
+      ...value.mcp,
+      servers: { ...value.mcp.servers, list: vi.fn().mockResolvedValue(servers), connect: reconnect },
+    } as ByMorningClient["mcp"]
+    mount(value, undefined, undefined, false, undefined, "member")
+
+    await user.click(screen.getByRole("button", { name: "Open integrations" }))
+    const option = await screen.findByRole("option", { name: /gateway MCP/ })
+    expect(option).toHaveTextContent("Store an AWS credential")
+    await user.click(option)
+    await user.type(await screen.findByLabelText("AWS access key ID"), "AKIDMEMBER")
+    await user.type(screen.getByLabelText("AWS secret access key"), "member-secret")
+    await user.click(screen.getByRole("button", { name: "Connect" }))
+
+    expect(await screen.findByRole("heading", { name: "Saved gateway MCP connection" })).toBeInTheDocument()
+    expect(connect).toHaveBeenCalledWith(
+      expect.objectContaining({ scope: "member", integrationID: "mcp-gateway", methodID: "aws-sigv4", region: "us-gov-west-1" }),
+    )
+    expect(reconnect).toHaveBeenCalledExactlyOnceWith({ server: "gateway", workspace: workspace.id })
+    expect(connect.mock.invocationCallOrder[0]).toBeLessThan(reconnect.mock.invocationCallOrder[0]!)
+  })
+
+  it("does not reconnect any MCP server after an AWS credential for another Integration", async () => {
+    const user = userEvent.setup()
+    const value = client()
+    vi.mocked(value.integration.list).mockResolvedValue([bedrock])
+    vi.mocked(value.integration.get).mockResolvedValue(bedrock)
+    value.integration.connect.awsSigV4 = vi.fn().mockResolvedValue(undefined)
+    const reconnect = vi.fn().mockResolvedValue(undefined)
+    const servers = [
+      { name: "gateway", url: "https://gateway.example.com/mcp", enabled: true, status: "needs_auth", integrationID: "mcp-gateway" },
+    ]
+    value.mcp = {
+      ...value.mcp,
+      servers: { ...value.mcp.servers, list: vi.fn().mockResolvedValue(servers), connect: reconnect },
+    } as ByMorningClient["mcp"]
+    mount(value)
+
+    await user.click(screen.getByRole("button", { name: "Open integrations" }))
+    await user.click(await screen.findByRole("option", { name: "Amazon Bedrock" }))
+    await user.click(screen.getByRole("button", { name: "AWS credentials" }))
+    await user.type(screen.getByLabelText("AWS access key ID"), "AKIDBEDROCK")
+    await user.type(screen.getByLabelText("AWS secret access key"), "bedrock-secret")
+    await user.click(screen.getByRole("button", { name: "Connect" }))
+
+    expect(await screen.findByRole("heading", { name: "Saved Amazon Bedrock connection" })).toBeInTheDocument()
+    expect(reconnect).not.toHaveBeenCalled()
+  })
+
   it("projects saved and grouped environment Bedrock connections as redacted auth kind and region", async () => {
     const connected: IntegrationInfo = {
       ...bedrock,

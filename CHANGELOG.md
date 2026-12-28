@@ -31,6 +31,17 @@ application carries the version from the root `package.json`
   installer's new `web_search` input (needs `code_interpreter`) creates the gateway with the `web-search` connector
   1.3.0 and lets the task role invoke only that gateway. Set the Installation Policy's web search allowlist to
   `agentcore` to keep every query in AWS.
+- Outbound MCP servers can authenticate with AWS SigV4 (#69), for example an Amazon Bedrock AgentCore Gateway. Set
+  `sigv4: { service, region? }` with `oauth: false`, or choose **AWS SigV4** in the Add dialog; the Region comes
+  from the URL when it names exactly one. Each request is signed with the member's own AWS credential, else the
+  Workspace's, else the deployment's own AWS identity when the Installation Policy admits the host. The signer
+  signs only requests to the server's own origin, and the Audit records the signing service and Region on the
+  server's update.
+- Deployment Admission: the Installation Policy's `deployment.hosts` lists the HTTPS host patterns (`*.` matches one
+  label) whose AWS SigV4 MCP servers may sign with the deployment's AWS identity (#69). It is checked on every
+  request; an omitted field admits no host. The Installation Policy page edits it.
+- `integration.connect.awsSigV4` stores a credential for any Integration method of type `aws-sigv4` named by
+  `methodID`, not only Amazon Bedrock's; an unknown method is refused as an authorization error (#69).
 - An installation document reference can name a default: `{ "env": "NAME", "default": "value" }` resolves to the
   default when `NAME` is unset or empty, so a document can name an optional deployment input (#91). A reference
   without a default still stops startup when its variable is unset, and a default that is not a string is refused.
@@ -44,6 +55,9 @@ application carries the version from the root `package.json`
   `off`, or the Gateway refuses to start. The plugin takes `gateway` only from its options and never reads the
   variable itself.
 - The AWS installer needs the Terraform AWS provider 6.63.0 or later (was 6.55.0) for AgentCore connector targets.
+- Changing an outbound MCP server's authentication (OAuth, Member Values, or AWS SigV4) or its `sigv4` settings now
+  discards its stored credentials, as changing its URL already did (#69). The Add dialog's **Member
+  authentication** choice is renamed **Authentication**.
 - Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which
   `@opencode/ai` 2.x stops exporting (#43). Core resolves the deployment's AWS credentials through a new
   `AwsCredential` authority whose source each host binds (the AWS SDK default chain, now in `@bymorning/backend-aws`),
@@ -91,7 +105,7 @@ application carries the version from the root `package.json`
   Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
 - The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
   was treated as a server route; only the Vite dev server served it.
-- The security test report lists the image check for `/config` and counts 125 numbered checks; it still said 121
+- The security test report lists the image check for `/config` and counts 131 numbered checks; it still said 121
   after `SEC-OAUTH-01` and `SEC-INST-08` were added. The `/config` check is `SEC-IMG-14`, because `SEC-IMG-13` was
   retired in 1.3.1 and an ID is never reused.
 

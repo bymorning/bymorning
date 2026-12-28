@@ -8,11 +8,13 @@ import { Bus } from "../bus.js"
 import { Credential } from "../credential.js"
 import { Actor } from "../actor.js"
 import { IntegrationOAuthCallback } from "../integration-oauth-callback.js"
+import { Installation } from "../installation.js"
 import { Integration } from "../integration.js"
 import { State } from "../state.js"
 import { McpClient } from "./client.js"
 import { McpOAuth } from "./oauth.js"
 import { McpHeaders } from "./headers.js"
+import { McpSigV4 } from "./sigv4.js"
 import { Account } from "../account.js"
 import { createHash } from "node:crypto"
 import { makeWorkspaceNode, type GlobalNode, type WorkspaceNode } from "@bymorning/util/effect/app-node"
@@ -36,8 +38,11 @@ export type Server = Status & {
   readonly name: string
   readonly url?: string
   readonly enabled: boolean
-  /** How members authenticate: the server's own OAuth, or Member Values. Absent when no member authenticates. */
-  readonly auth?: "oauth" | "values"
+  /**
+   * How requests authenticate: the server's own OAuth, Member Values, or an AWS
+   * SigV4 signature. Absent when the server needs no authentication.
+   */
+  readonly auth?: "oauth" | "values" | "sigv4"
 }
 
 /** A remote tool discovered from a connected MCP server. */
@@ -123,6 +128,8 @@ export interface Dependencies {
   readonly bus: Bus.Interface
   /** Supplies the bound member's verified email for `${member.email}` header values. */
   readonly account: Account.Interface
+  /** Supplies Deployment Admission for AWS SigV4 servers. */
+  readonly installation: Installation.Interface
 }
 
 // @effect-diagnostics-next-line lazyEffect:off
@@ -180,11 +187,8 @@ export const make = Effect.fn("Mcp.make")(function* (dependencies: Dependencies)
         if (current.get(name) !== entry) return
         current.delete(name)
         failures.set(name, {
-          // After discovery, a values server refusing a request means it rejected the member's values.
-          error:
-            error._tag === "Mcp.NeedsAuthError" && McpHeaders.kind(entry.descriptor.config).type === "values"
-              ? McpHeaders.rejected
-              : failureMessage(error),
+          // After discovery, a server refusing a request means it rejected the values or signature.
+          error: error._tag === "Mcp.NeedsAuthError" ? rejection(entry.descriptor.config) ?? failureMessage(error) : failureMessage(error),
           ...(entry.integrationID === undefined ? {} : { integrationID: entry.integrationID }),
         })
         yield* Scope.close(entry.scope, Exit.void)
@@ -315,10 +319,15 @@ export const make = Effect.fn("Mcp.make")(function* (dependencies: Dependencies)
           Effect.gen(function* () {
             const scope = yield* Scope.fork(parent)
             inventories.set(name, { scope, key: descriptorFingerprint(name, descriptor) })
-            const kind = McpHeaders.kind(descriptor.config).type
+            const current = McpHeaders.kind(descriptor.config)
+            const kind = current.type
             if (kind === "values")
               yield* McpHeaders.register(dependencies.integration, name, descriptor.config).pipe(Scope.provide(scope))
-            else if (descriptor.config.oauth === false)
+            else if (current.type === "sigv4")
+              yield* McpSigV4.register(dependencies.integration, name, descriptor.config, current.region).pipe(
+                Scope.provide(scope),
+              )
+            else if (descriptor.config.oauth === false && descriptor.config.sigv4 === undefined)
               yield* dependencies.integration
                 .transform((editor) => {
                   const integrationID = Integration.ID.make(name)
@@ -455,6 +464,12 @@ export const make = Effect.fn("Mcp.make")(function* (dependencies: Dependencies)
           server,
           message: `${server} needs your own values. In ByMorning, open the command palette, choose Connect integration, select "${server} MCP", and save your values, then ask again.`,
         })
+      if (descriptor.config !== undefined && McpHeaders.kind(descriptor.config).type === "sigv4")
+        // AWS credentials are never collected through a conversation.
+        return yield* new AuthorizationError({
+          server,
+          message: `${server} authenticates with AWS SigV4. A Workspace administrator stores an AWS credential for "${server} MCP" under Connect integration, then ask again.`,
+        })
       if (descriptor.config === undefined || McpHeaders.kind(descriptor.config).type !== "oauth")
         return yield* new AuthorizationError({ server, message: "This MCP server does not support OAuth authorization" })
       const integrationID = Integration.ID.make(McpOAuth.identity(server, descriptor.config.url))
@@ -587,7 +602,8 @@ export const layer = (owner: IntegrationOAuthCallback.Owner) =>
       const oauthCallback = yield* IntegrationOAuthCallback.Service
       const bus = yield* Bus.Service
       const account = yield* Account.Service
-      return yield* make({ integration, credential, oauthCallback, owner, bus, account })
+      const installation = yield* Installation.Service
+      return yield* make({ integration, credential, oauthCallback, owner, bus, account, installation })
     }),
   )
 
@@ -599,7 +615,15 @@ export const node = makeWorkspaceNode({
       layer({ workspaceID, accountID, pluginID: "bymorning.config.mcp" }),
     ),
   ),
-  deps: [Actor.binding, Bus.node, Credential.node, Integration.node, IntegrationOAuthCallback.node, Account.node],
+  deps: [
+    Actor.binding,
+    Bus.node,
+    Credential.node,
+    Integration.node,
+    IntegrationOAuthCallback.node,
+    Account.node,
+    Installation.node,
+  ],
 })
 
 /** @deprecated Compose the canonical `node`; retained while callers migrate. */
@@ -609,12 +633,13 @@ export const workspaceNodes = <E>(input: {
   readonly integration: WorkspaceNode<Integration.Service, E>
   readonly oauthCallback: GlobalNode<IntegrationOAuthCallback.Service, E>
   readonly account: GlobalNode<Account.Service, E>
+  readonly installation: GlobalNode<Installation.Service, E>
   readonly owner: IntegrationOAuthCallback.Owner
 }) =>
   makeWorkspaceNode({
     service: Service,
     layer: layer(input.owner),
-    deps: [input.bus, input.credential, input.integration, input.oauthCallback, input.account],
+    deps: [input.bus, input.credential, input.integration, input.oauthCallback, input.account, input.installation],
   })
 
 function statuses(
@@ -630,7 +655,7 @@ function statuses(
       const named = {
         name,
         ...(url === undefined ? {} : { url }),
-        ...(kind === "oauth" || kind === "values" ? { auth: kind } : {}),
+        ...(kind === "oauth" || kind === "values" || kind === "sigv4" ? { auth: kind } : {}),
       }
       const integrationID =
         descriptor.config === undefined ? undefined : McpHeaders.integrationID(name, descriptor.config)
@@ -716,7 +741,8 @@ const discoverServer = Effect.fn("Mcp.discoverServer")(function* (
   const scope = yield* Scope.fork(parent)
   return yield* Effect.gen(function* () {
     const config = descriptor.config
-    const kind = McpHeaders.kind(config).type
+    const current = McpHeaders.kind(config)
+    const kind = current.type
     const integrationID = McpHeaders.integrationID(name, config)
     // Member values are resolved per connection on this member's graph and are
     // never written back into the descriptor, status, or events.
@@ -740,19 +766,30 @@ const discoverServer = Effect.fn("Mcp.discoverServer")(function* (
             Scope.provide(scope),
             Effect.mapError((error) => new McpClient.RequestError({ message: "Unable to refresh MCP credentials", cause: error })),
           )
+    // A SigV4 server needs a Connection before it is contacted; its fetch then
+    // selects the Connection again for every request.
+    let signed: typeof globalThis.fetch | undefined
+    if (current.type === "sigv4" && integrationID !== undefined) {
+      const sigv4 = { integration: dependencies.integration, installation: dependencies.installation }
+      const id = Integration.ID.make(integrationID)
+      if ((yield* McpSigV4.connection(sigv4, id, new URL(config.url))) === undefined)
+        return yield* new McpClient.NeedsAuthError({ server: name })
+      signed = McpSigV4.fetch(sigv4, { id, url: config.url, service: current.service, region: current.region })
+    }
     const { headers: _configured, ...rest } = config
     const effective = resolved.headers === undefined ? rest : { ...rest, headers: resolved.headers }
     const opened = Effect.gen(function* () {
-      const connection = yield* McpClient.connect(name, effective, provider).pipe(Scope.provide(scope))
+      const connection = yield* McpClient.connect(name, effective, provider, signed).pipe(Scope.provide(scope))
       const tools = yield* connection.tools()
       return { connection, tools }
     })
     const { connection, tools } = yield* opened.pipe(
-      Effect.mapError((error): McpClient.RequestError | McpClient.NeedsAuthError | McpHeaders.ValuesError =>
-        kind === "values" && (error._tag === "Mcp.NeedsAuthError" || McpClient.isForbidden(error.cause))
-          ? new McpHeaders.ValuesError({ message: McpHeaders.rejected })
-          : error,
-      ),
+      Effect.mapError((error): McpClient.RequestError | McpClient.NeedsAuthError | McpHeaders.ValuesError => {
+        const message = rejection(config)
+        return message !== undefined && (error._tag === "Mcp.NeedsAuthError" || McpClient.isForbidden(error.cause))
+          ? new McpHeaders.ValuesError({ message })
+          : error
+      }),
     )
     return {
       descriptor,
@@ -763,6 +800,12 @@ const discoverServer = Effect.fn("Mcp.discoverServer")(function* (
     } satisfies Entry
   }).pipe(Effect.onError(() => Scope.close(scope, Exit.void)))
 })
+
+/** Status text when a connected server refuses its member values or AWS signature. */
+const rejection = (config: ConfigMCP.Remote) => {
+  const kind = McpHeaders.kind(config).type
+  return kind === "values" ? McpHeaders.rejected : kind === "sigv4" ? McpSigV4.rejected : undefined
+}
 
 /**
  * Status text for a failed connection. Discovery reports a values server's

@@ -2,6 +2,7 @@ export * as Installation from "./installation.js"
 export * as InstallationSchema from "./installation.js"
 
 import { Schema } from "effect"
+import { HostPattern, matchesHost } from "./host-pattern.js"
 import * as Provider from "./provider.js"
 import { WebSearch as WebSearchSchema } from "./websearch.js"
 
@@ -44,10 +45,23 @@ export const Invitations = Schema.Struct({
 export interface Invitations extends Schema.Schema.Type<typeof Invitations> {}
 
 /**
+ * Deployment Admission: the outbound hosts that may be authenticated with the
+ * deployment's own cloud identity. A host outside it is never signed with that
+ * identity, whatever a Workspace configures.
+ */
+export const Deployment = Schema.Struct({
+  hosts: Schema.Array(HostPattern),
+})
+
+/** Deployment Admission: hosts the deployment's own cloud identity may authenticate to. */
+export interface Deployment extends Schema.Schema.Type<typeof Deployment> {}
+
+/**
  * Installation Policy: the Installation-owned mandatory restriction document
  * constraining every Workspace's effective Config and its admission behavior.
  * An omitted field imposes no restriction; a Workspace may tighten further,
- * never loosen. An omitted `provisioning` rejects uninvited first logins.
+ * never loosen. An omitted `provisioning` rejects uninvited first logins, and
+ * an omitted `deployment` admits no host to the deployment's own identity.
  */
 export const Policy = Schema.Struct({
   providers: Schema.optionalKey(Providers),
@@ -56,6 +70,7 @@ export const Policy = Schema.Struct({
   share: Schema.optionalKey(Schema.Literal("off")),
   provisioning: Schema.optionalKey(Schema.Literals(["open", "invite-only"])),
   invitations: Schema.optionalKey(Invitations),
+  deployment: Schema.optionalKey(Deployment),
 })
 
 /** Installation Policy: the Installation-owned mandatory restriction document. */
@@ -66,3 +81,13 @@ export const empty: Policy = {}
 
 /** Effective account provisioning behavior: invite-only unless explicitly opened. */
 export const provisioning = (policy: Policy): "open" | "invite-only" => policy.provisioning ?? "invite-only"
+
+/**
+ * Whether Deployment Admission admits an endpoint: an `https:` URL on the
+ * default port whose hostname matches an admitted host pattern. Absent
+ * admission admits nothing.
+ */
+export const admitsDeployment = (policy: Policy, url: URL): boolean =>
+  url.protocol === "https:" &&
+  url.port === "" &&
+  (policy.deployment?.hosts ?? []).some((pattern) => matchesHost(pattern, url.hostname))

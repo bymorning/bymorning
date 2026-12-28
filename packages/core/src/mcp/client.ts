@@ -64,11 +64,16 @@ export class NeedsAuthError extends Schema.TaggedError<NeedsAuthError>()("Mcp.Ne
   server: Schema.String,
 }) {}
 
-/** Connect one outbound Streamable HTTP MCP client for the lifetime of the calling Scope. */
+/**
+ * Connect one outbound Streamable HTTP MCP client for the lifetime of the
+ * calling Scope. `fetch` replaces the HTTP request for every call this
+ * connection makes, for example to sign each one.
+ */
 export const connect = Effect.fn("McpClient.connect")(function* (
   server: string,
   config: ConfigMCP.Remote,
   authProvider?: Provider,
+  fetch: typeof globalThis.fetch = request,
 ) {
   const url = yield* Effect.try({
     try: () => new URL(config.url),
@@ -97,7 +102,7 @@ export const connect = Effect.fn("McpClient.connect")(function* (
   const open = (endpoint: URL) =>
     Effect.gen(function* () {
       const transport = new StreamableHTTPClientTransport(endpoint, {
-        fetch: request,
+        fetch,
         // A tool could already have run when a response receives a 401, so do
         // not let the transport retry it through the full OAuth provider. The
         // connection provider refreshes an imminently expiring credential

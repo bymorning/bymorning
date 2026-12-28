@@ -197,7 +197,9 @@ export interface Interface extends State.Transformable<Editor> {
     readonly awsSigV4: (input: {
       /** Integration receiving the credential. */
       readonly integrationID: ID
-      /** AWS region used for Bedrock routing and request signing. */
+      /** The Integration's AWS SigV4 method; defaults to its only one. */
+      readonly methodID?: MethodID
+      /** AWS region stored with the credential. */
       readonly region: string
       /** AWS access key ID. */
       readonly accessKeyId: string
@@ -1167,9 +1169,12 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
             const method = state
               .get()
               .integrations.get(input.integrationID)
-              ?.definitions.find((candidate) => candidate.type === "aws-sigv4")
+              ?.definitions.find(
+                (candidate) =>
+                  candidate.type === "aws-sigv4" && (input.methodID === undefined || candidate.id === input.methodID),
+              )
             if (method?.type !== "aws-sigv4") {
-              return yield* Effect.die(new Error(`AWS SigV4 method not found: ${input.integrationID}`))
+              return yield* new AuthorizationError({ cause: new Error("AWS SigV4 method not found") })
             }
             const invalid =
               Form.validateFields([method.region]) ??

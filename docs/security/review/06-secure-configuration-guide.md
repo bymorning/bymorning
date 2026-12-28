@@ -118,6 +118,7 @@ resolves against; a Workspace may tighten it, never loosen it (SEC-INST).
 | `websearch` | `{ "allow": ["agentcore"] }` with `web_search`, otherwise `"off"` | Only AgentCore Web Search, which AWS serves, may receive query text; the built-in providers are third-party services outside the boundary |
 | `plugins` | `"off"`, or an allowlist naming only the installation's Code Interpreter plugin and, with `web_search`, `@bymorning/plugin-websearch-agentcore` | Enforced plugin allowlist; the image never installs packages at runtime. Leaving the web search plugin out of the allowlist turns web search off even when the `websearch` allowlist admits `agentcore` |
 | `invitations.domains` | The customer's email domains only | Invitation admission bound |
+| `deployment.hosts` | Omitted, or only the customer's own AWS endpoints in the installation's partition | Hosts whose AWS SigV4 MCP servers may sign with the deployment's own AWS identity; an omitted field admits none (SEC-MCP). Admission is installation-wide: any Workspace admin may then point a server at any admitted host and choose its path and signing service, so the task role's IAM policy is the only further bound. Never admit a wildcard over a shared AWS service domain, such as `*.amazonaws.com` or `*.<region>.amazonaws.com`, which would let a Workspace admin sign requests to STS, S3, or KMS as the deployment; list the specific gateway hosts instead |
 
 ### 6.2.2 Installation and host settings
 

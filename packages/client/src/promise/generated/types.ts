@@ -3133,6 +3133,7 @@ export type InstallationPolicyGetOutput = {
   share?: "off"
   provisioning?: "open" | "invite-only"
   invitations?: { domains?: Array<string> }
+  deployment?: { hosts: Array<string & Brand.Brand<"HostPattern">> }
 }
 
 export type InstallationPolicyUpdateInput = {
@@ -3143,6 +3144,7 @@ export type InstallationPolicyUpdateInput = {
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   }["providers"]
   readonly plugins?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3151,6 +3153,7 @@ export type InstallationPolicyUpdateInput = {
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   }["plugins"]
   readonly websearch?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3159,6 +3162,7 @@ export type InstallationPolicyUpdateInput = {
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   }["websearch"]
   readonly share?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3167,6 +3171,7 @@ export type InstallationPolicyUpdateInput = {
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   }["share"]
   readonly provisioning?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3175,6 +3180,7 @@ export type InstallationPolicyUpdateInput = {
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   }["provisioning"]
   readonly invitations?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3183,7 +3189,17 @@ export type InstallationPolicyUpdateInput = {
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   }["invitations"]
+  readonly deployment?: {
+    readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
+    readonly share?: "off"
+    readonly provisioning?: "open" | "invite-only"
+    readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+  }["deployment"]
 }
 
 export type InstallationPolicyUpdateOutput = {
@@ -3193,6 +3209,7 @@ export type InstallationPolicyUpdateOutput = {
   share?: "off"
   provisioning?: "open" | "invite-only"
   invitations?: { domains?: Array<string> }
+  deployment?: { hosts: Array<string & Brand.Brand<"HostPattern">> }
 }
 
 export type ApiOauthRequestGetInput = {
@@ -3306,6 +3323,7 @@ export type ApiConfigGetOutput = {
                   | { startup?: number | undefined; catalog?: number | undefined; execution?: number | undefined }
                   | undefined
                 oauth?: false | { client_id?: string | undefined; scope?: string | undefined } | undefined
+                sigv4?: { service: string; region?: (string & Brand.Brand<"AwsRegion">) | undefined } | undefined
               }
             }
           | undefined
@@ -3422,6 +3440,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -3556,6 +3575,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -3690,6 +3710,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -3824,6 +3845,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -3958,6 +3980,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -4092,6 +4115,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -4226,6 +4250,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -4360,6 +4385,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -4494,6 +4520,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -4628,6 +4655,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -4762,6 +4790,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -4896,6 +4925,7 @@ export type ApiConfigUpdateInput = {
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
           readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -5026,6 +5056,7 @@ export type ApiConfigUpdateOutput = {
                   | { startup?: number | undefined; catalog?: number | undefined; execution?: number | undefined }
                   | undefined
                 oauth?: false | { client_id?: string | undefined; scope?: string | undefined } | undefined
+                sigv4?: { service: string; region?: (string & Brand.Brand<"AwsRegion">) | undefined } | undefined
               }
             }
           | undefined
@@ -5138,6 +5169,7 @@ export type ApiConfigRefreshOutput = {
                   | { startup?: number | undefined; catalog?: number | undefined; execution?: number | undefined }
                   | undefined
                 oauth?: false | { client_id?: string | undefined; scope?: string | undefined } | undefined
+                sigv4?: { service: string; region?: (string & Brand.Brand<"AwsRegion">) | undefined } | undefined
               }
             }
           | undefined
@@ -7066,7 +7098,7 @@ export type McpServersUpdateOutput =
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "connected"
       integrationID?: string
     }
@@ -7074,7 +7106,7 @@ export type McpServersUpdateOutput =
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "pending"
       integrationID?: string
     }
@@ -7082,7 +7114,7 @@ export type McpServersUpdateOutput =
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "disabled"
       integrationID?: string
     }
@@ -7090,7 +7122,7 @@ export type McpServersUpdateOutput =
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "failed"
       error: string
       integrationID?: string
@@ -7099,7 +7131,7 @@ export type McpServersUpdateOutput =
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "needs_auth"
       integrationID: string
     }
@@ -7119,7 +7151,7 @@ export type McpServersListOutput = Array<
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "connected"
       integrationID?: string
     }
@@ -7127,7 +7159,7 @@ export type McpServersListOutput = Array<
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "pending"
       integrationID?: string
     }
@@ -7135,7 +7167,7 @@ export type McpServersListOutput = Array<
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "disabled"
       integrationID?: string
     }
@@ -7143,7 +7175,7 @@ export type McpServersListOutput = Array<
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "failed"
       error: string
       integrationID?: string
@@ -7152,7 +7184,7 @@ export type McpServersListOutput = Array<
       name: string
       url?: string
       enabled: boolean
-      auth?: "oauth" | "values"
+      auth?: "oauth" | "values" | "sigv4"
       status: "needs_auth"
       integrationID: string
     }
@@ -7167,6 +7199,7 @@ export type McpServersPutInput = {
     readonly codemode?: boolean
     readonly disabled?: boolean
     readonly headers?: { readonly [x: string]: string }
+    readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
   }["url"]
   readonly oauth?: {
     readonly url: string
@@ -7174,6 +7207,7 @@ export type McpServersPutInput = {
     readonly codemode?: boolean
     readonly disabled?: boolean
     readonly headers?: { readonly [x: string]: string }
+    readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
   }["oauth"]
   readonly codemode?: {
     readonly url: string
@@ -7181,6 +7215,7 @@ export type McpServersPutInput = {
     readonly codemode?: boolean
     readonly disabled?: boolean
     readonly headers?: { readonly [x: string]: string }
+    readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
   }["codemode"]
   readonly disabled?: {
     readonly url: string
@@ -7188,6 +7223,7 @@ export type McpServersPutInput = {
     readonly codemode?: boolean
     readonly disabled?: boolean
     readonly headers?: { readonly [x: string]: string }
+    readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
   }["disabled"]
   readonly headers?: {
     readonly url: string
@@ -7195,7 +7231,16 @@ export type McpServersPutInput = {
     readonly codemode?: boolean
     readonly disabled?: boolean
     readonly headers?: { readonly [x: string]: string }
+    readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
   }["headers"]
+  readonly sigv4?: {
+    readonly url: string
+    readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+    readonly codemode?: boolean
+    readonly disabled?: boolean
+    readonly headers?: { readonly [x: string]: string }
+    readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
+  }["sigv4"]
 }
 
 export type McpServersPutOutput = void

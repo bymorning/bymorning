@@ -18,6 +18,7 @@ import { Tool } from "../src/tool.js"
 import { McpTool } from "../src/tool/mcp.js"
 import { State } from "../src/state.js"
 import { server, type ToolDefinition } from "./mcp/transport.js"
+import { installationOf } from "./fixture/installation.js"
 
 const testEffect = (name: string, effect: () => Effect.Effect<void, unknown, Scope.Scope>) =>
   it(name, () => Effect.runPromise(Effect.scoped(Effect.suspend(effect))))
@@ -376,6 +377,6 @@ const make = () => Effect.gen(function* () {
   } as unknown as Integration.Interface
   const credential = {} as Credential.Interface
   const oauthCallback = {} as IntegrationOAuthCallback.Interface
-  const mcp = yield* Mcp.make({ account: offlineAccount(), integration, credential, oauthCallback, owner: {} as IntegrationOAuthCallback.Owner, bus })
+  const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential, oauthCallback, owner: {} as IntegrationOAuthCallback.Owner, bus })
   return { mcp, tools, bus, events }
 })

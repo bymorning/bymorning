@@ -4,7 +4,7 @@ title: Security Test Report
 
 # Security Test Report
 
-The security suites below carry stable `SEC-*` identifiers, 125 numbered
+The security suites below carry stable `SEC-*` identifiers, 131 numbered
 checks in the application and image, plus the AWS and Azure installer tests.
 Each row's result is recorded at the release commit. The image, installer,
 and browser suites run in the release workflow, the image suites against the
@@ -17,7 +17,7 @@ The authorization, installation, session, toolkit, audit, credential,
 invitation, purge, and usage suites run through the application test harness
 against a real server and PostgreSQL database. Route, header, CORS,
 rate-limiting, and setup-token suites run at the server route and middleware
-layer. The SSRF guard, cipher, and FIPS-endpoint checks are unit suites, with
+layer. The SSRF guard, cipher, FIPS-endpoint, and outbound MCP SigV4 checks are unit suites, with
 the cipher migration also exercised against a real PostgreSQL. The
 configuration-profile suite runs against the host's startup path with the
 bundled installation documents. The login banner, browser security headers,
@@ -52,6 +52,7 @@ folder.
 | No outside hosts at boot | SMK-41, SMK-59 (image boot) | The release image boots and serves on a Docker network with no route out. Its log shows no failed lookup or connection to a host outside the test, so nothing outside the deployment is required or attempted at startup. The whole boot suite runs on that network. | {{RESULT}} |
 | Installation configuration profiles | SEC-CFG-01…05 | `BYMORNING_CONFIG` loads the selected document instead of the bundled default and fails closed when the file is unreadable or invalid; the bundled CUI profile loads neither the Share nor the Google plugin, so their Tools do not exist. Both AWS documents name the AgentCore Web Search gateway only through `WEB_SEARCH_GATEWAY_URL`, and register no provider while it is unset or empty. | {{RESULT}} |
 | FIPS endpoints for Bedrock | SEC-FIPSEP-01…05 | Converse uses the standard endpoint when `AWS_USE_FIPS_ENDPOINT` is unset and `bedrock-runtime-fips.<region>.amazonaws.com` when it is `true`; Mantle keeps its standard endpoint; only the literal `true` selects FIPS; SigV4 signs the FIPS hostname with the unchanged `bedrock` service scope. | {{RESULT}} |
+| Outbound MCP SigV4 | SEC-MCP-01…06 | The deployment's own AWS identity signs only for an HTTPS host that the Installation Policy's Deployment Admission admits, checked on every request, so revoking admission stops signing on the next request. A stored member or Workspace credential signs ahead of the deployment and needs no admission. The signer refuses any request to another origin, port, or scheme. A server that combines SigV4 with OAuth, Member Values, or signature headers, uses plain HTTP off loopback, or names no Region is refused. Stored credentials are discarded when the server's URL, authentication, or signing changes. | {{RESULT}} |
 | Project storage purge | SEC-PURGE-01…03 | Deleting a Project removes its storage objects through the purge outbox; an intent written before a crash is drained on boot; a failed purge keeps the intent and the objects for the next pass. | {{RESULT}} |
 | Gateway usage attribution | SEC-USAGE-01…02 | A Service Account Key invocation is attributed to its Service Account, and a user token invocation to that User. | {{RESULT}} |
 | AWS installer | SEC-TF | Terraform format and validation of the module and example root, and mocked-provider `terraform test` runs. They assert FIPS endpoints and the FIPS TLS policy in GovCloud and by default in US commercial Regions, and secrets reaching the task only as container secrets. They also assert ECS Exec disabled, an encrypted private PostgreSQL verified over TLS, a private TLS-only bucket, and an internal load balancer limited to `allowed_cidrs`. IAM names every resource and binds the Credential key to its encryption context, and tag-only images and wildcard model ARNs are refused. | {{RESULT}} |

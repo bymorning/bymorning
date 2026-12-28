@@ -88,3 +88,43 @@ it("keeps a loaded web search allowlist when another setting is saved", async ()
   await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
   expect(update).toHaveBeenCalledWith(expect.objectContaining({ websearch: { allow: ["exa"] } }))
 })
+
+it("keeps the admitted deployment hosts when another field is saved", async () => {
+  const { update } = mount({ deployment: { hosts: ["*.bedrock-agentcore.us-gov-west-1.amazonaws.com"] } })
+  expect(await screen.findByRole("textbox", { name: "Deployment Admission" })).toHaveValue(
+    "*.bedrock-agentcore.us-gov-west-1.amazonaws.com",
+  )
+
+  await userEvent.type(screen.getByRole("textbox", { name: "Invitation domains" }), "example.com")
+  await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
+  expect(update).toHaveBeenCalledWith(
+    expect.objectContaining({ deployment: { hosts: ["*.bedrock-agentcore.us-gov-west-1.amazonaws.com"] } }),
+  )
+})
+
+it("saves admitted deployment hosts and omits the field when cleared", async () => {
+  const { update } = mount({ deployment: { hosts: ["gateway.example.com"] } })
+  const hosts = await screen.findByRole("textbox", { name: "Deployment Admission" })
+
+  await userEvent.clear(hosts)
+  await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
+  expect(update).toHaveBeenLastCalledWith(expect.not.objectContaining({ deployment: expect.anything() }))
+
+  await userEvent.type(hosts, "gateway.example.com, *.example.org")
+  await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
+  expect(update).toHaveBeenLastCalledWith(
+    expect.objectContaining({ deployment: { hosts: ["gateway.example.com", "*.example.org"] } }),
+  )
+})
+
+it.each(["*", "https://gateway.example.com", "gateway.example.com:8443", "10.0.0.1", "gate*.example.com"])(
+  "refuses the deployment host %s before saving",
+  async (host) => {
+    const { update } = mount()
+    await userEvent.type(await screen.findByRole("textbox", { name: "Deployment Admission" }), host)
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("is not a valid host pattern")
+    expect(screen.getByRole("button", { name: "Save policy" })).toBeDisabled()
+    expect(update).not.toHaveBeenCalled()
+  },
+)

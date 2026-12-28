@@ -12,7 +12,7 @@ Outbound MCP connects ByMorning to a remote server and registers its Tools in th
 2. Enter a **Name**. Names must be 1–64 characters, start with a letter or number, and contain only letters, numbers, dots, underscores, or hyphens. The name becomes the Tool namespace, such as `linear_create_issue`.
 3. Enter an absolute HTTP(S) URL, such as `https://mcp.linear.app/mcp`.
 4. Optionally enter **Headers**, one `Name: value` per line. See [Member values](#member-values).
-5. Choose **Member authentication**: **OAuth** when each member signs in to the server, or **Member values or none**.
+5. Choose **Authentication**: **OAuth** when each member signs in to the server, **Member values or none**, or **AWS SigV4** when the server accepts AWS Signature Version 4. See [AWS SigV4](#aws-sigv4).
 6. Select **Add MCP server**. ByMorning saves the server, connects, and loads its Tool catalog.
 
 The dialog does not expose OAuth client ID or scope, Code Mode, disabled state, or custom timeouts. Use Workspace configuration for those options.
@@ -52,6 +52,45 @@ ByMorning reconnects the server with your values and reports whether it accepted
 - Members read shared header values redacted; only administrators see them. Text beside a `${NAME}` placeholder (such as `Bearer `) stays visible, so keep secrets out of it.
 - Write `$${` for a literal `${`.
 
+## AWS SigV4
+
+Use AWS SigV4 for a server that authenticates with AWS Signature Version 4, such as an Amazon Bedrock AgentCore Gateway. Choose **AWS SigV4**, then enter:
+
+- **Signing service**, the AWS service name the server signs for, such as `bedrock-agentcore`.
+- **AWS Region**, only when the URL does not name exactly one AWS Region. For `https://gateway-1a2b.gateway.bedrock-agentcore.us-gov-west-1.amazonaws.com/mcp`, ByMorning reads `us-gov-west-1` from the URL.
+
+In Workspace configuration the same server is:
+
+```jsonc
+{
+  "mcp": {
+    "gateway": {
+      "type": "remote",
+      "url": "https://gateway-1a2b.gateway.bedrock-agentcore.us-gov-west-1.amazonaws.com/mcp",
+      "oauth": false,
+      "sigv4": { "service": "bedrock-agentcore" }
+    }
+  }
+}
+```
+
+Each request is signed with the first of these that exists:
+
+1. The member's own AWS credential for the server.
+2. The Workspace's AWS credential for the server, stored by an administrator.
+3. The deployment's own AWS identity, only when the server's host is admitted by the Installation Policy's Deployment Admission (`deployment.hosts`). Admission is checked on every request.
+
+Until one exists, the server shows **Authentication required**. To store an AWS credential, an administrator chooses **Authenticate** on the server's row in the Console, enters an access key ID, secret access key, optional session token, and Region, and saves it. A member stores their own the same way through **Connect integration** in the command palette (`Ctrl+K`, or `⌘K` on macOS). ByMorning then reconnects the server and reports whether it accepted the signature.
+
+### Rules
+
+- AWS SigV4 requires `oauth: false`, an HTTPS URL, and no member values.
+- Headers cannot set `Authorization`, `Host`, or any `X-Amz-*` header; the signature sets them.
+- ByMorning signs only requests to the server's own origin.
+- If the server refuses the signature with a `401` or `403`, it shows **Failed** with “Server rejected the AWS signature”.
+- Changing the server's URL, its authentication, or its `sigv4` settings, or removing the server, discards every stored AWS credential for it.
+- The Audit records the signing service and Region on the server's update, never a credential.
+
 By default, ByMorning waits 30 seconds to connect and initialize, 30 seconds for each `tools/list` request, and 12 hours for a Tool call. Workspace configuration can override `timeout.startup`, `timeout.catalog`, and `timeout.execution` in milliseconds.
 
 ## Status
@@ -62,13 +101,13 @@ The server appears in the **Connected** list on the **Integrations** page.
 | --- | --- | --- |
 | **Connected** | The connection is open and the catalog loaded. | **Disconnect** |
 | **Connecting** | ByMorning is establishing the connection. | **Disconnect** |
-| **Authentication required** | The endpoint returned an OAuth challenge, or you have not saved your member values. | **Authenticate** |
-| **Failed** | Connection or catalog discovery failed, or the server rejected your member values. | **Retry** or **Update values** |
+| **Authentication required** | The endpoint returned an OAuth challenge, you have not saved your member values, or no AWS credential exists for an AWS SigV4 server. | **Authenticate** |
+| **Failed** | Connection or catalog discovery failed, or the server rejected your member values or AWS signature. | **Retry** or **Update values** |
 | **Disabled** | The server is saved but disconnected. | **Connect** |
 
 Open the server's action menu:
 
-- **Authenticate** opens the OAuth surface, or the member values form. Complete it, then ByMorning reconnects.
+- **Authenticate** opens the OAuth surface, the member values form, or the AWS credential form. Complete it, then ByMorning reconnects.
 - **Update values** replaces your saved member values.
 - **Retry** attempts the failed connection again.
 - **Test connection** checks the endpoint and reports **Connection test passed.** on success.
@@ -98,6 +137,6 @@ ByMorning checks the canonical `<server>_<tool>` action immediately before every
 - ByMorning uses Streamable HTTP for outbound servers.
 - The server name is normalized into each imported Tool's namespace. Unsupported characters, including dots, become underscores.
 - Two server names that normalize to the same namespace contribute no Tools. Duplicate canonical Tool names are omitted.
-- A remote connection that closes unexpectedly becomes **Failed**. A `401` during catalog discovery or a Tool call becomes **Authentication required** when OAuth is enabled. For a member-values server, a `401` or `403` becomes **Failed** with “Server rejected your values”.
+- A remote connection that closes unexpectedly becomes **Failed**. A `401` during catalog discovery or a Tool call becomes **Authentication required** when OAuth is enabled. For a member-values server, a `401` or `403` becomes **Failed** with “Server rejected your values”; for an AWS SigV4 server, with “Server rejected the AWS signature”.
 - Code Mode is enabled by default unless Workspace configuration sets `codemode: false`.
 - Removing or disconnecting a server does not turn ByMorning into an inbound MCP client. To expose Workspace Tools, copy the `/mcp` endpoint as described in [Inbound MCP](/agent/inbound-mcp).

@@ -1,4 +1,6 @@
+import { AwsRegion } from "@bymorning/schema/aws-region"
 import { ConfigMCP } from "@bymorning/schema/config/mcp"
+import { Schema } from "effect"
 import { createMemo, Show, type JSX } from "solid-js"
 
 import { createForm } from "../ui/form"
@@ -14,9 +16,22 @@ export type MCPAddInput = {
   readonly url: string
   readonly headers?: Record<string, string>
   readonly oauth?: false
+  readonly sigv4?: { readonly service: string; readonly region?: AwsRegion }
 }
 
-type Auth = "oauth" | "values"
+type Auth = "oauth" | "values" | "sigv4"
+
+/** Why an AWS SigV4 server cannot be added as entered, if it cannot. */
+function sigv4Problem(values: { readonly url: string; readonly service: string; readonly region: string }, headers: Record<string, string>) {
+  if (!values.service.trim()) return "Enter the AWS signing service, for example bedrock-agentcore."
+  const region = values.region.trim()
+  if (region && !Schema.is(AwsRegion)(region)) return `${region} is not an AWS Region.`
+  if (!region && ConfigMCP.sigv4Region(values.url.trim(), { service: values.service.trim() }) === undefined)
+    return "Enter the AWS Region; the URL does not name one."
+  const reserved = Object.keys(headers).find(ConfigMCP.sigv4Reserved)
+  if (reserved !== undefined) return `AWS SigV4 signs ${reserved}; remove it from the headers.`
+  return undefined
+}
 
 /** Parse `Name: value` lines. Blank lines are ignored; the first colon separates name from value. */
 export function parseHeaders(text: string): { readonly headers: Record<string, string> } | { readonly error: string } {
@@ -35,12 +50,13 @@ export function parseHeaders(text: string): { readonly headers: Record<string, s
 
 export function MCPAddDialog(props: { readonly onSubmit: (input: MCPAddInput) => Promise<void> }): JSX.Element {
   const form = createForm({
-    values: { name: "", url: "", headers: "", auth: "oauth" as Auth },
+    values: { name: "", url: "", headers: "", auth: "oauth" as Auth, service: "", region: "" },
     validate: (values) => {
       const parsed = parseHeaders(values.headers)
       if ("error" in parsed) return parsed.error
       const found = ConfigMCP.placeholders(parsed.headers)
       if (found.error !== undefined) return found.error
+      if (effectiveAuth() === "sigv4") return sigv4Problem(values, parsed.headers)
       return undefined
     },
     submit: (values) => {
@@ -50,7 +66,15 @@ export function MCPAddDialog(props: { readonly onSubmit: (input: MCPAddInput) =>
         name: values.name.trim(),
         url: values.url.trim(),
         ...(headers === undefined ? {} : { headers }),
-        ...(effectiveAuth() === "values" ? { oauth: false as const } : {}),
+        ...(effectiveAuth() === "oauth" ? {} : { oauth: false as const }),
+        ...(effectiveAuth() === "sigv4"
+          ? {
+              sigv4: {
+                service: values.service.trim(),
+                ...(values.region.trim() ? { region: AwsRegion.make(values.region.trim()) } : {}),
+              },
+            }
+          : {}),
       })
     },
     fallback: "Could not add the integration.",
@@ -63,7 +87,7 @@ export function MCPAddDialog(props: { readonly onSubmit: (input: MCPAddInput) =>
     const parsed = parseHeaders(form.values.headers)
     return "error" in parsed || found()?.error !== undefined
   }
-  /** Member Values and OAuth are mutually exclusive: placeholders decide. */
+  /** Member Values exclude OAuth and AWS SigV4: placeholders decide. */
   const personal = () => {
     const current = found()
     return current !== undefined && current.error === undefined && (current.member.length > 0 || current.builtin.length > 0)
@@ -126,7 +150,7 @@ export function MCPAddDialog(props: { readonly onSubmit: (input: MCPAddInput) =>
           </p>
         </Field>
         <RadioGroup
-          label="Member authentication"
+          label="Authentication"
           value={effectiveAuth()}
           disabled={form.pending}
           onChange={(value) => form.set("auth", value as Auth)}
@@ -142,7 +166,38 @@ export function MCPAddDialog(props: { readonly onSubmit: (input: MCPAddInput) =>
             label="Member values or none"
             description="Members supply the values the headers ask for; shared headers only otherwise."
           />
+          <RadioItem
+            value="sigv4"
+            label="AWS SigV4"
+            description="Every request is signed with an AWS credential an administrator stores, or the deployment's own identity where the installation admits this host."
+            disabled={personal()}
+          />
         </RadioGroup>
+        <Show when={effectiveAuth() === "sigv4"}>
+          <FormFrame.Fields layout="paired">
+            <Field>
+              <Field.Label>Signing service</Field.Label>
+              <TextInput
+                required
+                appearance="full-width"
+                disabled={form.pending}
+                placeholder="bedrock-agentcore"
+                value={form.values.service}
+                onInput={(event) => form.set("service", event.currentTarget.value)}
+              />
+            </Field>
+            <Field>
+              <Field.Label>AWS Region (optional)</Field.Label>
+              <TextInput
+                appearance="full-width"
+                disabled={form.pending}
+                placeholder="From the URL"
+                value={form.values.region}
+                onInput={(event) => form.set("region", event.currentTarget.value)}
+              />
+            </Field>
+          </FormFrame.Fields>
+        </Show>
         <Show when={found()?.member.length ? found()!.member : undefined}>
           {(names) => (
             <p role="status" data-slot="mcp-member-values">

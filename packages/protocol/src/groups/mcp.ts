@@ -1,3 +1,4 @@
+import { AwsRegion } from "@bymorning/schema/aws-region"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { EmptyPayload, ForbiddenError, InputError, InternalError, McpServerNotFoundError } from "../errors.js"
@@ -7,8 +8,8 @@ const Named = {
   name: Schema.String,
   url: Schema.optionalKey(Schema.String),
   enabled: Schema.Boolean,
-  /** How members authenticate: the server's own OAuth, or values each member supplies. */
-  auth: Schema.optionalKey(Schema.Literals(["oauth", "values"])),
+  /** How requests authenticate: the server's own OAuth, values each member supplies, or an AWS SigV4 signature. */
+  auth: Schema.optionalKey(Schema.Literals(["oauth", "values", "sigv4"])),
 }
 const Integration = { integrationID: Schema.optionalKey(Schema.String) }
 export const McpServer = Schema.Union([
@@ -45,6 +46,14 @@ const ServerInput = Schema.Struct({
    * `${`. Member values require `oauth: false`.
    */
   headers: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+  /**
+   * Sign every request with AWS SigV4 for `service`. `region` is required unless
+   * exactly one label of the URL's hostname is an AWS Region. Requires
+   * `oauth: false` and no Member Values.
+   */
+  sigv4: Schema.optionalKey(
+    Schema.Struct({ service: Schema.NonEmptyString, region: Schema.optionalKey(AwsRegion) }),
+  ),
 })
 const ServerParams = { server: Schema.String }
 const ActivationInput = Schema.Struct({ enabled: Schema.Boolean })

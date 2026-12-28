@@ -2196,6 +2196,21 @@
                         }
                       },
                       "additionalProperties": false
+                    },
+                    "deployment": {
+                      "type": "object",
+                      "properties": {
+                        "hosts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 253,
+                            "pattern": "^(?:\\*\\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+                          }
+                        }
+                      },
+                      "required": ["hosts"],
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false
@@ -2336,6 +2351,21 @@
                           }
                         }
                       },
+                      "additionalProperties": false
+                    },
+                    "deployment": {
+                      "type": "object",
+                      "properties": {
+                        "hosts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 253,
+                            "pattern": "^(?:\\*\\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+                          }
+                        }
+                      },
+                      "required": ["hosts"],
                       "additionalProperties": false
                     }
                   },
@@ -2481,6 +2511,21 @@
                         }
                       }
                     },
+                    "additionalProperties": false
+                  },
+                  "deployment": {
+                    "type": "object",
+                    "properties": {
+                      "hosts": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 253,
+                          "pattern": "^(?:\\*\\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+                        }
+                      }
+                    },
+                    "required": ["hosts"],
                     "additionalProperties": false
                   }
                 },
@@ -3568,6 +3613,35 @@
                                             "type": "null"
                                           }
                                         ]
+                                      },
+                                      "sigv4": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "service": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "region": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "pattern": "^(?!cn-|us-iso)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]*$"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": ["service"],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
                                       }
                                     },
                                     "required": ["type", "url"],
@@ -4505,6 +4579,35 @@
                                             "type": "null"
                                           }
                                         ]
+                                      },
+                                      "sigv4": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "service": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "region": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "pattern": "^(?!cn-|us-iso)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]*$"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": ["service"],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
                                       }
                                     },
                                     "required": ["type", "url"],
@@ -5322,6 +5425,21 @@
                                   "additionalProperties": false
                                 }
                               ]
+                            },
+                            "sigv4": {
+                              "type": "object",
+                              "properties": {
+                                "service": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "region": {
+                                  "type": "string",
+                                  "pattern": "^(?!cn-|us-iso)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]*$"
+                                }
+                              },
+                              "required": ["service"],
+                              "additionalProperties": false
                             }
                           },
                           "required": ["type", "url"],
@@ -6031,6 +6149,35 @@
                                                 ]
                                               }
                                             },
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "sigv4": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "service": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "region": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "pattern": "^(?!cn-|us-iso)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]*$"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": ["service"],
                                             "additionalProperties": false
                                           },
                                           {
@@ -14460,7 +14607,7 @@
                         },
                         "auth": {
                           "type": "string",
-                          "enum": ["oauth", "values"]
+                          "enum": ["oauth", "values", "sigv4"]
                         },
                         "status": {
                           "type": "string",
@@ -14487,7 +14634,7 @@
                         },
                         "auth": {
                           "type": "string",
-                          "enum": ["oauth", "values"]
+                          "enum": ["oauth", "values", "sigv4"]
                         },
                         "status": {
                           "type": "string",
@@ -14514,7 +14661,7 @@
                         },
                         "auth": {
                           "type": "string",
-                          "enum": ["oauth", "values"]
+                          "enum": ["oauth", "values", "sigv4"]
                         },
                         "status": {
                           "type": "string",
@@ -14541,7 +14688,7 @@
                         },
                         "auth": {
                           "type": "string",
-                          "enum": ["oauth", "values"]
+                          "enum": ["oauth", "values", "sigv4"]
                         },
                         "status": {
                           "type": "string",
@@ -14571,7 +14718,7 @@
                         },
                         "auth": {
                           "type": "string",
-                          "enum": ["oauth", "values"]
+                          "enum": ["oauth", "values", "sigv4"]
                         },
                         "status": {
                           "type": "string",
@@ -14814,7 +14961,7 @@
                           },
                           "auth": {
                             "type": "string",
-                            "enum": ["oauth", "values"]
+                            "enum": ["oauth", "values", "sigv4"]
                           },
                           "status": {
                             "type": "string",
@@ -14841,7 +14988,7 @@
                           },
                           "auth": {
                             "type": "string",
-                            "enum": ["oauth", "values"]
+                            "enum": ["oauth", "values", "sigv4"]
                           },
                           "status": {
                             "type": "string",
@@ -14868,7 +15015,7 @@
                           },
                           "auth": {
                             "type": "string",
-                            "enum": ["oauth", "values"]
+                            "enum": ["oauth", "values", "sigv4"]
                           },
                           "status": {
                             "type": "string",
@@ -14895,7 +15042,7 @@
                           },
                           "auth": {
                             "type": "string",
-                            "enum": ["oauth", "values"]
+                            "enum": ["oauth", "values", "sigv4"]
                           },
                           "status": {
                             "type": "string",
@@ -14925,7 +15072,7 @@
                           },
                           "auth": {
                             "type": "string",
-                            "enum": ["oauth", "values"]
+                            "enum": ["oauth", "values", "sigv4"]
                           },
                           "status": {
                             "type": "string",
@@ -15118,6 +15265,21 @@
                     "additionalProperties": {
                       "type": "string"
                     }
+                  },
+                  "sigv4": {
+                    "type": "object",
+                    "properties": {
+                      "service": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "region": {
+                        "type": "string",
+                        "pattern": "^(?!cn-|us-iso)[a-z]{2}(?:-[a-z]+)+-[1-9][0-9]*$"
+                      }
+                    },
+                    "required": ["service"],
+                    "additionalProperties": false
                   }
                 },
                 "required": ["url"],

@@ -7,6 +7,7 @@ import { createStore } from "solid-js/store"
 import { useDialog, useEntry } from "../../context/dialog"
 import { MCPValuesDialog } from "../../mcp/values-dialog"
 import { useIntegration, type Integration } from "../../context/integration"
+import { useSDK } from "../../context/sdk"
 import { useWorkspace } from "../../context/workspace"
 import { defaults, fieldActive, normalize, validate } from "../form"
 
@@ -20,6 +21,7 @@ export function createIntegrationDialogController(
   onChange?: (reason: ChangeReason) => void | Promise<unknown>,
 ) {
   const integration = useIntegration()
+  const sdk = useSDK()
   const dialog = useDialog()
   const entry = useEntry()
   const workspace = useWorkspace()
@@ -334,10 +336,25 @@ export function createIntegrationDialogController(
       ...(connectionLabel() ? { label: connectionLabel() } : {}),
     }
     clearTransient()
-    if (!(await integration.connectAws(store.selectedID, method.id, input))) return
+    const integrationID = store.selectedID
+    if (!(await integration.connectAws(integrationID, method.id, input))) return
+    await reconnectServer(integrationID)
     if (!currentEditor(generation)) return
     setStore("view", "success")
     notifyChange("connect")
+  }
+  /**
+   * Reconnect the AWS SigV4 MCP server an Integration belongs to, so the
+   * status read next reflects the credential just stored. The server's
+   * status reports whether the signature was accepted.
+   */
+  const reconnectServer = async (integrationID: IntegrationInfo["id"]) => {
+    if (!integrationID.startsWith("mcp-")) return
+    const scope = workspace.current().id
+    const servers = await sdk.client.mcp.servers.list({ workspace: scope }).catch(() => [])
+    const server = servers.find((item) => item.integrationID === integrationID)
+    if (server === undefined) return
+    await sdk.client.mcp.servers.connect({ server: server.name, workspace: scope }).catch(() => undefined)
   }
   const submitCommand = async (event: SubmitEvent) => {
     event.preventDefault()

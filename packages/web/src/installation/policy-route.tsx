@@ -1,5 +1,6 @@
 import type { ByMorningClient } from "@bymorning/client"
 import { AuthProvider } from "@bymorning/schema/auth-provider"
+import { HostPattern } from "@bymorning/schema/host-pattern"
 import type { Provider } from "@bymorning/schema/provider"
 import type { WebSearch } from "@bymorning/schema/websearch"
 import { Option, Schema } from "effect"
@@ -34,6 +35,7 @@ interface State {
   readonly pluginsMode: Mode
   readonly pluginsAllow: string
   readonly invitationDomains: string
+  readonly deploymentHosts: string
   readonly pending: boolean
   /** Serialized form values last loaded or saved, to tell whether the form changed. */
   readonly saved: string
@@ -49,11 +51,16 @@ const snapshot = (state: State) =>
     state.pluginsMode,
     state.pluginsMode === "allowlist" ? (list(state.pluginsAllow) ?? []) : [],
     list(state.invitationDomains) ?? [],
+    list(state.deploymentHosts) ?? [],
   ])
 
 /** The first Invitation domain that is not a valid email domain, if any. */
 const invalidDomain = (text: string) =>
   (list(text) ?? []).find((value) => Option.isNone(Schema.decodeUnknownOption(AuthProvider.Domain)(value)))
+
+/** The first Deployment Admission host that is not a valid host pattern, if any. */
+const invalidHost = (text: string) =>
+  (list(text) ?? []).find((value) => Option.isNone(Schema.decodeUnknownOption(HostPattern)(value)))
 
 /** Parse a comma-separated allowlist; an empty text means the field carries no restriction. */
 const list = (text: string): ReadonlyArray<string> | undefined => {
@@ -86,6 +93,7 @@ export function InstallationPolicyPage(props: {
     pluginsMode: "unrestricted",
     pluginsAllow: "",
     invitationDomains: "",
+    deploymentHosts: "",
     pending: false,
     saved: "",
   })
@@ -95,6 +103,13 @@ export function InstallationPolicyPage(props: {
     const bad = invalidDomain(state.invitationDomains)
     return bad === undefined ? undefined : `"${bad}" is not a valid email domain, such as example.com.`
   })
+  const hostError = createMemo(() => {
+    const bad = invalidHost(state.deploymentHosts)
+    return bad === undefined
+      ? undefined
+      : `"${bad}" is not a valid host pattern, such as gateway.example.com or *.example.com.`
+  })
+  const invalid = () => domainError() !== undefined || hostError() !== undefined
   const emptyAllowlist = () => state.pluginsMode === "allowlist" && list(state.pluginsAllow) === undefined
   const emptyWebSearchAllowlist = () => state.websearchMode === "allowlist" && list(state.websearchAllow) === undefined
   let disposed = false
@@ -118,6 +133,7 @@ export function InstallationPolicyPage(props: {
         pluginsMode: policy.plugins === undefined ? "unrestricted" : policy.plugins === "off" ? "off" : "allowlist",
         pluginsAllow: policy.plugins === undefined || policy.plugins === "off" ? "" : policy.plugins.allow.join(", "),
         invitationDomains: (policy.invitations?.domains ?? []).join(", "),
+        deploymentHosts: (policy.deployment?.hosts ?? []).join(", "),
       }
       setState({ ...loaded, saved: snapshot({ ...state, ...loaded }) })
     } catch (cause) {
@@ -129,7 +145,7 @@ export function InstallationPolicyPage(props: {
 
   const save = async () => {
     if (state.pending || !dirty()) return
-    if (domainError() !== undefined) return
+    if (invalid()) return
     // What is sent is what becomes saved; edits made while the request is in flight stay dirty.
     const sent = snapshot(state)
     setState({ pending: true })
@@ -137,6 +153,7 @@ export function InstallationPolicyPage(props: {
     const pluginsAllow = list(state.pluginsAllow)
     const websearchAllow = list(state.websearchAllow)
     const invitationDomains = list(state.invitationDomains)
+    const deploymentHosts = list(state.deploymentHosts)
     const policy: PolicyInput = {
       provisioning: state.provisioning,
       ...(state.share ? {} : { share: "off" as const }),
@@ -152,6 +169,9 @@ export function InstallationPolicyPage(props: {
           ? { plugins: "off" as const }
           : { plugins: { allow: [...(pluginsAllow ?? [])] } }),
       ...(invitationDomains === undefined ? {} : { invitations: { domains: invitationDomains } }),
+      ...(deploymentHosts === undefined
+        ? {}
+        : { deployment: { hosts: deploymentHosts as ReadonlyArray<HostPattern> } }),
     }
     try {
       await sdk.client.installation.policy.update(policy)
@@ -312,11 +332,33 @@ export function InstallationPolicyPage(props: {
                   )}
                 </Show>
               </div>
+              <div data-slot="policy-field">
+                <label for="policy-deployment-hosts">Deployment Admission</label>
+                <TextInput
+                  id="policy-deployment-hosts"
+                  placeholder="No host (deployment credentials never sign)"
+                  invalid={hostError() !== undefined}
+                  aria-describedby="policy-deployment-hosts-hint"
+                  value={state.deploymentHosts}
+                  onInput={(event) => setState({ deploymentHosts: event.currentTarget.value })}
+                />
+                <p id="policy-deployment-hosts-hint" data-slot="policy-hint">
+                  Comma-separated HTTPS hosts whose AWS SigV4 MCP servers may sign with the deployment's own AWS
+                  credentials. *.example.com matches one label.
+                </p>
+                <Show when={hostError()}>
+                  {(message) => (
+                    <p role="alert" data-slot="policy-warning">
+                      {message()}
+                    </p>
+                  )}
+                </Show>
+              </div>
               <div>
                 <Button
                   type="submit"
                   variant="primary"
-                  disabled={state.pending || !dirty() || domainError() !== undefined}
+                  disabled={state.pending || !dirty() || invalid()}
                 >
                   {state.pending ? "Saving…" : "Save policy"}
                 </Button>
