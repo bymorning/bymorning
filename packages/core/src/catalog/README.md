@@ -58,8 +58,8 @@ profiles run; commercial geography profiles (`us.`, `global.`, `eu.`, ...) and
 bare IDs whose `us.` profile is in the Catalog are `region-unsupported`.
 Commercial Regions refuse only `us-gov.` profiles. The bundled `us-gov.` rows
 are the GovCloud profiles AWS documents (`govCloudProfiles` in `model/direct.ts`),
-each copied from its pinned `us.` row; the pinned source lists no `us-gov.`
-profiles, and most `us.` profiles have no GovCloud counterpart.
+each copied from its pinned `us.` row, beside the few `us-gov.` rows the pinned
+source lists itself; most `us.` profiles have no GovCloud counterpart.
 
 Agent references and connected-model policy reconciliation consume effective
 Catalog rows. Assistant, title, compaction, one-shot generation, and Gateway

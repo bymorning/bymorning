@@ -77,7 +77,7 @@ Enabling any third-party Model Provider sends prompts, conversation context,
 and Tool content to that provider; all are Restricted. The catalog includes
 OpenAI (`api.openai.com`), Anthropic (`api.anthropic.com`), Google
 (`generativelanguage.googleapis.com`), OpenCode Zen (`opencode.ai`), Fireworks
-(`api.fireworks.ai`), Groq (`api.groq.com`), Cerebras (`api.cerebras.ai`),
+(`api.fireworks.ai`, `us.api.fireworks.ai`), Groq (`api.groq.com`), Cerebras (`api.cerebras.ai`),
 DeepInfra (`api.deepinfra.com`), Together (`api.together.xyz`), Mistral
 (`api.mistral.ai`), DeepSeek (`api.deepseek.com`), Baseten
 (`inference.baseten.co`), OpenRouter (`openrouter.ai`), xAI (`api.x.ai`), and
