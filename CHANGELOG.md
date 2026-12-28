@@ -16,6 +16,12 @@ application carries the version from the root `package.json`
   outside the allowlist falls back to random selection among the allowed providers. An empty allowlist, including an
   empty intersection, disables web search and refuses every provider. The Console's Installation Policy page
   replaces the web search switch with Unrestricted, Off, and Allowlist choices.
+- The AWS installer takes your own installation document in `installation_config`, as the Helm chart's
+  `installationConfig` does (#67). An AWS installation can now load another set of plugins than the image's three
+  documents, for example Google and Slack with the AgentCore Code Interpreter and without Share. A `configure`
+  container writes the document to `/config/bymorning.jsonc` and the Gateway reads it there. The image declares
+  `/config` as a volume owned by its runtime user, so on ECS no container runs as root (image security check
+  `SEC-IMG-13`). `installation_config` cannot be combined with `cui_profile`.
 
 ### Changed
 
