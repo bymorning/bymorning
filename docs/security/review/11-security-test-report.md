@@ -4,7 +4,7 @@ title: Security Test Report
 
 # Security Test Report
 
-The security suites below carry stable `SEC-*` identifiers, 124 numbered
+The security suites below carry stable `SEC-*` identifiers, 125 numbered
 checks in the application and image, plus the AWS and Azure installer tests.
 Each row's result is recorded at the release commit. The image, installer,
 and browser suites run in the release workflow, the image suites against the

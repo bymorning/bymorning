@@ -91,7 +91,7 @@ application carries the version from the root `package.json`
   Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
 - The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
   was treated as a server route; only the Vite dev server served it.
-- The security test report lists the image check for `/config` and counts 124 numbered checks; it still said 121
+- The security test report lists the image check for `/config` and counts 125 numbered checks; it still said 121
   after `SEC-OAUTH-01` and `SEC-INST-08` were added. The `/config` check is `SEC-IMG-14`, because `SEC-IMG-13` was
   retired in 1.3.1 and an ID is never reused.
 
