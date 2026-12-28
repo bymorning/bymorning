@@ -50,6 +50,8 @@ application carries the version from the root `package.json`
   fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
   those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next
   Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
+- The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
+  was treated as a server route; only the Vite dev server served it.
 
 ### Security
 
