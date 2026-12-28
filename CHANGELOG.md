@@ -16,6 +16,12 @@ application carries the version from the root `package.json`
   outside the allowlist falls back to random selection among the allowed providers. An empty allowlist, including an
   empty intersection, disables web search and refuses every provider. The Console's Installation Policy page
   replaces the web search switch with Unrestricted, Off, and Allowlist choices.
+- The AWS installer takes your own installation document in `installation_config`, as the Helm chart's
+  `installationConfig` does (#67). An AWS installation can now load another set of plugins than the image's three
+  documents, for example Google and Slack with the AgentCore Code Interpreter and without Share. A `configure`
+  container writes the document to `/config/bymorning.jsonc` and the Gateway reads it there. The image declares
+  `/config` as a volume owned by its runtime user, so on ECS no container runs as root (image security check
+  `SEC-IMG-13`). `installation_config` cannot be combined with `cui_profile`.
 - Web search through Amazon Bedrock AgentCore Web Search (#68), which AWS serves from its own index, including in
   AWS GovCloud (US). The new bundled plugin `@bymorning/plugin-websearch-agentcore` registers the `agentcore`
   provider. It sends each query to an AgentCore Gateway as one MCP `tools/call`, signed with SigV4 using the AWS SDK
@@ -36,8 +42,12 @@ application carries the version from the root `package.json`
 - Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which
   `@opencode/ai` 2.x stops exporting (#43). Core resolves the deployment's AWS credentials through a new
   `AwsCredential` authority whose source each host binds (the AWS SDK default chain, now in `@bymorning/backend-aws`),
-  and signs with `aws4fetch` directly. Credentials are still resolved per request; endpoints, FIPS hostnames, and
-  errors are unchanged.
+  and signs with `aws4fetch` directly. Endpoints, FIPS hostnames, and errors are unchanged.
+- Deployment AWS credentials are reused until 5 minutes before they expire, instead of running the AWS SDK default
+  chain for every Bedrock request (#75). Web-identity hosts (Kubernetes, Azure) make one STS
+  `AssumeRoleWithWebIdentity` call per credential lifetime instead of one per request, and requests that arrive
+  during a refresh share it. Credentials without an expiration (static keys in the environment or the shared
+  credentials file) are still read again on every request, so rotated keys apply without a restart.
 - Effect moves from 4.0.0-rc.112 to 4.1.0 and the model library from the unpublished `@opencode-ai/ai` and
   `@opencode-ai/codemode` betas to `@opencode/ai` and `@opencode/codemode` 2.4.4 (#43). The two local library fixes
   (OpenAI-compatible tool calls that reuse one index; a Bedrock token quota classified as a rate limit) are carried
@@ -80,6 +90,9 @@ application carries the version from the root `package.json`
 ### Security
 
 - POA&M-13 now lists one pre-release dependency, Drizzle ORM. Effect and the model library are GA releases.
+- DOMPurify is 3.5.0 everywhere, including under `mermaid` and `blume`. The 3.5.0 bumps in `packages/web` and
+  `packages/session-ui` had no effect: the root override added for the 1.3.1 advisories still pinned 3.4.17, and
+  `bun.lock` kept it. The override and the lockfile now name 3.5.0.
 
 ## [1.3.4] — 2026-11-10
 

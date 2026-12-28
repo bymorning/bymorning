@@ -116,6 +116,7 @@ The example's `terraform.tfvars.example` lists every setting. The ones you are m
 | `code_interpreter`             | `false`        | Adds an AgentCore Code Interpreter that opens no network connections (DNS still resolves). |
 | `web_search`                   | `false`        | AgentCore Web Search through an IAM-authorized Gateway; needs `code_interpreter`.          |
 | `cui_profile`                  | `false`        | The CUI profile: AgentCore only, no public Session links or Google plugin.                 |
+| `installation_config`          | none           | Your own installation document instead of the image's. Not with `cui_profile`.             |
 | `database.multi_az`            | `false`        | A standby in a second Availability Zone.                                                   |
 | `database.instance_class`      | `db.t4g.small` | The RDS instance size.                                                                     |
 | `database.deletion_protection` | `true`         | Set `false` and apply before destroying.                                                   |
@@ -124,6 +125,43 @@ The example's `terraform.tfvars.example` lists every setting. The ones you are m
 | `fips_endpoints`               | by Region      | On in GovCloud and US commercial Regions, off elsewhere; `false` turns it off in the US.   |
 | `login_banner`                 | none           | A system use notification acknowledged before sign-in.                                     |
 | `setup_token`                  | generated      | Your own Setup token instead of the generated one.                                         |
+
+### Your own installation document
+
+The image ships three installation documents, and `code_interpreter` and `cui_profile` choose one. To load another set
+of plugins, set `installation_config` to the full text of an installation document, as the Helm chart's
+`installationConfig` does. For example, Google and Slack with the AgentCore Code Interpreter, and without public Session
+links:
+
+```hcl
+code_interpreter    = true
+installation_config = <<-EOT
+  {
+    "plugins": [
+      "@bymorning/plugin-google",
+      "@bymorning/plugin-slack",
+      {
+        "package": "@bymorning/plugin-code-interpreter-agentcore",
+        "options": {
+          "identifier": { "env": "CODE_INTERPRETER_ID" },
+          "region": { "env": "AWS_REGION" }
+        }
+      }
+    ],
+    "code_interpreter": { "implementation": "agentcore" }
+  }
+  EOT
+```
+
+In `terraform.tfvars` the document is a heredoc as above. In a module block, `file("bymorning.jsonc")` or
+`jsonencode({ ... })` works too.
+
+A `configure` container writes the document to `/config/bymorning.jsonc` in the task and exits, and the Gateway starts
+with `BYMORNING_CONFIG` pointing there. Plugins load only if the image bundles them and the Installation Policy admits
+them. The document is stored in the task definition and in Terraform state, so reference secrets with
+`{ "env": "NAME" }` and never put them in the document. Changing the document starts a new task, as an upgrade does.
+Use an image from the same release as the installer: older images do not declare the `/config` volume, and `configure`
+then fails, so the Gateway never starts.
 
 ### Web search
 
@@ -136,6 +174,9 @@ the plugin registers no provider. Check that AgentCore Web Search is available i
 The built-in web search providers (Exa, Firecrawl, Parallel, Tavily) stay registered and are third-party services.
 To keep every query in AWS, the Installation Admin sets the Installation Policy's web search allowlist to `agentcore`
 (Console, Installation Policy, Web search: Allowlist).
+
+With `installation_config`, list `"@bymorning/plugin-websearch-agentcore"` in your document to use the gateway. The
+plugin reads `WEB_SEARCH_GATEWAY_URL` itself, so it needs no options.
 
 ## Upgrade
 

@@ -264,6 +264,18 @@ else
   report SEC-IMG-11 fail "RDS CA bundle: count=$count us-east-1=$commercial us-gov-west-1=$govwest us-gov-east-1=$goveast govverify ok=$govok fail=$govbad: $(echo "$bundle" | grep -v '^cn=' | tr '\n' ' ')"
 fi
 
+# [SEC-IMG-13] /config is a declared volume owned by the runtime user. On ECS Fargate a
+# task volume starts out as a copy of the image path only when the image declares it,
+# so the AWS installer's non-root `configure` container can write the installation
+# document there; elsewhere it would be root-owned.
+volumes=$(docker image inspect "$image" --format '{{json .Config.Volumes}}')
+config_dir=$(sh_in 'stat -c "%u:%g %a" /config' 2>&1 || true)
+if [ "$volumes" = '{"/config":{}}' ] && [ "$config_dir" = "65532:65532 755" ]; then
+  report SEC-IMG-13 ok "/config is the only declared volume, owned by 65532:65532 with mode 755"
+else
+  report SEC-IMG-13 fail "volumes=$volumes /config=$config_dir, expected {\"/config\":{}} and 65532:65532 755"
+fi
+
 note ""
 if [ "$failures" -gt 0 ]; then
   note "image security: $failures of $checks checks FAILED"

@@ -44,14 +44,15 @@ module "bymorning" {
   assign_public_ip         = var.assign_public_ip
   allowed_cidrs            = var.allowed_cidrs
 
-  bedrock_model_arns = var.bedrock_model_arns
-  code_interpreter   = var.code_interpreter
-  web_search         = var.web_search
-  cui_profile        = var.cui_profile
-  setup_token        = var.setup_token
-  login_banner       = var.login_banner
-  database           = var.database
-  task               = var.task
-  fips_endpoints     = var.fips_endpoints
-  log_retention_days = var.log_retention_days
+  bedrock_model_arns  = var.bedrock_model_arns
+  code_interpreter    = var.code_interpreter
+  web_search          = var.web_search
+  cui_profile         = var.cui_profile
+  installation_config = var.installation_config
+  setup_token         = var.setup_token
+  login_banner        = var.login_banner
+  database            = var.database
+  task                = var.task
+  fips_endpoints      = var.fips_endpoints
+  log_retention_days  = var.log_retention_days
 }

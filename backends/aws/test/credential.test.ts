@@ -4,7 +4,7 @@ import { promisify } from "node:util"
 import { expect, test } from "vitest"
 
 for (const mode of ["container", "web-identity", "shared-file"])
-  test(`the default chain resolves ${mode} credentials afresh on every call`, async ({ signal }) => {
+  test(`the default chain reuses ${mode} credentials only while they are far from expiry`, async ({ signal }) => {
     const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("AWS_")))
     const { stdout } = await promisify(execFile)(
       "bun",
@@ -21,5 +21,5 @@ for (const mode of ["container", "web-identity", "shared-file"])
         },
       },
     )
-    expect(stdout).toContain("Default chain resolved refreshed credentials and failed closed")
+    expect(stdout).toContain("Default chain reused, refreshed, and failed closed")
   }, 30_000)

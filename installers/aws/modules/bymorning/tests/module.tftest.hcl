@@ -149,6 +149,14 @@ run "govcloud" {
     condition     = length(aws_bedrockagentcore_code_interpreter.main) == 0
     error_message = "The Code Interpreter is off by default."
   }
+  assert {
+    condition = alltrue([
+      length(aws_ecs_task_definition.gateway.volume) == 0,
+      [for container in jsondecode(aws_ecs_task_definition.gateway.container_definitions) : container.name] == ["migrate", "gateway"],
+      !contains(keys(jsondecode(aws_ecs_task_definition.gateway.container_definitions)[1]), "mountPoints"),
+    ])
+    error_message = "Without installation_config the task has no volume and no configure container."
+  }
 }
 
 run "govcloud_fips_cannot_be_disabled" {
@@ -288,6 +296,68 @@ run "cui_profile_needs_the_code_interpreter" {
     cui_profile = true
   }
   expect_failures = [var.cui_profile]
+}
+
+run "installation_config" {
+  command = apply
+  variables {
+    code_interpreter    = true
+    installation_config = "{ \"plugins\": [\"@bymorning/plugin-google\", \"@bymorning/plugin-slack\"] }"
+  }
+  assert {
+    condition = alltrue([
+      local.environment.BYMORNING_CONFIG == "/config/bymorning.jsonc",
+      contains(keys(local.environment), "CODE_INTERPRETER_ID"),
+      !contains(keys(local.environment), "INSTALLATION_CONFIG"),
+    ])
+    error_message = "The Gateway reads the supplied document, and is still told about the Code Interpreter."
+  }
+  assert {
+    condition = alltrue([
+      [for volume in aws_ecs_task_definition.gateway.volume : volume.name] == ["installation"],
+      jsondecode(aws_ecs_task_definition.gateway.container_definitions)[1].dependsOn == [
+        { containerName = "migrate", condition = "SUCCESS" },
+        { containerName = "configure", condition = "SUCCESS" },
+      ],
+      jsondecode(aws_ecs_task_definition.gateway.container_definitions)[1].mountPoints == [
+        { sourceVolume = "installation", containerPath = "/config", readOnly = true },
+      ],
+    ])
+    error_message = "The Gateway starts after configure succeeds and mounts the installation volume read-only."
+  }
+  assert {
+    condition = alltrue([
+      jsondecode(aws_ecs_task_definition.gateway.container_definitions)[2].name == "configure",
+      jsondecode(aws_ecs_task_definition.gateway.container_definitions)[2].image == var.image,
+      jsondecode(aws_ecs_task_definition.gateway.container_definitions)[2].essential == false,
+      !contains(keys(jsondecode(aws_ecs_task_definition.gateway.container_definitions)[2]), "user"),
+      jsondecode(aws_ecs_task_definition.gateway.container_definitions)[2].environment == [
+        { name = "INSTALLATION_CONFIG", value = var.installation_config },
+      ],
+      jsondecode(aws_ecs_task_definition.gateway.container_definitions)[2].mountPoints == [
+        { sourceVolume = "installation", containerPath = "/config", readOnly = false },
+      ],
+    ])
+    error_message = "configure runs the Gateway image as its runtime user and writes the document to the volume."
+  }
+}
+
+run "installation_config_excludes_cui_profile" {
+  command = plan
+  variables {
+    code_interpreter    = true
+    cui_profile         = true
+    installation_config = "{ \"plugins\": [] }"
+  }
+  expect_failures = [var.installation_config]
+}
+
+run "installation_config_cannot_be_blank" {
+  command = plan
+  variables {
+    installation_config = "  "
+  }
+  expect_failures = [var.installation_config]
 }
 
 run "tag_only_image_refused" {

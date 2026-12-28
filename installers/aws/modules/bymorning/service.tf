@@ -37,17 +37,32 @@ locals {
       TLS_CERT              = tls_self_signed_cert.listener.cert_pem
       TRUSTED_PROXIES       = data.aws_vpc.this.cidr_block
       BYMORNING_CONFIG      = local.config_file
-      # Referenced by the AgentCore installation documents.
+      # Read by the AgentCore Web Search plugin; "off" registers no provider.
       WEB_SEARCH_GATEWAY_URL = local.web_search_gateway_url
     },
     var.code_interpreter ? { CODE_INTERPRETER_ID = aws_bedrockagentcore_code_interpreter.main[0].code_interpreter_id } : {},
     var.login_banner == "" ? {} : { LOGIN_BANNER = var.login_banner },
   )
+  # installation_config travels as plain environment of `configure` alone: the document
+  # holds no secrets, which it references with { env = "NAME" }. The image declares
+  # /config as a volume owned by its runtime user, so the Fargate bind mount there is
+  # writable without running anything as root.
+  configure = local.custom_config ? [{
+    name             = "configure"
+    image            = var.image
+    essential        = false
+    command          = ["node", "-e", "require('node:fs').writeFileSync('/config/bymorning.jsonc', process.env.INSTALLATION_CONFIG)"]
+    environment      = [{ name = "INSTALLATION_CONFIG", value = var.installation_config }]
+    mountPoints      = [{ sourceVolume = "installation", containerPath = "/config", readOnly = false }]
+    logConfiguration = local.log_configuration
+  }] : []
   health_check = "require('node:https').get({ host: '127.0.0.1', port: ${local.port}, path: '/system/health', rejectUnauthorized: false }, (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"
 }
 
-# One task, two containers from the same image: `migrate` applies the database
-# migrations and exits; `gateway` starts only after it succeeds.
+# One task, containers from the same image: `migrate` applies the database
+# migrations and exits; with installation_config, `configure` writes the document to
+# the `installation` volume and exits; `gateway` starts only after both succeed. The
+# document is part of the task definition, so changing it rolls the task.
 resource "aws_ecs_task_definition" "gateway" {
   family                   = "${var.name}-gateway"
   cpu                      = tostring(var.task.cpu)
@@ -60,7 +75,13 @@ resource "aws_ecs_task_definition" "gateway" {
     cpu_architecture        = "X86_64"
     operating_system_family = "LINUX"
   }
-  container_definitions = jsonencode([
+  dynamic "volume" {
+    for_each = local.custom_config ? ["installation"] : []
+    content {
+      name = volume.value
+    }
+  }
+  container_definitions = jsonencode(concat([
     {
       name             = "migrate"
       image            = var.image
@@ -69,11 +90,11 @@ resource "aws_ecs_task_definition" "gateway" {
       secrets          = [{ name = "DATABASE_URL", valueFrom = "${local.secret}:DATABASE_URL::" }]
       logConfiguration = local.log_configuration
     },
-    {
+    merge({
       name            = "gateway"
       image           = var.image
       essential       = true
-      dependsOn       = [{ containerName = "migrate", condition = "SUCCESS" }]
+      dependsOn       = [for name in concat(["migrate"], local.custom_config ? ["configure"] : []) : { containerName = name, condition = "SUCCESS" }]
       linuxParameters = { initProcessEnabled = true }
       portMappings    = [{ protocol = "tcp", containerPort = local.port }]
       environment     = [for name, value in local.environment : { name = name, value = value }]
@@ -88,8 +109,8 @@ resource "aws_ecs_task_definition" "gateway" {
         startPeriod = 60
       }
       logConfiguration = local.log_configuration
-    },
-  ])
+    }, local.custom_config ? { mountPoints = [{ sourceVolume = "installation", containerPath = "/config", readOnly = true }] } : {}),
+  ], local.configure))
 }
 
 # One running task: OAuth callbacks and the scheduler are process-local, so two

@@ -76,6 +76,11 @@ variable "cui_profile" {
   default = false
 }
 
+variable "installation_config" {
+  type    = string
+  default = null
+}
+
 variable "setup_token" {
   type      = string
   default   = null
