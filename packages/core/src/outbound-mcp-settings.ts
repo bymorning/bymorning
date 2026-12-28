@@ -8,7 +8,6 @@ import type { Config } from "./config.js"
 import type { Credential } from "./credential.js"
 import { Integration } from "./integration.js"
 import { Mcp } from "./mcp.js"
-import { McpHeaders } from "./mcp/headers.js"
 
 const NameSchema = Schema.Trim.check(
   Schema.makeFilter((name) =>
@@ -81,14 +80,16 @@ export const put = Effect.fn("OutboundMCPSettings.put")(function* (
   const server = {
     type: "remote",
     url: url.href,
-    ...(input.headers === undefined || Object.keys(input.headers).length === 0 ? {} : { headers: { ...input.headers } }),
+    ...(input.headers === undefined || Object.keys(input.headers).length === 0
+      ? {}
+      : { headers: { ...input.headers } }),
     ...(input.oauth === undefined ? {} : { oauth: input.oauth }),
     ...(input.codemode === undefined ? {} : { codemode: input.codemode }),
     ...(input.disabled === undefined ? {} : { disabled: input.disabled }),
     ...(input.sigv4 === undefined ? {} : { sigv4: input.sigv4 }),
   } satisfies ConfigMCP.Remote
   if (server.sigv4 !== undefined) {
-    const kind = McpHeaders.kind(server)
+    const kind = Mcp.McpHeaders.kind(server)
     if (kind.type === "invalid") return yield* new InvalidInputError({ message: kind.message })
   }
   yield* config.mcp.put(decoded.value, server, actor)
@@ -114,4 +115,4 @@ export const prune = Effect.fn("OutboundMCPSettings.prune")(function* (
 })
 
 const authentication = (server: ConfigMCP.Remote) =>
-  JSON.stringify({ kind: McpHeaders.kind(server).type, sigv4: server.sigv4 })
+  JSON.stringify({ kind: Mcp.McpHeaders.kind(server).type, sigv4: server.sigv4 })
