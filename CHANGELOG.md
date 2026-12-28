@@ -21,7 +21,7 @@ application carries the version from the root `package.json`
   documents, for example Google and Slack with the AgentCore Code Interpreter and without Share. A `configure`
   container writes the document to `/config/bymorning.jsonc` and the Gateway reads it there. The image declares
   `/config` as a volume owned by its runtime user, so on ECS no container runs as root (image security check
-  `SEC-IMG-13`). `installation_config` cannot be combined with `cui_profile`.
+  `SEC-IMG-14`). `installation_config` cannot be combined with `cui_profile`.
 - Web search through Amazon Bedrock AgentCore Web Search (#68), which AWS serves from its own index, including in
   AWS GovCloud (US). The new bundled plugin `@bymorning/plugin-websearch-agentcore` registers the `agentcore`
   provider. It sends each query to an AgentCore Gateway as one MCP `tools/call`, signed with SigV4 using the AWS SDK
@@ -86,6 +86,9 @@ application carries the version from the root `package.json`
   Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
 - The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
   was treated as a server route; only the Vite dev server served it.
+- The security test report lists the image check for `/config` and counts 124 numbered checks; it still said 121
+  after `SEC-OAUTH-01` and `SEC-INST-08` were added. The `/config` check is `SEC-IMG-14`, because `SEC-IMG-13` was
+  retired in 1.3.1 and an ID is never reused.
 
 ### Security
 
