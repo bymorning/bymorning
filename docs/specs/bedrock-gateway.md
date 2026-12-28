@@ -50,7 +50,7 @@ resolution, and changed credentials on successive signatures.
   providers, canonical `LLMRequest`/`StreamEvent` types, and the Effect `AI` service.
   ByMorning does not use the library's Bedrock authentication: deployment
   credentials come from Core's `AwsCredential` (the host binds the AWS SDK
-  default chain from `@bymorning/backend-aws`, resolved per request), and the
+  default chain from `@bymorning/backend-aws`, reused until near expiry), and the
   middleware signs with `SigV4.sign` (`@bymorning/util/aws/sigv4`, `aws4fetch`).
 - That package provides outbound request lowering and inbound provider event
   parsing. Gateway caller-request decoding and caller-response encoding remain

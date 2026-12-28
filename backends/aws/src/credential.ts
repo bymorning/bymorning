@@ -2,11 +2,15 @@
  * AWS SDK default credential chain as the deployment's AwsCredential source:
  * environment variables, shared config and SSO caches, web identity tokens
  * (Kubernetes and Azure federation), process credentials, and container or
- * instance metadata (ECS task role). A fresh chain runs on every call, and
- * `ignoreCache` bypasses the SDK's per-process file cache, so credentials
- * rotated on disk without an expiration (for example shared-config keys
- * rewritten by a corporate SSO tool, or `aws sso login`) are always re-read.
- * Either alone pins the first read for the process lifetime.
+ * instance metadata (ECS task role).
+ *
+ * The last result is reused while its expiration is more than
+ * `refreshMargin` away, so a web-identity host makes one STS round trip per
+ * credential lifetime instead of one per request. A result without an
+ * expiration (static keys from the environment or the shared credentials
+ * file) is never reused: the chain runs again on the next call, and
+ * `ignoreCache` bypasses the SDK's per-process file cache, so keys rotated on
+ * disk (for example by a corporate SSO tool, or `aws sso login`) are re-read.
  */
 import { fromNodeProviderChain } from "@aws-sdk/credential-providers"
 import { AwsCredential } from "@bymorning/core/aws-credential"
@@ -19,15 +23,39 @@ const errorName = (cause: unknown) =>
 /** The chain failed; carries only the SDK error class name. Private: callers see AwsCredential.UnavailableError. */
 class ChainError extends Data.TaggedError("ChainError")<{ readonly kind: string }> {}
 
+/** What one chain run returns: keys, optional session token, optional expiration. */
+type Identity = Awaited<ReturnType<ReturnType<typeof fromNodeProviderChain>>>
+
+/** A credential this close to its expiration is refreshed before use. */
+const refreshMargin = 5 * 60_000
+
+/** The last credential the chain returned, and the chain run in flight. Process-wide, like the chain itself. */
+let current: Identity | undefined
+let pending: Promise<Identity> | undefined
+
 /**
- * AWS SDK default chain, resolved afresh per call. The chain itself honors
+ * The current credential while it is still valid past the margin, otherwise
+ * one chain run shared by every caller that arrives while it is in flight. A
+ * failed run fails each of those callers and leaves nothing new to reuse.
+ */
+const identity = (): Promise<Identity> => {
+  if (current?.expiration !== undefined && current.expiration.getTime() - Date.now() > refreshMargin)
+    return Promise.resolve(current)
+  pending ??= fromNodeProviderChain({ ignoreCache: true })()
+    .then((identity) => (current = identity))
+    .finally(() => (pending = undefined))
+  return pending
+}
+
+/**
+ * AWS SDK default chain, reused until near expiry. The chain itself honors
  * AWS_PROFILE, AWS_ROLE_ARN with AWS_WEB_IDENTITY_TOKEN_FILE, and the ECS
  * container-credentials variables, so hosts pass nothing.
  */
 export const chain: AwsCredential.Source = {
   resolve: () =>
     Effect.tryPromise({
-      try: () => fromNodeProviderChain({ ignoreCache: true })(),
+      try: identity,
       catch: (cause) => new ChainError({ kind: errorName(cause) }),
     }).pipe(
       // One trace naming the SDK error class (`CredentialsProviderError`, a

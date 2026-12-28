@@ -12,8 +12,12 @@ application carries the version from the root `package.json`
 - Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which
   `@opencode/ai` 2.x stops exporting (#43). Core resolves the deployment's AWS credentials through a new
   `AwsCredential` authority whose source each host binds (the AWS SDK default chain, now in `@bymorning/backend-aws`),
-  and signs with `aws4fetch` directly. Credentials are still resolved per request; endpoints, FIPS hostnames, and
-  errors are unchanged.
+  and signs with `aws4fetch` directly. Endpoints, FIPS hostnames, and errors are unchanged.
+- Deployment AWS credentials are reused until 5 minutes before they expire, instead of running the AWS SDK default
+  chain for every Bedrock request (#75). Web-identity hosts (Kubernetes, Azure) make one STS
+  `AssumeRoleWithWebIdentity` call per credential lifetime instead of one per request, and requests that arrive
+  during a refresh share it. Credentials without an expiration (static keys in the environment or the shared
+  credentials file) are still read again on every request, so rotated keys apply without a restart.
 - Effect moves from 4.0.0-rc.112 to 4.1.0 and the model library from the unpublished `@opencode-ai/ai` and
   `@opencode-ai/codemode` betas to `@opencode/ai` and `@opencode/codemode` 2.4.4 (#43). The two local library fixes
   (OpenAI-compatible tool calls that reuse one index; a Bedrock token quota classified as a rate limit) are carried

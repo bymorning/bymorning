@@ -18,6 +18,8 @@ const roleARN = "arn:aws:iam::123456789012:role/fixture-bedrock"
 await Effect.runPromise(
   Effect.gen(function* () {
     let generation = 1
+    // Inside the source's 5-minute refresh margin first, then a normal hour.
+    let lifetime = 2 * 60_000
     let received = 0
     const server = yield* Effect.acquireRelease(
       Effect.promise(
@@ -37,7 +39,7 @@ await Effect.runPromise(
                   assert.equal(request.headers.authorization, undefined)
                   response.setHeader("content-type", "text/xml")
                   response.end(
-                    `<AssumeRoleWithWebIdentityResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><AssumeRoleWithWebIdentityResult><Credentials><AccessKeyId>metadata-${generation}</AccessKeyId><SecretAccessKey>metadata-secret</SecretAccessKey><SessionToken>token-${generation}</SessionToken><Expiration>${new Date(Date.now() + 3_600_000).toISOString()}</Expiration></Credentials><AssumedRoleUser><AssumedRoleId>AROAFIXTURE:session</AssumedRoleId><Arn>${roleARN}</Arn></AssumedRoleUser></AssumeRoleWithWebIdentityResult></AssumeRoleWithWebIdentityResponse>`,
+                    `<AssumeRoleWithWebIdentityResponse xmlns="https://sts.amazonaws.com/doc/2011-06-15/"><AssumeRoleWithWebIdentityResult><Credentials><AccessKeyId>metadata-${generation}</AccessKeyId><SecretAccessKey>metadata-secret</SecretAccessKey><SessionToken>token-${generation}</SessionToken><Expiration>${new Date(Date.now() + lifetime).toISOString()}</Expiration></Credentials><AssumedRoleUser><AssumedRoleId>AROAFIXTURE:session</AssumedRoleId><Arn>${roleARN}</Arn></AssumedRoleUser></AssumeRoleWithWebIdentityResult></AssumeRoleWithWebIdentityResponse>`,
                   )
                 })
                 return
@@ -48,7 +50,7 @@ await Effect.runPromise(
                   AccessKeyId: `metadata-${generation}`,
                   SecretAccessKey: "metadata-secret",
                   Token: `token-${generation}`,
-                  Expiration: new Date(Date.now() + 3_600_000).toISOString(),
+                  Expiration: new Date(Date.now() + lifetime).toISOString(),
                 }),
               )
             })
@@ -60,40 +62,53 @@ await Effect.runPromise(
     const address = server.address()
     assert(address && typeof address === "object")
     const sharedFile = join(mkdtempSync(join(tmpdir(), "credential-shared-")), "credentials")
-    const writeShared = (version: number) =>
-      writeFileSync(
-        sharedFile,
-        `[default]\naws_access_key_id = metadata-${version}\naws_secret_access_key = metadata-secret\naws_session_token = token-${version}\n`,
-      )
+    const sharedCredentials = (version: number) =>
+      `[default]\naws_access_key_id = metadata-${version}\naws_secret_access_key = metadata-secret\naws_session_token = token-${version}\n`
+    const tokenFile = join(mkdtempSync(join(tmpdir(), "credential-web-identity-")), "token")
+    writeFileSync(tokenFile, webIdentityToken)
     if (mode === "shared-file") process.env.AWS_SHARED_CREDENTIALS_FILE = sharedFile
-    else if (mode === "web-identity") {
-      const file = join(mkdtempSync(join(tmpdir(), "credential-web-identity-")), "token")
-      writeFileSync(file, webIdentityToken)
-      process.env.AWS_ENDPOINT_URL_STS = `http://127.0.0.1:${address.port}`
-      process.env.AWS_ROLE_ARN = roleARN
-      process.env.AWS_WEB_IDENTITY_TOKEN_FILE = file
-    } else process.env.AWS_CONTAINER_CREDENTIALS_FULL_URI = `http://127.0.0.1:${address.port}/credentials`
+    process.env.AWS_ENDPOINT_URL_STS = `http://127.0.0.1:${address.port}`
 
-    // Each call runs a fresh chain: a rotated credential is visible without a restart.
-    for (const version of [1, 2]) {
+    const resolve = chain.resolve(AwsRegion.make("eu-west-1"))
+    const issued = (version: number) => ({
+      accessKeyId: `metadata-${version}`,
+      secretAccessKey: "metadata-secret",
+      sessionToken: `token-${version}`,
+    })
+    const setSource = (version: number | undefined) => {
+      for (const name of ["AWS_CONTAINER_CREDENTIALS_FULL_URI", "AWS_ROLE_ARN", "AWS_WEB_IDENTITY_TOKEN_FILE"])
+        delete process.env[name]
+      if (mode === "shared-file") return writeFileSync(sharedFile, version === undefined ? "" : sharedCredentials(version))
+      if (version === undefined) return
       generation = version
-      if (mode === "shared-file") writeShared(version)
-      assert.deepEqual(yield* chain.resolve(AwsRegion.make("eu-west-1")), {
-        accessKeyId: `metadata-${version}`,
-        secretAccessKey: "metadata-secret",
-        sessionToken: `token-${version}`,
-      })
+      if (mode === "web-identity") {
+        process.env.AWS_ROLE_ARN = roleARN
+        process.env.AWS_WEB_IDENTITY_TOKEN_FILE = tokenFile
+      } else process.env.AWS_CONTAINER_CREDENTIALS_FULL_URI = `http://127.0.0.1:${address.port}/credentials`
     }
-    assert.equal(received, mode === "shared-file" ? 0 : 2)
+    // Shared files carry no expiration, so every call reads the file again.
+    const requests = (expiring: number) => (mode === "shared-file" ? 0 : expiring)
 
-    // With the source gone, the chain fails as UnavailableError and carries no detail.
-    server.close()
-    delete process.env.AWS_CONTAINER_CREDENTIALS_FULL_URI
-    delete process.env.AWS_ROLE_ARN
-    delete process.env.AWS_WEB_IDENTITY_TOKEN_FILE
-    writeFileSync(sharedFile, "")
-    const error = yield* Effect.flip(chain.resolve(AwsRegion.make("eu-west-1")))
+    // Concurrent first calls share one chain run.
+    setSource(1)
+    assert.deepEqual(yield* Effect.all([resolve, resolve], { concurrency: "unbounded" }), [issued(1), issued(1)])
+    assert.equal(received, requests(1))
+
+    // A credential near expiry is refreshed, not served; with the source gone the refresh fails closed.
+    setSource(undefined)
+    const error = yield* Effect.flip(resolve)
     assert.deepEqual({ ...error }, { _tag: "AwsCredential.UnavailableError" })
-    console.log("Default chain resolved refreshed credentials and failed closed")
+
+    // The source is back and the cached credential is still near expiry: the next call fetches the rotated one.
+    lifetime = 3_600_000
+    setSource(2)
+    assert.deepEqual(yield* resolve, issued(2))
+    assert.equal(received, requests(2))
+
+    // Well inside its lifetime, the credential is reused without asking the source. A shared file is read again.
+    setSource(3)
+    assert.deepEqual(yield* resolve, issued(mode === "shared-file" ? 3 : 2))
+    assert.equal(received, requests(2))
+    console.log("Default chain reused, refreshed, and failed closed")
   }).pipe(Effect.scoped),
 )
