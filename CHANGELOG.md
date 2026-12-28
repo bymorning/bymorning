@@ -44,6 +44,13 @@ application carries the version from the root `package.json`
     removed both from the schema runtime, so the generator now does the first itself, and `packages/schema` records
     each brand with a `brand` helper.
 
+### Fixed
+
+- OpenAI Chat, OpenAI Responses, and Google Generate requests translated to a Claude model on Amazon Bedrock no longer
+  fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
+  those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next
+  Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
+
 ### Security
 
 - POA&M-13 now lists one pre-release dependency, Drizzle ORM. Effect and the model library are GA releases.
