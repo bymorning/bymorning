@@ -215,6 +215,41 @@ describe("AgentCore WebSearch plugin", () => {
     }),
   )
 
+  const withGatewayEnv = <A, E, R>(value: string | undefined, effect: Effect.Effect<A, E, R>) =>
+    Effect.acquireUseRelease(
+      Effect.sync(() => {
+        const previous = process.env.WEB_SEARCH_GATEWAY_URL
+        if (value === undefined) delete process.env.WEB_SEARCH_GATEWAY_URL
+        else process.env.WEB_SEARCH_GATEWAY_URL = value
+        return previous
+      }),
+      () => effect,
+      (previous) =>
+        Effect.sync(() => {
+          if (previous === undefined) delete process.env.WEB_SEARCH_GATEWAY_URL
+          else process.env.WEB_SEARCH_GATEWAY_URL = previous
+        }),
+    )
+
+  it.effect("without a gateway option, registers nothing when WEB_SEARCH_GATEWAY_URL is unset", () =>
+    Effect.gen(function* () {
+      const { exit, added } = yield* withGatewayEnv(undefined, activate({}))
+      expect(Exit.isSuccess(exit)).toBe(true)
+      expect(added).toEqual([])
+    }),
+  )
+
+  it.effect("without a gateway option, uses WEB_SEARCH_GATEWAY_URL and validates it", () =>
+    Effect.gen(function* () {
+      expect((yield* withGatewayEnv(url, activate({}))).added.map((provider) => provider.id)).toEqual(["agentcore"])
+      expect((yield* withGatewayEnv("off", activate({}))).added).toEqual([])
+      const wrong = yield* withGatewayEnv("https://example.com/mcp", activate({}))
+      expect(Exit.isFailure(wrong.exit)).toBe(true)
+      // An explicit option wins over the environment.
+      expect((yield* withGatewayEnv(url, activate({ gateway: "off" }))).added).toEqual([])
+    }),
+  )
+
   it.effect("refuses a URL that is not an AgentCore gateway MCP endpoint", () =>
     Effect.gen(function* () {
       for (const gateway of [

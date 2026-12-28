@@ -105,9 +105,9 @@ const aws = {
   STORAGE_BUCKET: "test-bucket",
   AWS_REGION: "us-east-1",
   CREDENTIAL_KMS_KEY: kmsARN,
-  // Referenced by the default installation document (AgentCore).
+  // Referenced by the default installation document (AgentCore). Web search
+  // is off without WEB_SEARCH_GATEWAY_URL, so it is deliberately not set.
   CODE_INTERPRETER_ID: "test-resource",
-  WEB_SEARCH_GATEWAY_URL: "off",
 }
 const azure = {
   ...common,
@@ -638,11 +638,9 @@ describe("the production selection", () => {
 
   it.effect("[SEC-CFG-04] the bundled CUI document loads neither the Share nor the Google plugin", () =>
     Effect.gen(function* () {
-      const gateway = "https://web-search-abc123.gateway.bedrock-agentcore.us-gov-west-1.amazonaws.com/mcp"
       const cui = yield* loadConfiguration(document("bymorning.cui.jsonc"), {
         CODE_INTERPRETER_ID: "ci",
         AWS_REGION: "us-gov-west-1",
-        WEB_SEARCH_GATEWAY_URL: gateway,
       })
       // Tools exist only through loaded Plugins: with the Share and Google
       // plugins absent, the share Tool and the Gmail Tools are unavailable.
@@ -651,7 +649,7 @@ describe("the production selection", () => {
           package: "@bymorning/plugin-code-interpreter-agentcore",
           options: { identifier: "ci", region: "us-gov-west-1" },
         },
-        { package: "@bymorning/plugin-websearch-agentcore", options: { gateway } },
+        "@bymorning/plugin-websearch-agentcore",
       ])
       expect(JSON.stringify(cui.info)).not.toContain("plugin-share")
       expect(JSON.stringify(cui.info)).not.toContain("plugin-google")

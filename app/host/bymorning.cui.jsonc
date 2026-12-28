@@ -12,12 +12,9 @@
         "region": { "env": "AWS_REGION" },
       },
     },
-    {
-      // AgentCore Web Search. The AWS installer sets WEB_SEARCH_GATEWAY_URL to
-      // its gateway, or to "off" when web_search is not enabled.
-      "package": "@bymorning/plugin-websearch-agentcore",
-      "options": { "gateway": { "env": "WEB_SEARCH_GATEWAY_URL" } },
-    },
+    // AgentCore Web Search reads WEB_SEARCH_GATEWAY_URL, which the AWS installer
+    // sets when web_search is enabled; unset, it registers no provider.
+    "@bymorning/plugin-websearch-agentcore",
   ],
   "code_interpreter": { "implementation": "agentcore" },
 }

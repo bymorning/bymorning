@@ -29,9 +29,9 @@ application carries the version from the root `package.json`
 ### Changed
 
 - The image's AWS installation documents, `bymorning.jsonc` (the default) and `bymorning.cui.jsonc`, load the
-  AgentCore Web Search plugin and reference `WEB_SEARCH_GATEWAY_URL`. The AWS installer sets it. A deployment that
-  runs either document without the installer must now set `WEB_SEARCH_GATEWAY_URL`, to its gateway URL or to `off`,
-  or the Gateway refuses to start naming the variable.
+  AgentCore Web Search plugin, which reads `WEB_SEARCH_GATEWAY_URL`. The AWS installer sets it when `web_search` is
+  enabled. Unset, the plugin registers no provider, so existing deployments start unchanged with AgentCore web search
+  off. A value that is set must be a gateway URL or `off`, or the Gateway refuses to start.
 - The AWS installer needs the Terraform AWS provider 6.63.0 or later (was 6.55.0) for AgentCore connector targets.
 - Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which
   `@opencode/ai` 2.x stops exporting (#43). Core resolves the deployment's AWS credentials through a new
