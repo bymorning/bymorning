@@ -32,7 +32,7 @@ A suspended Account loses access to the whole Installation on its next request: 
 
 ## Installation Policy
 
-The Installation-owned restriction document constraining every Workspace's effective Config and admission behavior. It carries Provider admission (`providers.allow`), Plugins (an allowlist or off), web search (off), public Session sharing (off), account provisioning (`open` or `invite-only`), and invitation email domains. A locked capability is a mandatory installation restriction — the same semantics a mandatory Workspace restriction has — so a Workspace may tighten further, never loosen. Provisioning defaults to invite-only: a first login without an invitation is refused, and only an open policy lets an admitted-domain first login provision a new Workspace. Invitation domains default to the union of the enabled Auth Providers' admitted domains.
+The Installation-owned restriction document constraining every Workspace's effective Config and admission behavior. It carries Provider admission (`providers.allow`), Plugins (an allowlist or off), web search (off, or an allowlist of web search providers; a Workspace's own allowlist may only narrow it, and an empty result refuses every provider), public Session sharing (off), account provisioning (`open` or `invite-only`), and invitation email domains. A locked capability is a mandatory installation restriction — the same semantics a mandatory Workspace restriction has — so a Workspace may tighten further, never loosen. Provisioning defaults to invite-only: a first login without an invitation is refused, and only an open policy lets an admitted-domain first login provision a new Workspace. Invitation domains default to the union of the enabled Auth Providers' admitted domains.
 
 ## Setup
 
