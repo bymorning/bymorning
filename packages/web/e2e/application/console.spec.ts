@@ -130,9 +130,9 @@ test.describe("Installation Policy", () => {
     await expect(addWebSearch).toBeVisible()
 
     await page.goto(`/w/${workspace}/installation/policy`)
-    const websearch = page.getByRole("switch", { name: "Allow web search", exact: true })
-    await expect(websearch).toBeChecked()
-    await page.getByText("Allow web search", { exact: true }).click()
+    const websearch = page.getByRole("radiogroup", { name: "Web search", exact: true })
+    await expect(websearch.getByRole("radio", { name: /^Unrestricted/ })).toBeChecked()
+    await websearch.getByText("Off", { exact: true }).click()
     await page.getByRole("button", { name: "Save policy", exact: true }).click()
     await expect(page.getByText("Installation Policy updated", { exact: true })).toBeVisible()
 
@@ -145,8 +145,8 @@ test.describe("Installation Policy", () => {
 
     // Restore, so the Installation Policy is left as it was found.
     await page.goto(`/w/${workspace}/installation/policy`)
-    await expect(websearch).not.toBeChecked()
-    await page.getByText("Allow web search", { exact: true }).click()
+    await expect(websearch.getByRole("radio", { name: /^Off/ })).toBeChecked()
+    await websearch.getByText("Unrestricted", { exact: true }).click()
     await page.getByRole("button", { name: "Save policy", exact: true }).click()
     await expect(page.getByText("Installation Policy updated", { exact: true }).last()).toBeVisible()
     await page.goto(`/w/${workspace}`)
