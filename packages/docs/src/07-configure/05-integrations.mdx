@@ -144,6 +144,16 @@ Set `websearch` to a provider selection or `false`. If you omit it, the runtime 
 
 The provider ID is a string and must match a registered provider exactly. Configuration can name an unavailable provider, but a query then fails with provider-not-found. Tool Permission checks still apply independently of provider selection.
 
+Add `allow` to limit the Workspace to listed provider IDs:
+
+```jsonc title="Workspace configuration"
+{
+  "websearch": { "provider": "random", "allow": ["exa", "tavily"] }
+}
+```
+
+Providers outside `allow` are hidden from discovery and refused with provider-not-found, including when a query names one explicitly. A `provider` outside `allow` falls back to random selection among the allowed providers. The Installation Policy can set its own `websearch` allowlist. The effective allowlist is the intersection of both lists, and an empty intersection disables web search.
+
 Web-search credentials are server environment connections or stored Integration keys. You do not put them in the `websearch` object.
 
 | Provider | Environment variable | Request behavior without an active credential |

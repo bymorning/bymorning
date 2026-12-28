@@ -14,8 +14,11 @@ import { Installation } from "@bymorning/core/installation"
 import { Account } from "@bymorning/schema/account"
 import { Auth } from "@bymorning/schema/auth"
 import { AuthProvider as AuthProviderSchema } from "@bymorning/schema/auth-provider"
+import { ConfigSchema } from "@bymorning/schema/config"
 import { Provider } from "@bymorning/schema/provider"
+import { WebSearch } from "@bymorning/schema/websearch"
 import { Effect } from "effect"
+import { fileURLToPath } from "node:url"
 import { expect, test } from "vitest"
 import { TestApp } from "../../src/application.js"
 
@@ -309,6 +312,51 @@ test("[SEC-INST-07] a suspended Account is refused on its next request and its S
         app.client.account.suspend({ accountID: Account.ID.make("acc_0000000000000000000000000f") }),
       ).pipe(Effect.flip)
       expect(missing.cause).toMatchObject({ _tag: "Protocol.InputError" })
+    }).pipe(Effect.scoped),
+    { signal },
+  )
+})
+
+test("[SEC-INST-08] the Policy web-search allowlist limits the providers a Workspace can use", async ({ signal }) => {
+  const allowed = WebSearch.ID.make("fixture-allowed")
+  const blocked = WebSearch.ID.make("fixture-blocked")
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const app = yield* TestApp.make({
+        plugins: [fileURLToPath(new URL("../../src/websearch-plugin.ts", import.meta.url))],
+      })
+      yield* app.process(
+        Installation.Service.use((service) =>
+          service.policy.update({ provisioning: "open", websearch: { allow: [allowed] } }),
+        ),
+      )
+      const owner = yield* app.login()
+      const workspace = { account: { type: "account" as const, properties: { accountID: owner.properties.accountID } } }
+      const select = (websearch: ConfigSchema.Info["websearch"]) =>
+        app.workspace(
+          workspace,
+          Config.Service.use((config) =>
+            Effect.gen(function* () {
+              yield* config.update({ ...(yield* config.get), websearch }, owner)
+              return (yield* config.get).websearch
+            }),
+          ),
+        )
+
+      // A selected provider outside the allowlist becomes a random choice among the allowed.
+      expect(yield* select({ provider: blocked })).toEqual({ provider: "random", allow: [allowed] })
+      const providers = yield* Effect.tryPromise(() => app.client.websearch.providers())
+      expect(providers.map((provider) => provider.id)).toEqual([allowed])
+      const result = yield* Effect.tryPromise(() => app.client.websearch.query({ query: "policy" }))
+      expect(result.providerID).toBe(allowed)
+      // An explicit provider outside the allowlist is refused like an unregistered one.
+      yield* refused("InvalidRequestError", () => app.client.websearch.query({ query: "policy", providerID: blocked }))
+
+      // A Workspace allowlist narrows the Installation allowlist; an empty intersection refuses every provider.
+      expect(yield* select({ provider: "random", allow: [blocked] })).toEqual({ provider: "random", allow: [] })
+      yield* refused("ServiceUnavailableError", () => app.client.websearch.query({ query: "policy" }))
+      yield* refused("InvalidRequestError", () => app.client.websearch.query({ query: "policy", providerID: allowed }))
+      yield* refused("InvalidRequestError", () => app.client.websearch.query({ query: "policy", providerID: blocked }))
     }).pipe(Effect.scoped),
     { signal },
   )

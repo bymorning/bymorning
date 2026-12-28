@@ -105,7 +105,10 @@ export type PermissionEffect = "allow" | "deny" | "ask"
 
 export type ConfigPluginEntry = { package: string; options?: { [x: string]: any } | undefined }
 
-export type ConfigWebSearchInfo = { provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+export type ConfigWebSearchInfo = {
+  provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+  allow?: Array<string & Brand.Brand<"WebSearch.ID">>
+}
 
 export type ModelCustom = {
   provider: string & Brand.Brand<"Provider.Name">
@@ -3126,7 +3129,7 @@ export type InstallationAdminRevokeOutput = InstallationAdminList
 export type InstallationPolicyGetOutput = {
   providers?: { allow?: Array<string & Brand.Brand<"Provider.Name">> }
   plugins?: "off" | { allow: Array<string> }
-  websearch?: "off"
+  websearch?: "off" | { allow: Array<string & Brand.Brand<"WebSearch.ID">> }
   share?: "off"
   provisioning?: "open" | "invite-only"
   invitations?: { domains?: Array<string> }
@@ -3136,7 +3139,7 @@ export type InstallationPolicyUpdateInput = {
   readonly providers?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
-    readonly websearch?: "off"
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
@@ -3144,7 +3147,7 @@ export type InstallationPolicyUpdateInput = {
   readonly plugins?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
-    readonly websearch?: "off"
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
@@ -3152,7 +3155,7 @@ export type InstallationPolicyUpdateInput = {
   readonly websearch?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
-    readonly websearch?: "off"
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
@@ -3160,7 +3163,7 @@ export type InstallationPolicyUpdateInput = {
   readonly share?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
-    readonly websearch?: "off"
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
@@ -3168,7 +3171,7 @@ export type InstallationPolicyUpdateInput = {
   readonly provisioning?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
-    readonly websearch?: "off"
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
@@ -3176,7 +3179,7 @@ export type InstallationPolicyUpdateInput = {
   readonly invitations?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
-    readonly websearch?: "off"
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
@@ -3186,7 +3189,7 @@ export type InstallationPolicyUpdateInput = {
 export type InstallationPolicyUpdateOutput = {
   providers?: { allow?: Array<string & Brand.Brand<"Provider.Name">> }
   plugins?: "off" | { allow: Array<string> }
-  websearch?: "off"
+  websearch?: "off" | { allow: Array<string & Brand.Brand<"WebSearch.ID">> }
   share?: "off"
   provisioning?: "open" | "invite-only"
   invitations?: { domains?: Array<string> }
@@ -3423,7 +3426,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -3552,7 +3560,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -3681,7 +3694,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -3810,7 +3828,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -3939,7 +3962,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -4068,7 +4096,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -4197,7 +4230,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -4326,7 +4364,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -4455,7 +4498,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -4584,7 +4632,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -4713,7 +4766,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -4842,7 +4900,12 @@ export type ApiConfigUpdateInput = {
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
     }
-    readonly websearch?: false | { readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">) }
+    readonly websearch?:
+      | false
+      | {
+          readonly provider: "random" | ((string & {}) & Brand.Brand<"WebSearch.ID">)
+          readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+        }
     readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
     readonly gateway?: {
       readonly limits?: { readonly rpm?: number; readonly tpm?: number }

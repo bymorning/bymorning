@@ -1,6 +1,7 @@
 import type { ByMorningClient } from "@bymorning/client"
 import { AuthProvider } from "@bymorning/schema/auth-provider"
 import type { Provider } from "@bymorning/schema/provider"
+import type { WebSearch } from "@bymorning/schema/websearch"
 import { Option, Schema } from "effect"
 import { Match, Show, Switch, createMemo, onCleanup, onMount, type JSX } from "solid-js"
 import { createStore } from "solid-js/store"
@@ -21,13 +22,16 @@ import "./route.css"
 type PolicyData = Awaited<ReturnType<ByMorningClient["installation"]["policy"]["get"]>>
 type PolicyInput = Parameters<ByMorningClient["installation"]["policy"]["update"]>[0]
 
+type Mode = "unrestricted" | "off" | "allowlist"
+
 interface State {
   readonly phase: "loading" | "ready" | "error"
   readonly provisioning: "invite-only" | "open"
   readonly share: boolean
-  readonly websearch: boolean
+  readonly websearchMode: Mode
+  readonly websearchAllow: string
   readonly providersAllow: string
-  readonly pluginsMode: "unrestricted" | "off" | "allowlist"
+  readonly pluginsMode: Mode
   readonly pluginsAllow: string
   readonly invitationDomains: string
   readonly pending: boolean
@@ -39,7 +43,8 @@ const snapshot = (state: State) =>
   JSON.stringify([
     state.provisioning,
     state.share,
-    state.websearch,
+    state.websearchMode,
+    state.websearchMode === "allowlist" ? (list(state.websearchAllow) ?? []) : [],
     list(state.providersAllow) ?? [],
     state.pluginsMode,
     state.pluginsMode === "allowlist" ? (list(state.pluginsAllow) ?? []) : [],
@@ -75,7 +80,8 @@ export function InstallationPolicyPage(props: {
     phase: "loading",
     provisioning: "invite-only",
     share: true,
-    websearch: true,
+    websearchMode: "unrestricted",
+    websearchAllow: "",
     providersAllow: "",
     pluginsMode: "unrestricted",
     pluginsAllow: "",
@@ -90,6 +96,7 @@ export function InstallationPolicyPage(props: {
     return bad === undefined ? undefined : `"${bad}" is not a valid email domain, such as example.com.`
   })
   const emptyAllowlist = () => state.pluginsMode === "allowlist" && list(state.pluginsAllow) === undefined
+  const emptyWebSearchAllowlist = () => state.websearchMode === "allowlist" && list(state.websearchAllow) === undefined
   let disposed = false
   onCleanup(() => {
     disposed = true
@@ -103,7 +110,10 @@ export function InstallationPolicyPage(props: {
         phase: "ready",
         provisioning: policy.provisioning ?? "invite-only",
         share: policy.share !== "off",
-        websearch: policy.websearch !== "off",
+        websearchMode:
+          policy.websearch === undefined ? "unrestricted" : policy.websearch === "off" ? "off" : "allowlist",
+        websearchAllow:
+          policy.websearch === undefined || policy.websearch === "off" ? "" : policy.websearch.allow.join(", "),
         providersAllow: (policy.providers?.allow ?? []).join(", "),
         pluginsMode: policy.plugins === undefined ? "unrestricted" : policy.plugins === "off" ? "off" : "allowlist",
         pluginsAllow: policy.plugins === undefined || policy.plugins === "off" ? "" : policy.plugins.allow.join(", "),
@@ -125,11 +135,16 @@ export function InstallationPolicyPage(props: {
     setState({ pending: true })
     const providersAllow = list(state.providersAllow)
     const pluginsAllow = list(state.pluginsAllow)
+    const websearchAllow = list(state.websearchAllow)
     const invitationDomains = list(state.invitationDomains)
     const policy: PolicyInput = {
       provisioning: state.provisioning,
       ...(state.share ? {} : { share: "off" as const }),
-      ...(state.websearch ? {} : { websearch: "off" as const }),
+      ...(state.websearchMode === "unrestricted"
+        ? {}
+        : state.websearchMode === "off"
+          ? { websearch: "off" as const }
+          : { websearch: { allow: (websearchAllow ?? []) as ReadonlyArray<WebSearch.ID> } }),
       ...(providersAllow === undefined ? {} : { providers: { allow: providersAllow as ReadonlyArray<Provider.Name> } }),
       ...(state.pluginsMode === "unrestricted"
         ? {}
@@ -207,12 +222,38 @@ export function InstallationPolicyPage(props: {
                 </Toggle>
                 <p data-slot="policy-hint">Disabled installation-wide removes the share Tool from every Workspace.</p>
               </div>
-              <div data-slot="policy-field">
-                <Toggle checked={state.websearch} onChange={(checked) => setState({ websearch: checked })}>
-                  Allow web search
-                </Toggle>
-                <p data-slot="policy-hint">Disabled installation-wide removes web search from every Workspace.</p>
-              </div>
+              <RadioGroup
+                label="Web search"
+                value={state.websearchMode}
+                onChange={(value) => setState({ websearchMode: value as Mode })}
+              >
+                <RadioItem value="unrestricted" label="Unrestricted" />
+                <RadioItem value="off" label="Off" description="No Workspace may use web search." />
+                <RadioItem
+                  value="allowlist"
+                  label="Allowlist"
+                  description="Only the listed providers may serve searches."
+                />
+              </RadioGroup>
+              <Show when={state.websearchMode === "allowlist"}>
+                <div data-slot="policy-field">
+                  <label for="policy-websearch-allow">Web search provider allowlist</label>
+                  <TextInput
+                    id="policy-websearch-allow"
+                    placeholder="exa"
+                    value={state.websearchAllow}
+                    onInput={(event) => setState({ websearchAllow: event.currentTarget.value })}
+                  />
+                  <p data-slot="policy-hint">
+                    Comma-separated web search provider IDs. Workspaces cannot exceed this list.
+                  </p>
+                  <Show when={emptyWebSearchAllowlist()}>
+                    <p role="alert" data-slot="policy-warning">
+                      An empty allowlist disables web search in every Workspace. Add provider IDs, or choose Off.
+                    </p>
+                  </Show>
+                </div>
+              </Show>
               <div data-slot="policy-field">
                 <label for="policy-providers-allow">Provider allowlist</label>
                 <TextInput
@@ -226,7 +267,7 @@ export function InstallationPolicyPage(props: {
               <RadioGroup
                 label="Plugins"
                 value={state.pluginsMode}
-                onChange={(value) => setState({ pluginsMode: value as State["pluginsMode"] })}
+                onChange={(value) => setState({ pluginsMode: value as Mode })}
               >
                 <RadioItem value="unrestricted" label="Unrestricted" />
                 <RadioItem value="off" label="Off" description="No Workspace may run Plugins." />

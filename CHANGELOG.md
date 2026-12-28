@@ -7,6 +7,16 @@ application carries the version from the root `package.json`
 
 ## [Unreleased]
 
+### Added
+
+- The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
+  `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
+  section. The effective allowlist is the intersection of both. Providers outside it are hidden from
+  `GET /api/websearch/provider`, and a query that names one fails with provider-not-found. A selected provider
+  outside the allowlist falls back to random selection among the allowed providers. An empty allowlist, including an
+  empty intersection, disables web search and refuses every provider. The Console's Installation Policy page
+  replaces the web search switch with Unrestricted, Off, and Allowlist choices.
+
 ### Changed
 
 - Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which
