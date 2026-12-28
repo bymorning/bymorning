@@ -185,7 +185,7 @@ Set `websearch` to `false` to disable the default web-search provider. Set it to
 }
 ```
 
-Selection does not create a connection. The chosen provider must be registered. Its plugin determines whether it needs a stored Integration connection, a server environment credential, or no credential. An omitted `websearch` field uses randomized selection among the registered providers. See [Integrations](/configure/integrations) for discovery and credentials.
+Selection does not create a connection. The chosen provider must be registered. Its plugin determines whether it needs a stored Integration connection, a server environment credential, or no credential. An omitted `websearch` field uses randomized selection among the registered providers. Add `allow` to limit which provider IDs the Workspace may use. See [Integrations](/configure/integrations) for discovery, the allowlist, and credentials.
 
 ## Plugins
 

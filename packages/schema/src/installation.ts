@@ -3,6 +3,7 @@ export * as InstallationSchema from "./installation.js"
 
 import { Schema } from "effect"
 import * as Provider from "./provider.js"
+import { WebSearch as WebSearchSchema } from "./websearch.js"
 
 /**
  * Installation-wide Provider admission restriction. A present `allow` is the
@@ -22,6 +23,18 @@ export const Plugins = Schema.Union([Schema.Literal("off"), Schema.Struct({ allo
 /** Installation-wide Plugin restriction. */
 export type Plugins = typeof Plugins.Type
 
+/**
+ * Installation-wide WebSearch restriction: off entirely, or an allowlist of
+ * provider IDs. A provider outside the allowlist is never listed, chosen, or run.
+ */
+export const WebSearch = Schema.Union([
+  Schema.Literal("off"),
+  Schema.Struct({ allow: Schema.Array(WebSearchSchema.ID) }),
+])
+
+/** Installation-wide WebSearch restriction. */
+export type WebSearch = typeof WebSearch.Type
+
 /** Invitation admission restriction replacing the default union of Auth Provider domains. */
 export const Invitations = Schema.Struct({
   domains: Schema.optionalKey(Schema.Array(Schema.String)),
@@ -39,7 +52,7 @@ export interface Invitations extends Schema.Schema.Type<typeof Invitations> {}
 export const Policy = Schema.Struct({
   providers: Schema.optionalKey(Providers),
   plugins: Schema.optionalKey(Plugins),
-  websearch: Schema.optionalKey(Schema.Literal("off")),
+  websearch: Schema.optionalKey(WebSearch),
   share: Schema.optionalKey(Schema.Literal("off")),
   provisioning: Schema.optionalKey(Schema.Literals(["open", "invite-only"])),
   invitations: Schema.optionalKey(Invitations),
