@@ -612,6 +612,7 @@ export type Endpoint6_4Output = {
   readonly share?: "off"
   readonly provisioning?: "open" | "invite-only"
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+  readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
 }
 export type InstallationPolicyGetOperation<E = never> = () => Effect.Effect<Endpoint6_4Output, E>
 
@@ -622,6 +623,7 @@ export type Endpoint6_5Input = {
   readonly share?: "off"
   readonly provisioning?: "open" | "invite-only"
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+  readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
 }
 export type Endpoint6_5Output = {
   readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -630,6 +632,7 @@ export type Endpoint6_5Output = {
   readonly share?: "off"
   readonly provisioning?: "open" | "invite-only"
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+  readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
 }
 export type InstallationPolicyUpdateOperation<E = never> = (
   input?: Endpoint6_5Input,
@@ -1581,6 +1584,9 @@ export type Endpoint10_0Output = {
                   | undefined
                 readonly oauth?:
                   false | { readonly client_id?: string | undefined; readonly scope?: string | undefined } | undefined
+                readonly sigv4?:
+                  | { readonly service: string; readonly region?: (string & Brand.Brand<"AwsRegion">) | undefined }
+                  | undefined
               }
             }
           | undefined
@@ -1744,6 +1750,7 @@ export type Endpoint10_1Input = {
         readonly codemode?: boolean
         readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
         readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+        readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
       }
     }
     readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
@@ -1886,6 +1893,9 @@ export type Endpoint10_1Output = {
                   | undefined
                 readonly oauth?:
                   false | { readonly client_id?: string | undefined; readonly scope?: string | undefined } | undefined
+                readonly sigv4?:
+                  | { readonly service: string; readonly region?: (string & Brand.Brand<"AwsRegion">) | undefined }
+                  | undefined
               }
             }
           | undefined
@@ -2061,6 +2071,9 @@ export type Endpoint10_2Output = {
                   | undefined
                 readonly oauth?:
                   false | { readonly client_id?: string | undefined; readonly scope?: string | undefined } | undefined
+                readonly sigv4?:
+                  | { readonly service: string; readonly region?: (string & Brand.Brand<"AwsRegion">) | undefined }
+                  | undefined
               }
             }
           | undefined
@@ -5485,7 +5498,7 @@ export type Endpoint21_0Output =
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "connected"
       readonly integrationID?: string
     }
@@ -5493,7 +5506,7 @@ export type Endpoint21_0Output =
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "pending"
       readonly integrationID?: string
     }
@@ -5501,7 +5514,7 @@ export type Endpoint21_0Output =
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "disabled"
       readonly integrationID?: string
     }
@@ -5509,7 +5522,7 @@ export type Endpoint21_0Output =
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "failed"
       readonly error: string
       readonly integrationID?: string
@@ -5518,7 +5531,7 @@ export type Endpoint21_0Output =
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "needs_auth"
       readonly integrationID: string
     }
@@ -5539,7 +5552,7 @@ export type Endpoint21_2Output = ReadonlyArray<
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "connected"
       readonly integrationID?: string
     }
@@ -5547,7 +5560,7 @@ export type Endpoint21_2Output = ReadonlyArray<
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "pending"
       readonly integrationID?: string
     }
@@ -5555,7 +5568,7 @@ export type Endpoint21_2Output = ReadonlyArray<
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "disabled"
       readonly integrationID?: string
     }
@@ -5563,7 +5576,7 @@ export type Endpoint21_2Output = ReadonlyArray<
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "failed"
       readonly error: string
       readonly integrationID?: string
@@ -5572,7 +5585,7 @@ export type Endpoint21_2Output = ReadonlyArray<
       readonly name: string
       readonly url?: string
       readonly enabled: boolean
-      readonly auth?: "oauth" | "values"
+      readonly auth?: "oauth" | "values" | "sigv4"
       readonly status: "needs_auth"
       readonly integrationID: string
     }
@@ -5587,6 +5600,7 @@ export type Endpoint21_3Input = {
   readonly codemode?: boolean
   readonly disabled?: boolean
   readonly headers?: { readonly [x: string]: string }
+  readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
 }
 export type Endpoint21_3Output = void
 export type McpServersPutOperation<E = never> = (input: Endpoint21_3Input) => Effect.Effect<Endpoint21_3Output, E>

@@ -222,6 +222,59 @@ it("adds a server whose headers ask each member for their own values, with OAuth
   )
 })
 
+it("adds an AWS SigV4 server with OAuth off and the region taken from its URL", async () => {
+  mount()
+  await userEvent.click(await screen.findByRole("button", { name: "Add integration" }))
+  await userEvent.click(within(await screen.findByRole("dialog", { name: "Add integration" })).getByText("MCP server"))
+  const dialog = await screen.findByRole("dialog", { name: "Add MCP server" })
+  const url = "https://abc.gateway.bedrock-agentcore.us-gov-west-1.amazonaws.com/mcp"
+  await userEvent.type(within(dialog).getByLabelText("Name"), "gateway")
+  await userEvent.type(within(dialog).getByLabelText("URL"), url)
+  await userEvent.click(within(dialog).getByRole("radio", { name: /AWS SigV4/ }))
+  await userEvent.type(within(dialog).getByLabelText("Signing service"), "bedrock-agentcore")
+  await userEvent.click(within(dialog).getByRole("button", { name: "Add MCP server" }))
+
+  await waitFor(() =>
+    expect(mounted?.mcp.servers.put).toHaveBeenCalledWith({
+      server: "gateway",
+      url,
+      oauth: false,
+      sigv4: { service: "bedrock-agentcore" },
+      workspace: workspace.id,
+    }),
+  )
+})
+
+it("refuses an AWS SigV4 server it cannot sign for before saving", async () => {
+  mount()
+  await userEvent.click(await screen.findByRole("button", { name: "Add integration" }))
+  await userEvent.click(within(await screen.findByRole("dialog", { name: "Add integration" })).getByText("MCP server"))
+  const dialog = await screen.findByRole("dialog", { name: "Add MCP server" })
+  await userEvent.type(within(dialog).getByLabelText("Name"), "api")
+  await userEvent.type(within(dialog).getByLabelText("URL"), "https://api.example.com/mcp")
+  await userEvent.click(within(dialog).getByRole("radio", { name: /AWS SigV4/ }))
+  await userEvent.type(within(dialog).getByLabelText("Signing service"), "execute-api")
+  await userEvent.click(within(dialog).getByRole("button", { name: "Add MCP server" }))
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("Enter the AWS Region; the URL does not name one.")
+
+  await userEvent.type(within(dialog).getByLabelText("AWS Region (optional)"), "us-gov-west-1")
+  await userEvent.click(within(dialog).getByLabelText("Headers (optional)"))
+  await userEvent.paste("Authorization: Bearer shared")
+  await userEvent.click(within(dialog).getByRole("button", { name: "Add MCP server" }))
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("AWS SigV4 signs Authorization; remove it from the headers.")
+  expect(mounted?.mcp.servers.put).not.toHaveBeenCalled()
+})
+
+it("offers AWS SigV4 only for headers without member values", async () => {
+  mount()
+  await userEvent.click(await screen.findByRole("button", { name: "Add integration" }))
+  await userEvent.click(within(await screen.findByRole("dialog", { name: "Add integration" })).getByText("MCP server"))
+  const dialog = await screen.findByRole("dialog", { name: "Add MCP server" })
+  await userEvent.click(within(dialog).getByLabelText("Headers (optional)"))
+  await userEvent.paste("Token: ${TOKEN}")
+  expect(within(dialog).getByRole("radio", { name: /AWS SigV4/ })).toBeDisabled()
+})
+
 it("refuses malformed header lines before saving", async () => {
   mount()
   await userEvent.click(await screen.findByRole("button", { name: "Add integration" }))

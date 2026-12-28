@@ -329,6 +329,7 @@ describe("PluginHost", () => {
       expect(calls).toEqual([
         {
           integrationID: input.integrationID,
+          methodID: input.methodID,
           accessKeyId: input.accessKeyId,
           secretAccessKey: input.secretAccessKey,
           sessionToken: input.sessionToken,

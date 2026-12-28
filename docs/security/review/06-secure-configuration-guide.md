@@ -118,6 +118,7 @@ resolves against; a Workspace may tighten it, never loosen it (SEC-INST).
 | `websearch` | `{ "allow": ["agentcore"] }` with `web_search`, otherwise `"off"` | Only AgentCore Web Search, which AWS serves, may receive query text; the built-in providers are third-party services outside the boundary |
 | `plugins` | `"off"`, or an allowlist naming only the installation's Code Interpreter plugin and, with `web_search`, `@bymorning/plugin-websearch-agentcore` | Enforced plugin allowlist; the image never installs packages at runtime. Leaving the web search plugin out of the allowlist turns web search off even when the `websearch` allowlist admits `agentcore` |
 | `invitations.domains` | The customer's email domains only | Invitation admission bound |
+| `deployment.hosts` | Omitted, or only the customer's own AWS endpoints in the installation's partition | Hosts whose AWS SigV4 MCP servers may sign with the deployment's own AWS identity; an omitted field admits none (SEC-MCP) |
 
 ### 6.2.2 Installation and host settings
 

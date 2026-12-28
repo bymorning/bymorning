@@ -71,6 +71,7 @@ export const McpSettingsHandler = HttpApiBuilder.group(Api, "api.mcp", (handlers
                 ...(payload.codemode === undefined ? {} : { codemode: payload.codemode }),
                 ...(payload.disabled === undefined ? {} : { disabled: payload.disabled }),
                 ...(payload.headers === undefined ? {} : { headers: payload.headers }),
+                ...(payload.sigv4 === undefined ? {} : { sigv4: payload.sigv4 }),
               }, actor).pipe(Effect.mapError((error) => new InputError({ error: error.message }))),
               {
                 actor: Audit.principal(actor),
@@ -82,6 +83,7 @@ export const McpSettingsHandler = HttpApiBuilder.group(Api, "api.mcp", (handlers
                   url: payload.url,
                   disabled: payload.disabled ?? false,
                   ...(payload.headers === undefined ? {} : { headers: Object.keys(payload.headers).toSorted() }),
+                  ...(payload.sigv4 === undefined ? {} : { sigv4: payload.sigv4 }),
                 },
                 outcome: "success",
               },

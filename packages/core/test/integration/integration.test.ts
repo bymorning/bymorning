@@ -56,6 +56,7 @@ import { Skill } from "../../src/skill.js"
 import { Form } from "../../src/form.js"
 import { CodeInterpreter } from "../../src/code-interpreter.js"
 import { AwsCredential } from "../../src/aws-credential.js"
+import { installationOf } from "../fixture/installation.js"
 
 if (process.env.DATABASE_URL === undefined) throw new Error("DATABASE_URL is required for Core integration tests")
 
@@ -293,7 +294,7 @@ describe("PostgreSQL Integration to OAuth-protected outbound MCP", () => {
             yield* Layer.buildWithScope(IntegrationOAuthCallback.layer(new URL(fixture.url)), callbackScope),
             IntegrationOAuthCallback.Service,
           )
-          const coordinator = yield* Mcp.make({ account: offlineAccount(),
+          const coordinator = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(),
             integration: integrations,
             credential: credentials,
             oauthCallback: callbacks,

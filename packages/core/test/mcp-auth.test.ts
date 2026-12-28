@@ -18,6 +18,7 @@ import { server } from "./mcp/auth.js"
 import { auth } from "@modelcontextprotocol/client"
 import { request } from "../src/mcp/http.js"
 import { AwsCredential } from "../src/aws-credential.js"
+import { installationOf } from "./fixture/installation.js"
 
 const client: Credential.Client = {
   configured: () => Effect.succeed([]), resolve: () => Effect.succeed({}), put: () => Effect.void, remove: () => Effect.succeed(false),
@@ -69,7 +70,7 @@ describe("Mcp OAuth", () => {
       const credentials = yield* Credential.Service
       const bus = yield* Bus.Service
       const callbacks = yield* IntegrationOAuthCallback.Service
-      const mcp = yield* Mcp.make({ account: offlineAccount(), integration, credential: credentials, oauthCallback: callbacks, owner, bus })
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: callbacks, owner, bus })
       yield* mcp.transform((editor) => {
         editor.set("personal", { type: "remote", url: fixture.url })
         editor.set("unrelated", { type: "remote", url: unrelated.url, oauth: false })
@@ -174,7 +175,7 @@ describe("Mcp OAuth", () => {
           expires: 0,
         }),
       })
-      const mcp = yield* Mcp.make({ account: offlineAccount(),
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(),
         integration,
         credential: credentials,
         oauthCallback: yield* IntegrationOAuthCallback.Service,
@@ -198,7 +199,7 @@ describe("Mcp OAuth", () => {
       const value = Credential.OAuth.make({ type: "oauth", methodID: IntegrationSchema.MethodID.make("oauth"), access: "member-secret", refresh: "refresh", expires: 0 })
       yield* credentials.create({ integrationID, scope: "member", value })
       const callback = yield* IntegrationOAuthCallback.Service
-      const first = yield* Mcp.make({ account: offlineAccount(), integration, credential: credentials, oauthCallback: callback, owner, bus: yield* Bus.Service })
+      const first = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: callback, owner, bus: yield* Bus.Service })
       yield* first.transform((editor) => editor.set("personal", { type: "remote", url: fixture.url }))
       expect((yield* first.servers())[0]?.status).toBe("connected")
       // Drain the first graph's post-connect discovery so its own member token
@@ -210,7 +211,7 @@ describe("Mcp OAuth", () => {
       // The same valid token exists only as shared setup in this member graph.
       yield* secondCredentials.create({ integrationID, scope: "workspace", value })
       fixture.requests.length = 0
-      const second = yield* Mcp.make({ account: offlineAccount(),
+      const second = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(),
         integration: Context.get(other, Integration.Service), credential: secondCredentials,
         oauthCallback: callback, owner: { ...owner, accountID: Account.ID.make("acc_other") }, bus: Context.get(other, Bus.Service),
       })
@@ -232,7 +233,7 @@ describe("Mcp OAuth", () => {
       const credentials = yield* Credential.Service
       const id = Mcp.identity("personal", fixture.url)
       yield* credentials.create({ integrationID: IntegrationSchema.ID.make(id), scope: "member", value: Credential.OAuth.make({ type: "oauth", methodID: IntegrationSchema.MethodID.make("oauth"), access: "member-secret", refresh: "refresh", expires: 0 }) })
-      const mcp = yield* Mcp.make({ account: offlineAccount(), integration, credential: credentials, oauthCallback: yield* IntegrationOAuthCallback.Service, owner, bus: yield* Bus.Service })
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: yield* IntegrationOAuthCallback.Service, owner, bus: yield* Bus.Service })
       yield* mcp.transform((editor) => editor.set("personal", { type: "remote", url: fixture.url }))
       expect((yield* mcp.tools()).map((tool) => tool.name)).toEqual(["authenticated"])
       expect(fixture.authorizations).toContain("Bearer member-secret")
@@ -277,7 +278,7 @@ describe("Mcp OAuth", () => {
         scope: "member",
         value: Credential.OAuth.make({ type: "oauth", methodID: IntegrationSchema.MethodID.make("oauth"), access: "member-secret", refresh: "refresh", expires: 0 }),
       })
-      const mcp = yield* Mcp.make({ account: offlineAccount(), integration, credential: credentials, oauthCallback: yield* IntegrationOAuthCallback.Service, owner, bus: yield* Bus.Service })
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: yield* IntegrationOAuthCallback.Service, owner, bus: yield* Bus.Service })
       yield* mcp.transform((editor) => editor.set("protected", { type: "remote", url: fixture.url }))
       expect(yield* mcp.servers()).toMatchObject([{ name: "protected", status: "needs_auth", integrationID }])
       expect(yield* credentials.get(credential.id, "member")).toBeDefined()
@@ -328,7 +329,7 @@ describe("Mcp OAuth", () => {
       const fixture = yield* server({ reject: 2, rejectStatus: 500, rejectMessage: secret })
       const integration = yield* Integration.Service
       const credentials = yield* Credential.Service
-      const mcp = yield* Mcp.make({ account: offlineAccount(), integration, credential: credentials, oauthCallback: yield* IntegrationOAuthCallback.Service, owner, bus: yield* Bus.Service })
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: yield* IntegrationOAuthCallback.Service, owner, bus: yield* Bus.Service })
       yield* mcp.transform((editor) => editor.set("summary", { type: "remote", url: fixture.url }))
       expect(yield* mcp.servers()).toMatchObject([{ name: "summary", status: "failed" }])
       expect(summaryMessages.join(" ")).toContain("failed to configure remote MCP server")

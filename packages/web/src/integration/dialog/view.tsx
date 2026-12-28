@@ -86,7 +86,9 @@ export function IntegrationDialogView(props: {
         description: item.id.startsWith("mcp-")
           ? item.methods.some((method) => method.type === "values")
             ? "Enter your own values"
-            : "Sign in with your account"
+            : item.methods.some((method) => method.type === "aws-sigv4")
+              ? "Store an AWS credential"
+              : "Sign in with your account"
           : item.id,
         category: item.id.startsWith("mcp-")
           ? "MCP servers"

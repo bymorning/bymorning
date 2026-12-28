@@ -189,9 +189,6 @@ export const IntegrationHandler = HttpApiBuilder.group(Api, "api.integration", (
       "integration.connect.awsSigV4",
       Effect.fn("IntegrationHandler.aws")(function* (ctx) {
         yield* requireWorkspaceConnectionAdmin(ctx.params.integrationID, ctx.payload.scope)
-        if (ctx.payload.methodID !== undefined && ctx.payload.methodID !== Integration.BedrockAwsSigV4MethodID) {
-          return yield* new InvalidRequestError({ message: "AWS SigV4 method not found" })
-        }
         const actor = yield* CurrentActor
         const integrations = yield* Integration.Service
         // Secret material is never recorded — the Integration identity only.
@@ -199,6 +196,7 @@ export const IntegrationHandler = HttpApiBuilder.group(Api, "api.integration", (
           authorize(
             integrations.connection.awsSigV4({
               integrationID: ctx.params.integrationID,
+              ...(ctx.payload.methodID === undefined ? {} : { methodID: ctx.payload.methodID }),
               region: ctx.payload.region,
               accessKeyId: ctx.payload.accessKeyId,
               secretAccessKey: ctx.payload.secretAccessKey,

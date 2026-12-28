@@ -7,6 +7,7 @@ export * as McpHeaders from "./headers.js"
 
 import { ConfigMCP } from "@bymorning/schema/config/mcp"
 import { AccountActor } from "@bymorning/schema/actor"
+import type { AwsRegion } from "@bymorning/schema/aws-region"
 import type { Account as AccountSchema } from "@bymorning/schema/account"
 import { Effect, Schema } from "effect"
 import type { Account } from "../account.js"
@@ -17,6 +18,7 @@ import { McpOAuth } from "./oauth.js"
 export type Kind =
   | { readonly type: "oauth" }
   | { readonly type: "values"; readonly member: readonly string[]; readonly builtin: readonly ConfigMCP.Builtin[] }
+  | { readonly type: "sigv4"; readonly service: string; readonly region: AwsRegion }
   | { readonly type: "none" }
   | { readonly type: "invalid"; readonly message: string }
 
@@ -24,6 +26,7 @@ export const kind = (config: ConfigMCP.Remote): Kind => {
   const found = ConfigMCP.placeholders(config.headers)
   if (found.error !== undefined) return { type: "invalid", message: found.error }
   const personal = found.member.length > 0 || found.builtin.length > 0
+  if (config.sigv4 !== undefined) return sigv4(config, config.sigv4, personal)
   if (config.oauth !== false)
     return personal
       ? { type: "invalid", message: "A server cannot combine OAuth with member values; set oauth to false" }
@@ -31,10 +34,32 @@ export const kind = (config: ConfigMCP.Remote): Kind => {
   return personal ? { type: "values", member: found.member, builtin: found.builtin } : { type: "none" }
 }
 
-/** The member-only Integration that carries a server's personal authentication, if any. */
+const sigv4 = (config: ConfigMCP.Remote, sigv4: ConfigMCP.Sigv4, personal: boolean): Kind => {
+  if (config.oauth !== false)
+    return { type: "invalid", message: "A server cannot combine OAuth with AWS SigV4; set oauth to false" }
+  if (personal) return { type: "invalid", message: "A server cannot combine AWS SigV4 with member values" }
+  const url = URL.parse(config.url)
+  if (url === null || !(url.protocol === "https:" || loopback(url)))
+    return { type: "invalid", message: "An AWS SigV4 server must use an HTTPS URL" }
+  const reserved = Object.keys(config.headers ?? {}).find(ConfigMCP.sigv4Reserved)
+  if (reserved !== undefined)
+    return { type: "invalid", message: `AWS SigV4 signs ${reserved}; remove it from the server's headers` }
+  const region = ConfigMCP.sigv4Region(config.url, sigv4)
+  if (region === undefined)
+    return { type: "invalid", message: "Set the AWS SigV4 region; the server URL does not name one AWS Region" }
+  return { type: "sigv4", service: sigv4.service, region }
+}
+
+// Plain HTTP carries the signature's session token, so only a loopback server may use it.
+const loopback = (url: URL) =>
+  url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]")
+
+/** The Integration that carries a server's authentication, if it has one. */
 export const integrationID = (name: string, config: ConfigMCP.Remote): string | undefined => {
   const current = kind(config).type
-  return current === "oauth" || current === "values" ? McpOAuth.identity(name, config.url) : undefined
+  return current === "oauth" || current === "values" || current === "sigv4"
+    ? McpOAuth.identity(name, config.url)
+    : undefined
 }
 
 /** A server's member values could not be resolved or were refused by the server. */

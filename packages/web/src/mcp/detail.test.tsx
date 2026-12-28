@@ -41,7 +41,7 @@ function mount(
     readonly status?: "connected" | "needs_auth"
     readonly tools?: McpToolsListOutput
     readonly role?: "admin" | "member"
-    readonly auth?: "oauth" | "values"
+    readonly auth?: "oauth" | "values" | "sigv4"
   } = {},
 ) {
   const base = ByMorning.make({ baseUrl: "http://localhost" })
@@ -136,6 +136,12 @@ it("explains why an unauthenticated MCP server has no discovered Tools", async (
   mount({ status: "needs_auth", tools: [] })
 
   expect(await screen.findByText("Authenticate this integration to discover its tools.")).toBeInTheDocument()
+})
+
+it("tells administrators to store an AWS credential for an unauthenticated SigV4 server", async () => {
+  mount({ status: "needs_auth", tools: [], auth: "sigv4" })
+
+  expect(await screen.findByText("Store an AWS credential for this integration to discover its tools.")).toBeInTheDocument()
 })
 
 it("uses the shared plain empty state when a connected server has no Tools", async () => {

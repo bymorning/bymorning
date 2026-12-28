@@ -17,6 +17,7 @@ import * as AppProcess from "../src/util/process.js"
 import { offlineAccount } from "./fixtures/offline-account.js"
 import { server } from "./mcp/transport.js"
 import { AwsCredential } from "../src/aws-credential.js"
+import { installationOf } from "./fixture/installation.js"
 
 const workspaceID = Workspace.ID.make("wrk_mcp_values")
 const tool = { name: "lookup", description: "Look something up", inputSchema: { type: "object" } }
@@ -97,7 +98,7 @@ const member = (name: string, email: string | null = `${name}@example.com`) =>
     )
     const integration = Context.get(context, Integration.Service)
     const bus = Context.get(context, Bus.Service)
-    const mcp = yield* Mcp.make({
+    const mcp = yield* Mcp.make({ installation: installationOf(),
       integration,
       credential: Context.get(context, Credential.Service),
       oauthCallback: {} as IntegrationOAuthCallback.Interface,

@@ -1,6 +1,7 @@
 export * as ConfigMCP from "./mcp.js"
 
 import { Schema } from "effect"
+import { AwsRegion } from "../aws-region.js"
 import { PositiveInt, optional } from "../schema.js"
 
 export const Timeout = Schema.Struct({
@@ -25,6 +26,15 @@ export const OAuth = Schema.Union([
 ])
 export type OAuth = typeof OAuth.Type
 
+/** AWS Signature Version 4 authentication for a server that accepts only signed requests. */
+export const Sigv4 = Schema.Struct({
+  /** Signing service, for example "bedrock-agentcore". */
+  service: Schema.NonEmptyString,
+  /** Signing region. Required unless exactly one label of the server's hostname is an AWS Region. */
+  region: AwsRegion.pipe(optional),
+})
+export interface Sigv4 extends Schema.Schema.Type<typeof Sigv4> {}
+
 /** Workspace override for one outbound MCP server's participation. */
 export const Activation = Schema.Literals(["enabled", "disabled"])
 export type Activation = typeof Activation.Type
@@ -39,8 +49,28 @@ export const Remote = Schema.Struct({
   timeout: Timeout.pipe(optional),
   /** OAuth is enabled by default. Set false for servers with another authentication policy. */
   oauth: OAuth.pipe(optional),
+  /** Sign every request with AWS SigV4. Requires `oauth: false` and no Member Values. */
+  sigv4: Sigv4.pipe(optional),
 })
 export interface Remote extends Schema.Schema.Type<typeof Remote> {}
+
+/**
+ * The signing region for a SigV4 server: its configured region, else the one
+ * hostname label that is an AWS Region. Undefined when neither decides.
+ */
+export const sigv4Region = (url: string, sigv4: Sigv4): AwsRegion | undefined => {
+  if (sigv4.region !== undefined) return sigv4.region
+  const hostname = URL.parse(url)?.hostname
+  if (hostname === undefined) return undefined
+  const regions = hostname.split(".").filter(Schema.is(AwsRegion))
+  return regions.length === 1 ? regions[0] : undefined
+}
+
+/** Headers the SigV4 signature owns; a SigV4 server may not configure them. */
+export const sigv4Reserved = (header: string) => {
+  const name = header.toLowerCase()
+  return name === "authorization" || name === "host" || name.startsWith("x-amz-")
+}
 
 /** Values ByMorning supplies from the member's own account. */
 export const builtins = ["member.email"] as const
@@ -119,7 +149,15 @@ export const personal = (headers: Record<string, string> | undefined) => {
 /** Shown instead of a shared header value to callers who may not read it. */
 export const redacted = "[redacted]"
 
-type HeaderSource = { readonly mcp?: { readonly servers?: Readonly<Record<string, Remote>> } | undefined }
+type HeaderSource = {
+  readonly mcp?:
+    | {
+        readonly servers?: Readonly<
+          Record<string, { readonly url: string; readonly headers?: Readonly<Record<string, string>> }>
+        >
+      }
+    | undefined
+}
 
 const mapHeaders = <T extends HeaderSource>(
   config: T,

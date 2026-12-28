@@ -24,6 +24,7 @@ import { errorMessage } from "../utils/error-message"
 import { WorkspaceRoutePath, workspaceRouteHref } from "../workspace-route-paths"
 import { postCommit } from "../utils/post-commit"
 import { MCPAuthorizeDialog } from "./authorize-dialog"
+import { openSigV4Dialog } from "./sigv4-dialog"
 import { MCPValuesDialog } from "./values-dialog"
 import { MCPMembers } from "./members"
 import { ServerMenu } from "./server-menu"
@@ -96,6 +97,14 @@ export function MCPDetail(): JSX.Element {
   const authenticate = async (selected: MCPServer) => {
     if (selected.integrationID === undefined) throw new Error("MCP OAuth integration is unavailable")
     const integrationID = Integration.ID.make(selected.integrationID)
+    if (selected.auth === "sigv4")
+      return openSigV4Dialog({
+        dialog,
+        client: sdk.client,
+        workspace: workspace.current().id,
+        integrationID,
+        onComplete: refresh,
+      })
     dialog.show(() =>
       selected.auth === "values" ? (
         <MCPValuesDialog name={selected.name} integrationID={integrationID} onComplete={refresh} />
@@ -487,7 +496,9 @@ function emptyMessage(server: MCPServer) {
   if (server.status === "needs_auth")
     return server.auth === "values"
       ? "Authenticate with your own values to discover its tools."
-      : "Authenticate this integration to discover its tools."
+      : server.auth === "sigv4"
+        ? "Store an AWS credential for this integration to discover its tools."
+        : "Authenticate this integration to discover its tools."
   if (server.status === "disabled") return "Connect this integration to discover its tools."
   if (server.status === "pending") return "Connecting to discover tools…"
   if (server.status === "failed") return server.error

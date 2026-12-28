@@ -558,6 +558,7 @@ const Endpoint6_5 = (raw: RawClient["api.installation"]) => (input?: Endpoint6_5
         share: input?.["share"],
         provisioning: input?.["provisioning"],
         invitations: input?.["invitations"],
+        deployment: input?.["deployment"],
       },
     }).pipe(Effect.mapError(mapClientError)),
   )
@@ -1286,6 +1287,7 @@ const Endpoint21_3 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_3Input) =
         codemode: input["codemode"],
         disabled: input["disabled"],
         headers: input["headers"],
+        sigv4: input["sigv4"],
       },
     }).pipe(Effect.mapError(mapClientError)),
   )

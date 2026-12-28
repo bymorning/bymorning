@@ -20,8 +20,21 @@ export interface Tool {
   readonly gate?: string
 }
 
+/** One request to the MCP endpoint, as received. */
+export interface Received {
+  readonly method: string
+  readonly url: string
+  readonly headers: Readonly<Record<string, string>>
+  readonly body: string
+}
+
 export interface Options {
   readonly tools?: ReadonlyArray<Tool>
+  /**
+   * Decide whether a request to the MCP endpoint is authenticated. Defaults to
+   * accepting only the refreshed OAuth token `Bearer access-2`.
+   */
+  readonly authenticate?: (request: Received) => Promise<boolean>
 }
 
 export interface Invocation {
@@ -190,7 +203,19 @@ export const make = (options: Options = {}) =>
           outgoing.writeHead(404).end()
           return
         }
-        if (incoming.headers.authorization !== "Bearer access-2") {
+        const accepted = options.authenticate === undefined
+          ? incoming.headers.authorization === "Bearer access-2"
+          : await options.authenticate({
+              method: incoming.method ?? "GET",
+              url: url.href,
+              headers: Object.fromEntries(
+                Object.entries(incoming.headers).flatMap(([name, value]) =>
+                  typeof value === "string" ? [[name, value]] : Array.isArray(value) ? [[name, value.join(", ")]] : [],
+                ),
+              ),
+              body: body.toString("utf8"),
+            })
+        if (!accepted) {
           challengeResponse()
           return
         }

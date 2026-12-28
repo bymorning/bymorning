@@ -23,6 +23,7 @@ import { postCommit } from "../utils/post-commit"
 import { WorkspaceRoutePath, workspaceRouteHref } from "../workspace-route-paths"
 import { MCPAddDialog } from "./add-dialog"
 import { MCPAuthorizeDialog } from "./authorize-dialog"
+import { openSigV4Dialog } from "./sigv4-dialog"
 import { MCPValuesDialog } from "./values-dialog"
 import type { MCPServer } from "./server-actions"
 import { ServerMenu } from "./server-menu"
@@ -159,6 +160,14 @@ export function ConnectedSection(): JSX.Element {
   const authenticate = async (server: MCPServer) => {
     if (server.integrationID === undefined) throw new Error("MCP OAuth integration is unavailable")
     const integrationID = Integration.ID.make(server.integrationID)
+    if (server.auth === "sigv4")
+      return openSigV4Dialog({
+        dialog,
+        client: sdk.client,
+        workspace: workspace.current().id,
+        integrationID,
+        onComplete: refreshServers,
+      })
     dialog.show(() =>
       server.auth === "values" ? (
         <MCPValuesDialog name={server.name} integrationID={integrationID} onComplete={refreshServers} />

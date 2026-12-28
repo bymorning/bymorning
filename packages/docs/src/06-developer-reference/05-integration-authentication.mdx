@@ -127,7 +127,9 @@ export async function connectAws(
 }
 ```
 
-The public AWS region schema currently accepts `us-east-1` and `us-west-2`. A session token is optional for temporary AWS credentials. Environment-backed regional methods report only whether the required environment is available; they do not project variable names or values.
+Send the `methodID` the Integration advertises; it selects which `aws-sigv4` method stores the credential. An AWS SigV4 outbound MCP server registers its own Integration, named after the server with a single `aws-sigv4` method, so search by Integration ID or name rather than taking the first match when several exist.
+
+The AWS region schema accepts commercial and GovCloud Region codes. A session token is optional for temporary AWS credentials. Environment-backed regional methods report only whether the required environment is available; they do not project variable names or values.
 
 ## OAuth
 

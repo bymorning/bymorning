@@ -36,6 +36,8 @@ export const server = (
         readonly method: string
         readonly url: string
         readonly headers: Readonly<Record<string, string>>
+        /** The request body as received; empty until it has been read, and for a rejected request. */
+        body: string
       }> = []
       const invocations: Array<CallToolRequest["params"]> = []
       const streams: ServerResponse[] = []
@@ -86,11 +88,13 @@ export const server = (
             typeof value === "string" ? [[name, value]] : Array.isArray(value) ? [[name, value.join(", ")]] : [],
           ),
         )
-        requests.push({ method: incoming.method ?? "GET", url: incoming.url ?? "/", headers: received })
+        const recorded = { method: incoming.method ?? "GET", url: incoming.url ?? "/", headers: received, body: "" }
+        requests.push(recorded)
         const rejected = options.reject?.(url, received)
         if (rejected !== undefined) return outgoing.writeHead(rejected).end()
         const chunks: Buffer[] = []
         for await (const chunk of incoming) chunks.push(Buffer.from(chunk))
+        recorded.body = Buffer.concat(chunks).toString("utf8")
         const headers = new Headers()
         for (const [name, value] of Object.entries(incoming.headers)) {
           if (Array.isArray(value)) value.forEach((item) => headers.append(name, item))

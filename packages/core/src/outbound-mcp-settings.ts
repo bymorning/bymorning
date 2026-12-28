@@ -8,6 +8,7 @@ import type { Config } from "./config.js"
 import type { Credential } from "./credential.js"
 import { Integration } from "./integration.js"
 import { Mcp } from "./mcp.js"
+import { McpHeaders } from "./mcp/headers.js"
 
 const NameSchema = Schema.Trim.check(
   Schema.makeFilter((name) =>
@@ -38,6 +39,8 @@ export interface PutInput {
    * member's verified email as `${member.email}`; `$${` is a literal `${`.
    */
   readonly headers?: Readonly<Record<string, string>>
+  /** Sign every request with AWS SigV4. Requires `oauth: false` and no Member Values. */
+  readonly sigv4?: ConfigMCP.Sigv4
 }
 
 const headerName = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/
@@ -82,15 +85,21 @@ export const put = Effect.fn("OutboundMCPSettings.put")(function* (
     ...(input.oauth === undefined ? {} : { oauth: input.oauth }),
     ...(input.codemode === undefined ? {} : { codemode: input.codemode }),
     ...(input.disabled === undefined ? {} : { disabled: input.disabled }),
+    ...(input.sigv4 === undefined ? {} : { sigv4: input.sigv4 }),
   } satisfies ConfigMCP.Remote
+  if (server.sigv4 !== undefined) {
+    const kind = McpHeaders.kind(server)
+    if (kind.type === "invalid") return yield* new InvalidInputError({ message: kind.message })
+  }
   yield* config.mcp.put(decoded.value, server, actor)
   return { name: decoded.value, server }
 })
 
 /**
- * Discard every member's saved authentication for servers that were removed or
- * moved to another address: those Credentials were entrusted to the previous
- * address and are never sent anywhere else. Callers authorize the change first.
+ * Discard every member's saved authentication for servers that were removed,
+ * moved to another address, or changed how they authenticate: those Credentials
+ * were entrusted to the previous address and method and are never presented
+ * anywhere else. Callers authorize the change first.
  */
 export const prune = Effect.fn("OutboundMCPSettings.prune")(function* (
   credential: Credential.Interface,
@@ -99,7 +108,10 @@ export const prune = Effect.fn("OutboundMCPSettings.prune")(function* (
 ) {
   for (const [name, server] of Object.entries(before?.servers ?? {})) {
     const next = after?.servers?.[name]
-    if (next !== undefined && next.url === server.url) continue
+    if (next !== undefined && next.url === server.url && authentication(next) === authentication(server)) continue
     yield* credential.discard(Integration.ID.make(Mcp.identity(name, server.url)))
   }
 })
+
+const authentication = (server: ConfigMCP.Remote) =>
+  JSON.stringify({ kind: McpHeaders.kind(server).type, sigv4: server.sigv4 })

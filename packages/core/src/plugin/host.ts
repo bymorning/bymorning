@@ -236,20 +236,17 @@ export function make(
             answer: input.configuration === undefined ? input.answer : { region: input.configuration.region },
           })
         },
-        awsSigV4: (input) => {
-          if (input.methodID !== undefined && input.methodID !== Integration.BedrockAwsSigV4MethodID) {
-            return Effect.die(new Error("AWS SigV4 method not found"))
-          }
-          return services.integration.connection.awsSigV4({
+        awsSigV4: (input) =>
+          services.integration.connection.awsSigV4({
             integrationID: ID.make(input.integrationID),
+            ...(input.methodID === undefined ? {} : { methodID: Integration.MethodID.make(input.methodID) }),
             accessKeyId: input.accessKeyId,
             secretAccessKey: input.secretAccessKey,
             sessionToken: input.sessionToken,
             region: input.region,
             label: input.label,
             scope: input.scope,
-          })
-        },
+          }),
       },
       oauth: {
         callback: {
