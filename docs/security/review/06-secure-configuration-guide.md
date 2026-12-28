@@ -203,7 +203,8 @@ aws ecs describe-task-definition --task-definition "$task" --output table \
   --query 'taskDefinition.containerDefinitions[?name==`gateway`].environment[?name==`BYMORNING_CONFIG` || name==`BYMORNING_EVALUATION` || name==`LOGIN_BANNER`]'
 # expect BYMORNING_CONFIG=/app/bymorning.cui.jsonc, LOGIN_BANNER present, no BYMORNING_EVALUATION
 # With installation_config, expect BYMORNING_CONFIG=/config/bymorning.jsonc instead, and review the
-# document the configure container writes (no Share plugin, only approved plugins):
+# document the configure container writes (no Share plugin, only approved plugins, and no secret in
+# any reference's "default", which is stored with the document):
 aws ecs describe-task-definition --task-definition "$task" --output text \
   --query 'taskDefinition.containerDefinitions[?name==`configure`].environment[?name==`INSTALLATION_CONFIG`].value'
 

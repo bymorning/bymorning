@@ -8,20 +8,19 @@ export { make, parseGateway, truncate, ProviderError } from "./search.js"
 
 const Options = Schema.Struct({
   /**
-   * The gateway MCP URL, or "off" to register no provider. Without it the
-   * plugin reads WEB_SEARCH_GATEWAY_URL, and registers no provider when that
-   * is unset, so one installation document serves installations with and
-   * without a gateway.
+   * The gateway MCP URL, or "off" to register no provider. An installation
+   * document that serves installations with and without a gateway sets it to
+   * `{ "env": "WEB_SEARCH_GATEWAY_URL", "default": "off" }`.
    */
-  gateway: Schema.optionalKey(Schema.NonEmptyString),
+  gateway: Schema.NonEmptyString,
   target: Schema.optionalKey(Schema.NonEmptyString),
   region: Schema.optionalKey(Schema.String),
   maxResults: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 25 }))),
 })
 
 /**
- * Options come only from the installation document or the deployment
- * environment (no Workspace `configuration`), so the operator alone chooses which gateway the
+ * Options come only from the installation document (no Workspace
+ * `configuration`), so the operator alone chooses which gateway the
  * deployment's AWS credentials sign requests for.
  */
 export default Plugin.define({
@@ -29,9 +28,8 @@ export default Plugin.define({
   effect: (context) =>
     Effect.gen(function* () {
       const options = yield* Schema.decodeUnknownEffect(Options)(context.options).pipe(Effect.orDie)
-      const url = options.gateway ?? process.env.WEB_SEARCH_GATEWAY_URL ?? "off"
-      if (url === "off") return
-      const gateway = parseGateway(url)
+      if (options.gateway === "off") return
+      const gateway = parseGateway(options.gateway)
       if (gateway === undefined)
         return yield* Effect.die(
           new Error("gateway must be https://<id>.gateway.bedrock-agentcore.<region>.amazonaws.com/mcp"),
