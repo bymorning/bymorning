@@ -44,7 +44,10 @@ digest-pinned `image`; the Azure installer's ConfigMap component carries the exa
 `SETUP_TOKEN`, `LOGIN_BANNER`, `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_TIMEOUT`, `AUTH_*` (seed one Auth Provider:
 `AUTH_ISSUER`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `AUTH_PROVIDER`, `AUTH_EMAIL_DOMAINS`; all five or none), and any
 variable your installation document references through `{ "env": "NAME" }` (`CODE_INTERPRETER_ID` for AgentCore;
-`AWS_ROLE_ARN`, `AWS_WEB_IDENTITY_TOKEN_FILE`, `AWS_BEARER_TOKEN_BEDROCK` for Bedrock from Azure).
+`AWS_ROLE_ARN`, `AWS_WEB_IDENTITY_TOKEN_FILE`, `AWS_BEARER_TOKEN_BEDROCK` for Bedrock from Azure). An unset reference
+stops startup. A reference with a default, `{ "env": "NAME", "default": "value" }`, is optional: unset or empty, it
+resolves to the default. The default is a string and is part of the document, so it is never a secret. Both AWS
+documents reference `WEB_SEARCH_GATEWAY_URL` this way, with the default `off`.
 
 ### Image-owned; do not override
 

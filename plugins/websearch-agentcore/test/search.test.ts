@@ -231,21 +231,12 @@ describe("AgentCore WebSearch plugin", () => {
         }),
     )
 
-  it.effect("without a gateway option, registers nothing when WEB_SEARCH_GATEWAY_URL is unset", () =>
+  it.effect("takes the gateway only from its options, never from WEB_SEARCH_GATEWAY_URL", () =>
     Effect.gen(function* () {
-      const { exit, added } = yield* withGatewayEnv(undefined, activate({}))
-      expect(Exit.isSuccess(exit)).toBe(true)
-      expect(added).toEqual([])
-    }),
-  )
-
-  it.effect("without a gateway option, uses WEB_SEARCH_GATEWAY_URL and validates it", () =>
-    Effect.gen(function* () {
-      expect((yield* withGatewayEnv(url, activate({}))).added.map((provider) => provider.id)).toEqual(["agentcore"])
-      expect((yield* withGatewayEnv("off", activate({}))).added).toEqual([])
-      const wrong = yield* withGatewayEnv("https://example.com/mcp", activate({}))
-      expect(Exit.isFailure(wrong.exit)).toBe(true)
-      // An explicit option wins over the environment.
+      // The installation document resolves the variable; the plugin itself does not read it.
+      const missing = yield* withGatewayEnv(url, activate({}))
+      expect(Exit.isFailure(missing.exit)).toBe(true)
+      expect(missing.added).toEqual([])
       expect((yield* withGatewayEnv(url, activate({ gateway: "off" }))).added).toEqual([])
     }),
   )

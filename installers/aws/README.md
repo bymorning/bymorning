@@ -159,7 +159,7 @@ In `terraform.tfvars` the document is a heredoc as above. In a module block, `fi
 A `configure` container writes the document to `/config/bymorning.jsonc` in the task and exits, and the Gateway starts
 with `BYMORNING_CONFIG` pointing there. Plugins load only if the image bundles them and the Installation Policy admits
 them. The document is stored in the task definition and in Terraform state, so reference secrets with
-`{ "env": "NAME" }` and never put them in the document. Changing the document starts a new task, as an upgrade does.
+`{ "env": "NAME" }` and never put them in the document, including as a reference's `default`. Changing the document starts a new task, as an upgrade does.
 Use an image from the same release as the installer: older images do not declare the `/config` volume, and `configure`
 then fails, so the Gateway never starts.
 
@@ -175,8 +175,14 @@ The built-in web search providers (Exa, Firecrawl, Parallel, Tavily) stay regist
 To keep every query in AWS, the Installation Admin sets the Installation Policy's web search allowlist to `agentcore`
 (Console, Installation Policy, Web search: Allowlist).
 
-With `installation_config`, list `"@bymorning/plugin-websearch-agentcore"` in your document to use the gateway. The
-plugin reads `WEB_SEARCH_GATEWAY_URL` itself, so it needs no options.
+With `installation_config`, add the plugin to your document as the image's documents do:
+
+```json
+{
+  "package": "@bymorning/plugin-websearch-agentcore",
+  "options": { "gateway": { "env": "WEB_SEARCH_GATEWAY_URL", "default": "off" } }
+}
+```
 
 ## Upgrade
 

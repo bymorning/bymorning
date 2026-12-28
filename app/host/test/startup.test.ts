@@ -105,8 +105,8 @@ const aws = {
   STORAGE_BUCKET: "test-bucket",
   AWS_REGION: "us-east-1",
   CREDENTIAL_KMS_KEY: kmsARN,
-  // Referenced by the default installation document (AgentCore). Web search
-  // is off without WEB_SEARCH_GATEWAY_URL, so it is deliberately not set.
+  // Referenced by the default installation document (AgentCore). Its
+  // WEB_SEARCH_GATEWAY_URL reference defaults to "off", so it is deliberately not set.
   CODE_INTERPRETER_ID: "test-resource",
 }
 const azure = {
@@ -142,7 +142,7 @@ describe("the production selection", () => {
       expect(settings.tls).toBeUndefined()
       expect(settings.directory).toBe(path.join(tmpdir(), "bymorning"))
       // The default installation document is the packaged bymorning.jsonc with
-      // the deployment's AgentCore references substituted; web search reads its gateway itself.
+      // the deployment's AgentCore references substituted and web search's gateway defaulted to "off".
       expect(String(settings.configuration?.[0]?.path)).toBe(document("bymorning.jsonc"))
       expect(settings.configuration?.[0]?.info).toMatchObject({
         plugins: [
@@ -152,7 +152,7 @@ describe("the production selection", () => {
             package: "@bymorning/plugin-code-interpreter-agentcore",
             options: { identifier: "test-resource", region: "us-east-1" },
           },
-          "@bymorning/plugin-websearch-agentcore",
+          { package: "@bymorning/plugin-websearch-agentcore", options: { gateway: "off" } },
         ],
         code_interpreter: { implementation: "agentcore" },
       })
@@ -607,7 +607,7 @@ describe("the production selection", () => {
             package: "@bymorning/plugin-code-interpreter-agentcore",
             options: { identifier: "test-resource", region: "us-east-1" },
           },
-          "@bymorning/plugin-websearch-agentcore",
+          { package: "@bymorning/plugin-websearch-agentcore", options: { gateway: "off" } },
         ],
         code_interpreter: { implementation: "agentcore" },
       })
@@ -636,6 +636,29 @@ describe("the production selection", () => {
     }),
   )
 
+  it.effect.each(["bymorning.jsonc", "bymorning.cui.jsonc"])(
+    "[SEC-CFG-05] %s names the web search gateway only through WEB_SEARCH_GATEWAY_URL, off when it is unset or empty",
+    (name) =>
+      Effect.gen(function* () {
+        const gateway = "https://web-search-abc123.gateway.bedrock-agentcore.us-east-1.amazonaws.com/mcp"
+        const entry = (environment: Environment) =>
+          resolve({ ...aws, BYMORNING_CONFIG: document(name), ...environment }).pipe(
+            Effect.map((input) =>
+              input.settings.configuration?.[0]?.info.plugins?.find(
+                (plugin) => typeof plugin === "object" && plugin.package === "@bymorning/plugin-websearch-agentcore",
+              ),
+            ),
+          )
+        const off = { package: "@bymorning/plugin-websearch-agentcore", options: { gateway: "off" } }
+        expect(yield* entry({})).toEqual(off)
+        expect(yield* entry({ WEB_SEARCH_GATEWAY_URL: "" })).toEqual(off)
+        expect(yield* entry({ WEB_SEARCH_GATEWAY_URL: gateway })).toEqual({
+          package: "@bymorning/plugin-websearch-agentcore",
+          options: { gateway },
+        })
+      }),
+  )
+
   it.effect("[SEC-CFG-04] the bundled CUI document loads neither the Share nor the Google plugin", () =>
     Effect.gen(function* () {
       const cui = yield* loadConfiguration(document("bymorning.cui.jsonc"), {
@@ -649,7 +672,7 @@ describe("the production selection", () => {
           package: "@bymorning/plugin-code-interpreter-agentcore",
           options: { identifier: "ci", region: "us-gov-west-1" },
         },
-        "@bymorning/plugin-websearch-agentcore",
+        { package: "@bymorning/plugin-websearch-agentcore", options: { gateway: "off" } },
       ])
       expect(JSON.stringify(cui.info)).not.toContain("plugin-share")
       expect(JSON.stringify(cui.info)).not.toContain("plugin-google")

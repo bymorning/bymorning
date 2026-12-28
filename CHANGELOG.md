@@ -21,7 +21,7 @@ application carries the version from the root `package.json`
   documents, for example Google and Slack with the AgentCore Code Interpreter and without Share. A `configure`
   container writes the document to `/config/bymorning.jsonc` and the Gateway reads it there. The image declares
   `/config` as a volume owned by its runtime user, so on ECS no container runs as root (image security check
-  `SEC-IMG-13`). `installation_config` cannot be combined with `cui_profile`.
+  `SEC-IMG-14`). `installation_config` cannot be combined with `cui_profile`.
 - Web search through Amazon Bedrock AgentCore Web Search (#68), which AWS serves from its own index, including in
   AWS GovCloud (US). The new bundled plugin `@bymorning/plugin-websearch-agentcore` registers the `agentcore`
   provider. It sends each query to an AgentCore Gateway as one MCP `tools/call`, signed with SigV4 using the AWS SDK
@@ -42,13 +42,18 @@ application carries the version from the root `package.json`
   request; an omitted field admits no host. The Installation Policy page edits it.
 - `integration.connect.awsSigV4` stores a credential for any Integration method of type `aws-sigv4` named by
   `methodID`, not only Amazon Bedrock's; an unknown method is refused as an authorization error (#69).
+- An installation document reference can name a default: `{ "env": "NAME", "default": "value" }` resolves to the
+  default when `NAME` is unset or empty, so a document can name an optional deployment input (#91). A reference
+  without a default still stops startup when its variable is unset, and a default that is not a string is refused.
 
 ### Changed
 
 - The image's AWS installation documents, `bymorning.jsonc` (the default) and `bymorning.cui.jsonc`, load the
-  AgentCore Web Search plugin, which reads `WEB_SEARCH_GATEWAY_URL`. The AWS installer sets it when `web_search` is
-  enabled. Unset, the plugin registers no provider, so existing deployments start unchanged with AgentCore web search
-  off. A value that is set must be a gateway URL or `off`, or the Gateway refuses to start.
+  AgentCore Web Search plugin with `gateway` set to `{ "env": "WEB_SEARCH_GATEWAY_URL", "default": "off" }` (#91). The
+  AWS installer sets the variable when `web_search` is enabled. Unset or empty, the plugin registers no provider, so
+  existing deployments start unchanged with AgentCore web search off. A value that is set must be a gateway URL or
+  `off`, or the Gateway refuses to start. The plugin takes `gateway` only from its options and never reads the
+  variable itself.
 - The AWS installer needs the Terraform AWS provider 6.63.0 or later (was 6.55.0) for AgentCore connector targets.
 - Changing an outbound MCP server's authentication (OAuth, Member Values, or AWS SigV4) or its `sigv4` settings now
   discards its stored credentials, as changing its URL already did (#69). The Add dialog's **Member
@@ -100,6 +105,9 @@ application carries the version from the root `package.json`
   Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
 - The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
   was treated as a server route; only the Vite dev server served it.
+- The security test report lists the image check for `/config` and counts 131 numbered checks; it still said 121
+  after `SEC-OAUTH-01` and `SEC-INST-08` were added. The `/config` check is `SEC-IMG-14`, because `SEC-IMG-13` was
+  retired in 1.3.1 and an ID is never reused.
 
 ### Security
 
