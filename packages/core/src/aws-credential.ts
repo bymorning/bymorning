@@ -26,7 +26,7 @@ export class UnavailableError extends Schema.TaggedError<UnavailableError>()("Aw
 
 /** Deployment AWS credential authority. */
 export interface Interface {
-  /** Resolve afresh on every call; never cached here, so rotated credentials are re-read. */
+  /** Resolve on every use; never cached here. The source decides how long a credential is reused. */
   readonly resolve: (region: AwsRegion) => Effect.Effect<Value, UnavailableError>
 }
 
