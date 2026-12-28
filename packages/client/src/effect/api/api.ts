@@ -608,7 +608,7 @@ export type InstallationAdminRevokeOperation<E = never> = (
 export type Endpoint6_4Output = {
   readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
   readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
-  readonly websearch?: "off"
+  readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
   readonly share?: "off"
   readonly provisioning?: "open" | "invite-only"
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
@@ -618,7 +618,7 @@ export type InstallationPolicyGetOperation<E = never> = () => Effect.Effect<Endp
 export type Endpoint6_5Input = {
   readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
   readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
-  readonly websearch?: "off"
+  readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
   readonly share?: "off"
   readonly provisioning?: "open" | "invite-only"
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
@@ -626,7 +626,7 @@ export type Endpoint6_5Input = {
 export type Endpoint6_5Output = {
   readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
   readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
-  readonly websearch?: "off"
+  readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
   readonly share?: "off"
   readonly provisioning?: "open" | "invite-only"
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
@@ -1587,7 +1587,13 @@ export type Endpoint10_0Output = {
         readonly activation?: { readonly [x: string]: "enabled" | "disabled" } | undefined
       }
     | undefined
-  readonly websearch?: false | { readonly provider: "random" | (string & Brand.Brand<"WebSearch.ID">) } | undefined
+  readonly websearch?:
+    | false
+    | {
+        readonly provider: "random" | (string & Brand.Brand<"WebSearch.ID">)
+        readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+      }
+    | undefined
   readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> } | undefined
   readonly gateway?:
     | {
@@ -1742,7 +1748,12 @@ export type Endpoint10_1Input = {
     }
     readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
   }
-  readonly websearch?: false | { readonly provider: "random" | (string & Brand.Brand<"WebSearch.ID">) }
+  readonly websearch?:
+    | false
+    | {
+        readonly provider: "random" | (string & Brand.Brand<"WebSearch.ID">)
+        readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+      }
   readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> }
   readonly gateway?: {
     readonly limits?: { readonly rpm?: number; readonly tpm?: number }
@@ -1881,7 +1892,13 @@ export type Endpoint10_1Output = {
         readonly activation?: { readonly [x: string]: "enabled" | "disabled" } | undefined
       }
     | undefined
-  readonly websearch?: false | { readonly provider: "random" | (string & Brand.Brand<"WebSearch.ID">) } | undefined
+  readonly websearch?:
+    | false
+    | {
+        readonly provider: "random" | (string & Brand.Brand<"WebSearch.ID">)
+        readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+      }
+    | undefined
   readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> } | undefined
   readonly gateway?:
     | {
@@ -2050,7 +2067,13 @@ export type Endpoint10_2Output = {
         readonly activation?: { readonly [x: string]: "enabled" | "disabled" } | undefined
       }
     | undefined
-  readonly websearch?: false | { readonly provider: "random" | (string & Brand.Brand<"WebSearch.ID">) } | undefined
+  readonly websearch?:
+    | false
+    | {
+        readonly provider: "random" | (string & Brand.Brand<"WebSearch.ID">)
+        readonly allow?: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">>
+      }
+    | undefined
   readonly code_interpreter?: { readonly implementation: string & Brand.Brand<"CodeInterpreter.ID"> } | undefined
   readonly gateway?:
     | {

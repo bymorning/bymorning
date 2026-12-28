@@ -25,7 +25,9 @@ const bus = Layer.succeed(
   }),
 )
 const baseConfig = minimalConfig
-const layer = WebSearch.layer.pipe(Layer.provide(bus))
+const withConfig = (config: Config.Interface) =>
+  WebSearch.layer.pipe(Layer.provide(bus), Layer.provideMerge(Layer.succeed(Config.Service, config)))
+const layer = withConfig(configService(baseConfig))
 
 const register = (id: string) =>
   Effect.gen(function* () {
@@ -122,7 +124,7 @@ describe("WebSearch", () => {
         yield* ConfigWebSearchPlugin.Plugin.effect({ websearch } as unknown as PluginContext)
         expect((yield* websearch.default())?.id).toBe(tavily.id)
       }).pipe(
-        Effect.provide(Layer.mergeAll(Layer.succeed(Config.Service, config), WebSearch.layer.pipe(Layer.provide(bus)))),
+        Effect.provide(withConfig(config)),
       ),
     )
   })
@@ -137,7 +139,7 @@ describe("WebSearch", () => {
         yield* ConfigWebSearchPlugin.Plugin.effect({ websearch } as unknown as PluginContext)
         expect(yield* websearch.default().pipe(Effect.flip)).toBeInstanceOf(WebSearch.DisabledError)
       }).pipe(
-        Effect.provide(Layer.mergeAll(Layer.succeed(Config.Service, config), WebSearch.layer.pipe(Layer.provide(bus)))),
+        Effect.provide(withConfig(config)),
       ),
     )
   })
@@ -173,7 +175,7 @@ describe("WebSearch", () => {
           yield* TestClock.adjust("1 second")
           const restored = yield* websearch.default()
           expect(restored !== undefined && registered.has(restored.id)).toBe(true)
-        }).pipe(Effect.provide(Layer.merge(config.layer, WebSearch.layer.pipe(Layer.provide(bus)))))
+        }).pipe(Effect.provide(WebSearch.layer.pipe(Layer.provide(bus), Layer.provideMerge(config.layer))))
       }),
     ),
   )
@@ -192,8 +194,80 @@ describe("WebSearch", () => {
           yield* config.publish({ ...baseConfig, gateway: { limits: { rpm: 2_000 } } })
           yield* TestClock.adjust("1 second")
           expect((yield* websearch.default())?.id).toBe(exa.id)
-        }).pipe(Effect.provide(Layer.merge(config.layer, WebSearch.layer.pipe(Layer.provide(bus)))))
+        }).pipe(Effect.provide(WebSearch.layer.pipe(Layer.provide(bus), Layer.provideMerge(config.layer))))
       }),
     ),
   )
+
+  describe("allowlist", () => {
+    const allow = (...ids: string[]) =>
+      withConfig(
+        configService({
+          ...baseConfig,
+          websearch: ConfigWebSearch.Info.make({ provider: "random", allow: ids.map((id) => WebSearchSchema.ID.make(id)) }),
+        }),
+      )
+
+    it.effect("lists only allowed providers", () =>
+      Effect.gen(function* () {
+        const exa = yield* register("exa")
+        yield* register("tavily")
+        const websearch = yield* WebSearch.Service
+        expect(yield* websearch.providers()).toEqual([{ id: exa.id, name: "EXA" }])
+      }).pipe(Effect.provide(allow("exa")), Effect.scoped),
+    )
+
+    it.effect("refuses an explicit provider outside the allowlist without calling it", () =>
+      Effect.gen(function* () {
+        yield* register("exa")
+        const tavily = yield* register("tavily")
+        const websearch = yield* WebSearch.Service
+        const error = yield* websearch.query({ query: "blocked", providerID: tavily.id }).pipe(Effect.flip)
+        expect(error).toEqual(new WebSearch.ProviderNotFoundError({ providerID: tavily.id }))
+        expect(tavily.calls).toEqual([])
+      }).pipe(Effect.provide(allow("exa")), Effect.scoped),
+    )
+
+    it.effect("falls back to an allowed provider when the selected one is not allowed", () =>
+      Effect.gen(function* () {
+        const exa = yield* register("exa")
+        const tavily = yield* register("tavily")
+        const websearch = yield* WebSearch.Service
+        yield* websearch.transform((editor) => editor.default.set(tavily.id))
+        expect((yield* websearch.default())?.id).toBe(exa.id)
+        expect((yield* websearch.query({ query: "fallback" })).providerID).toBe(exa.id)
+        expect(tavily.calls).toEqual([])
+      }).pipe(Effect.provide(allow("exa")), Effect.scoped),
+    )
+
+    it.effect("keeps an unregistered selection without a default", () =>
+      Effect.gen(function* () {
+        yield* register("exa")
+        const websearch = yield* WebSearch.Service
+        yield* websearch.transform((editor) => editor.default.set(WebSearchSchema.ID.make("missing")))
+        expect(yield* websearch.default()).toBeUndefined()
+      }).pipe(Effect.provide(allow("exa")), Effect.scoped),
+    )
+
+    it.effect("disables the default and refuses every provider with an empty allowlist", () =>
+      Effect.gen(function* () {
+        const exa = yield* register("exa")
+        const websearch = yield* WebSearch.Service
+        expect(yield* websearch.providers()).toEqual([])
+        expect(yield* websearch.default().pipe(Effect.flip)).toBeInstanceOf(WebSearch.DisabledError)
+        const error = yield* websearch.query({ query: "none", providerID: exa.id }).pipe(Effect.flip)
+        expect(error).toEqual(new WebSearch.ProviderNotFoundError({ providerID: exa.id }))
+        expect(exa.calls).toEqual([])
+      }).pipe(Effect.provide(allow()), Effect.scoped),
+    )
+
+    it.effect("requires a provider when no registered provider is allowed", () =>
+      Effect.gen(function* () {
+        yield* register("tavily")
+        const websearch = yield* WebSearch.Service
+        expect(yield* websearch.providers()).toEqual([])
+        expect((yield* websearch.query({ query: "none" }).pipe(Effect.flip))._tag).toBe("WebSearch.ProviderRequired")
+      }).pipe(Effect.provide(allow("exa")), Effect.scoped),
+    )
+  })
 })

@@ -6,7 +6,7 @@ import type { Provider as WebSearchProvider } from "@bymorning/schema/websearch"
 import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/app-node"
 import { Context, Effect, Layer, Schema } from "effect"
 import { Bus } from "./bus.js"
-import type { WorkspaceConfig } from "./config.js"
+import { WorkspaceConfig } from "./config.js"
 import { State } from "./state.js"
 
 export class ProviderRequiredError extends Schema.TaggedError<ProviderRequiredError>()(
@@ -47,6 +47,7 @@ export const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const bus = yield* Bus.Service
+    const config = yield* WorkspaceConfig.Service
     const decodeResults = Schema.decodeUnknownEffect(Schema.Array(Result))
     const state = State.create<Data, Editor>({
       name: "websearch",
@@ -63,16 +64,25 @@ export const layer = Layer.effect(
       notify: () => bus.publish(Event.Updated, {}).pipe(Effect.orDie, Effect.asVoid),
     })
 
+    /** The effective (Installation-locked) provider allowlist; undefined is unrestricted. */
+    const allowlist = Effect.map(config.get, (info) => (info.websearch === false ? undefined : info.websearch?.allow))
+    const allowed = Effect.map(allowlist, (allow) =>
+      Array.from(state.get().providers.values()).filter(
+        (provider) => allow === undefined || allow.includes(ID.make(provider.id)),
+      ),
+    )
+
     const defaultProvider = Effect.fn("WebSearch.default")(function* () {
-      const data = state.get()
-      const selection = data.selection
-      if (selection === false) return yield* new DisabledError()
-      if (selection === "random") {
-        const providers = Array.from(data.providers.values())
-        const provider = providers[Math.floor(Math.random() * providers.length)]
-        return provider && { id: ID.make(provider.id), name: provider.name }
+      const selection = state.get().selection
+      if (selection === false || (yield* allowlist)?.length === 0) return yield* new DisabledError()
+      const providers = yield* allowed
+      if (selection !== "random") {
+        const selected = providers.find((provider) => provider.id === selection)
+        if (selected) return { id: ID.make(selected.id), name: selected.name }
+        // An unregistered selection has no default; a registered one outside the allowlist falls back to random.
+        if (!state.get().providers.has(selection)) return undefined
       }
-      const provider = data.providers.get(selection)
+      const provider = providers[Math.floor(Math.random() * providers.length)]
       return provider && { id: ID.make(provider.id), name: provider.name }
     })
 
@@ -80,17 +90,16 @@ export const layer = Layer.effect(
       transform: state.transform,
       reload: state.reload,
       providers: Effect.fn("WebSearch.providers")(function* () {
-        return Array.from(state.get().providers.values(), (provider) => ({
-          id: ID.make(provider.id),
-          name: provider.name,
-        })).toSorted((a, b) => a.name.localeCompare(b.name))
+        return (yield* allowed)
+          .map((provider) => ({ id: ID.make(provider.id), name: provider.name }))
+          .toSorted((a, b) => a.name.localeCompare(b.name))
       }),
       default: defaultProvider,
       query: Effect.fn("WebSearch.query")(function* (input) {
-        const providers = state.get().providers
         const selected = input.providerID ?? (yield* defaultProvider())?.id
         if (!selected) return yield* new ProviderRequiredError()
-        const provider = providers.get(selected)
+        // A provider outside the allowlist is refused exactly as an unregistered one.
+        const provider = (yield* allowed).find((candidate) => candidate.id === selected)
         if (!provider) return yield* new ProviderNotFoundError({ providerID: selected })
         const results = yield* provider.execute({ query: input.query }).pipe(
           Effect.flatMap(decodeResults),
@@ -107,7 +116,7 @@ export const layer = Layer.effect(
 
 export const workspaceNodes = <E>(
   bus: WorkspaceNode<Bus.Service, E>,
-  _config: WorkspaceNode<WorkspaceConfig.Service, E>,
-) => makeWorkspaceNode({ service: Service, layer, deps: [bus] })
+  config: WorkspaceNode<WorkspaceConfig.Service, E>,
+) => makeWorkspaceNode({ service: Service, layer, deps: [bus, config] })
 
-export const node = makeWorkspaceNode({ service: Service, layer, deps: [Bus.node] })
+export const node = makeWorkspaceNode({ service: Service, layer, deps: [Bus.node, WorkspaceConfig.node] })

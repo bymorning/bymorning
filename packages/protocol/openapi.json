@@ -2157,8 +2157,25 @@
                       ]
                     },
                     "websearch": {
-                      "type": "string",
-                      "enum": ["off"]
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["off"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "allow": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": ["allow"],
+                          "additionalProperties": false
+                        }
+                      ]
                     },
                     "share": {
                       "type": "string",
@@ -2281,8 +2298,25 @@
                       ]
                     },
                     "websearch": {
-                      "type": "string",
-                      "enum": ["off"]
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": ["off"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "allow": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": ["allow"],
+                          "additionalProperties": false
+                        }
+                      ]
                     },
                     "share": {
                       "type": "string",
@@ -2409,8 +2443,25 @@
                     ]
                   },
                   "websearch": {
-                    "type": "string",
-                    "enum": ["off"]
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": ["off"]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "allow": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": ["allow"],
+                        "additionalProperties": false
+                      }
+                    ]
                   },
                   "share": {
                     "type": "string",
@@ -5306,6 +5357,12 @@
                                 "type": "string"
                               }
                             ]
+                          },
+                          "allow": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": ["provider"],
@@ -24665,6 +24722,12 @@
                 "type": "string"
               }
             ]
+          },
+          "allow": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": ["provider"],

@@ -32,6 +32,21 @@ test("refuses opaque provider reasoning rather than dropping continuation state"
   expect(Exit.isFailure(result)).toBe(true)
 })
 
+test("gives OpenAI and Google callers signed reasoning as text instead of failing", async () => {
+  const signed = {
+    type: "reasoning-delta",
+    id: "thought",
+    text: "Checking",
+    providerMetadata: { bedrock: { signature: "opaque" } },
+  } as const
+  for (const protocol of ["openai-chat", "openai-responses", "google-generate"] as const) {
+    const result = await Effect.runPromiseExit(Output.make(protocol, "model", "fixture", 0).push(signed))
+    expect(Exit.isSuccess(result), protocol).toBe(true)
+  }
+  const frames = await Effect.runPromise(Output.make("openai-chat", "model", "fixture", 0).push(signed))
+  expect(frames.map((frame) => new TextDecoder().decode(frame)).join("")).toContain('"reasoning_content":"Checking"')
+})
+
 test("Google Tool schemas retain nested types and nullability when lowered to JSON Schema", async () => {
   const input = await Effect.runPromise(
     Input.parse({

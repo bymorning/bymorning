@@ -1,4 +1,5 @@
 import { Config } from "@bymorning/schema/config"
+import { ConfigWebSearch } from "@bymorning/schema/config/websearch"
 import { Installation } from "@bymorning/schema/installation"
 
 /** The Share Plugin's package name and durable identity spellings. */
@@ -9,6 +10,35 @@ const sharePlugin = (candidate: string) =>
 
 const pluginPackage = (entry: NonNullable<Config.Info["plugins"]>[number]) =>
   typeof entry === "string" ? entry : entry.package
+
+/**
+ * Clamp the Workspace WebSearch selection to the Installation restriction. The
+ * effective allowlist is the Workspace's own allowlist narrowed by the
+ * Installation's; a selected provider outside it falls back to random among the
+ * allowed. An empty allowlist stays a restriction, so WebSearch refuses every
+ * provider rather than treating the Workspace as unrestricted.
+ */
+const lockWebSearch = (
+  selection: Config.Info["websearch"],
+  restriction: Installation.Policy["websearch"],
+): Config.Info["websearch"] => {
+  if (restriction === "off") return false
+  if (selection === false) return false
+  const installation = restriction?.allow
+  const workspace = selection?.allow
+  const allow =
+    workspace === undefined
+      ? installation
+      : installation === undefined
+        ? workspace
+        : workspace.filter((id) => installation.includes(id))
+  if (allow === undefined) return selection
+  const provider = selection?.provider ?? "random"
+  return new ConfigWebSearch.Info({
+    provider: provider === "random" || allow.includes(provider) ? provider : "random",
+    allow,
+  })
+}
 
 /**
  * Apply the Installation Policy lock to a resolved Workspace Config: a locked
@@ -34,7 +64,7 @@ export const applyLock = (info: Config.Info, policy: Installation.Policy): Confi
     plugins = pluginPolicy === "off" ? [] : listed.filter((entry) => pluginPolicy.allow.includes(pluginPackage(entry)))
   }
   if (policy.share === "off") plugins = (plugins ?? []).filter((entry) => !sharePlugin(pluginPackage(entry)))
-  const websearch = policy.websearch === "off" ? (false as const) : info.websearch
+  const websearch = lockWebSearch(info.websearch, policy.websearch)
   return {
     ...info,
     ...(providers === undefined ? {} : { providers }),

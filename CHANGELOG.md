@@ -9,6 +9,13 @@ application carries the version from the root `package.json`
 
 ### Added
 
+- The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
+  `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
+  section. The effective allowlist is the intersection of both. Providers outside it are hidden from
+  `GET /api/websearch/provider`, and a query that names one fails with provider-not-found. A selected provider
+  outside the allowlist falls back to random selection among the allowed providers. An empty allowlist, including an
+  empty intersection, disables web search and refuses every provider. The Console's Installation Policy page
+  replaces the web search switch with Unrestricted, Off, and Allowlist choices.
 - The AWS installer takes your own installation document in `installation_config`, as the Helm chart's
   `installationConfig` does (#67). An AWS installation can now load another set of plugins than the image's three
   documents, for example Google and Slack with the AgentCore Code Interpreter and without Share. A `configure`
@@ -21,8 +28,12 @@ application carries the version from the root `package.json`
 - Bedrock deployment credentials and request signing no longer go through the model library's `BedrockAuth`, which
   `@opencode/ai` 2.x stops exporting (#43). Core resolves the deployment's AWS credentials through a new
   `AwsCredential` authority whose source each host binds (the AWS SDK default chain, now in `@bymorning/backend-aws`),
-  and signs with `aws4fetch` directly. Credentials are still resolved per request; endpoints, FIPS hostnames, and
-  errors are unchanged.
+  and signs with `aws4fetch` directly. Endpoints, FIPS hostnames, and errors are unchanged.
+- Deployment AWS credentials are reused until 5 minutes before they expire, instead of running the AWS SDK default
+  chain for every Bedrock request (#75). Web-identity hosts (Kubernetes, Azure) make one STS
+  `AssumeRoleWithWebIdentity` call per credential lifetime instead of one per request, and requests that arrive
+  during a refresh share it. Credentials without an expiration (static keys in the environment or the shared
+  credentials file) are still read again on every request, so rotated keys apply without a restart.
 - Effect moves from 4.0.0-rc.112 to 4.1.0 and the model library from the unpublished `@opencode-ai/ai` and
   `@opencode-ai/codemode` betas to `@opencode/ai` and `@opencode/codemode` 2.4.4 (#43). The two local library fixes
   (OpenAI-compatible tool calls that reuse one index; a Bedrock token quota classified as a rate limit) are carried
@@ -52,6 +63,15 @@ application carries the version from the root `package.json`
   - The generated SDK clients keep response fields they do not know and keep branded ID types, as before. Effect 4
     removed both from the schema runtime, so the generator now does the first itself, and `packages/schema` records
     each brand with a `brand` helper.
+
+### Fixed
+
+- OpenAI Chat, OpenAI Responses, and Google Generate requests translated to a Claude model on Amazon Bedrock no longer
+  fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
+  those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next
+  Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
+- The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
+  was treated as a server route; only the Vite dev server served it.
 
 ### Security
 
