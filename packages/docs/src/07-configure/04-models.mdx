@@ -48,6 +48,7 @@ An Installation Admin can deny Models in every Workspace by upstream model name,
 - A denied Model shows as blocked by the Installation Policy, with the `unavailableReason` `installation-denied`. It cannot be enabled, disabled, or made the default.
 - Sessions and the LLM Gateway refuse a denied Model before any Provider call, as they refuse any unavailable Model, and the Gateway leaves it out of its Model list. This applies to bundled, custom, and Plugin Models, Routing targets, and the default Model.
 - A Workspace cannot loosen the denial. The effective Workspace configuration reports the patterns as `model_policy.denied`, which is read-only and never stored.
+- Denial matches names, not the model a name reaches. A custom Model whose `apiID` is a Bedrock application inference profile ARN, or an alias that an OpenAI-compatible endpoint maps to a denied model, is not denied. Where a model must be unreachable, deny it at the Provider too: for Amazon Bedrock, with the task role's IAM policy or a service control policy.
 
 ### Custom models
 
