@@ -134,6 +134,10 @@ application carries the version from the root `package.json`
   example "Amazon Bedrock: authentication failed: Amazon Bedrock credentials are unavailable". Before, a failure to
   read, resolve, or sign with the credential before the request was sent showed as "transport failed:" with no
   message. Session errors also name the Provider by its display name, such as "DeepSeek" and not "Deepseek".
+- The security test report lists `SEC-CRYPT-03` and `SEC-CRYPT-04` as live checks (#95). It called them retired,
+  but the AWS backend has run them since 1.3.1. The AWS check that names only the configured key ARN to KMS Decrypt
+  shared `SEC-CRYPT-11` with the backend contract check and is now `SEC-CRYPT-15`. The report counts 134 numbered
+  checks.
 
 ### Security
 
