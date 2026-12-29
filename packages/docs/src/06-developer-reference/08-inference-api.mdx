@@ -292,7 +292,7 @@ In VS Code, set the same variables on the Claude Code extension:
   Claude Code can call optional Anthropic endpoints the Inference API does not serve. `/context` then uses a character estimate because `POST /v1/messages/count_tokens` is absent. Fast mode and the WebFetch domain safety check still call `api.anthropic.com` directly.
 </Callout>
 
-Connect Anthropic as the destination for Claude Code. Translation to Bedrock is not a Claude Code compatibility target. If Claude Code returns `400` with `Extra inputs are not permitted`, set `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` in the same `env` block so Claude Code omits pre-release body fields.
+Connect Anthropic, or Claude on Amazon Bedrock, as the destination for Claude Code. Claude on Bedrock receives Claude Code's requests without translation; Models reached through translation are not a Claude Code compatibility target. If Claude Code returns `400` with `Extra inputs are not permitted`, set `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` in the same `env` block so Claude Code omits pre-release body fields.
 
 ### Codex
 
