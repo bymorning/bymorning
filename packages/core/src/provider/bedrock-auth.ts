@@ -22,8 +22,7 @@ export interface Input {
 }
 
 /** A credential or connection failure, which the Session shows as an Amazon Bedrock authentication failure. */
-const unauthenticated = (message: string) =>
-  new Provider.FailureError({ cause: message, message, category: "auth" })
+const unauthenticated = (message: string) => new Provider.FailureError({ cause: message, message, category: "auth" })
 
 /** A request this middleware cannot authenticate as built. */
 const invalidRequest = (message: string) =>
@@ -36,8 +35,7 @@ export const middleware =
   (input: Input): HttpMiddleware =>
   (request, handler) => {
     const physical = HttpClientRequest.toUrl(request)
-    if (Option.isNone(physical))
-      return Effect.fail(new Provider.FailureError({ cause: "Provider request URL is invalid" }))
+    if (Option.isNone(physical)) return Effect.fail(invalidRequest("Amazon Bedrock request URL is invalid"))
     const target =
       physical.value.origin === input.canonicalOrigin && input.paths.includes(physical.value.pathname)
         ? (input.service ?? "bedrock")
@@ -46,7 +44,6 @@ export const middleware =
             input.mantle.paths.includes(physical.value.pathname)
           ? "bedrock-mantle"
           : undefined
-      return Effect.fail(invalidRequest("Amazon Bedrock request URL is invalid"))
     if (
       input.plannedOrigin !== input.canonicalOrigin ||
       target === undefined ||
@@ -73,8 +70,7 @@ export const middleware =
           active.type !== "regional-deployment")
       )
         return yield* unauthenticated("Amazon Bedrock connection is unavailable")
-      if (active.region !== input.region)
-        return yield* unauthenticated("Amazon Bedrock connection region changed")
+      if (active.region !== input.region) return yield* unauthenticated("Amazon Bedrock connection region changed")
       const sameConnection =
         input.connection.type === "credential"
           ? active.type === "regional-credential" &&
