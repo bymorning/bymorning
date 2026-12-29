@@ -360,6 +360,42 @@ test("[SEC-OAUTH-API-05] removing a Configured Client withdraws its API access, 
   )
 }, 90_000)
 
+test("[SEC-OAUTH-API-06] api access lasts only as long as the grant and the membership; a refresh keeps it", async ({
+  signal,
+}) => {
+  await run(
+    Effect.gen(function* () {
+      const app = yield* TestApp.make({ oauthClients: [evening] })
+      const owner = yield* app.login()
+      const workspaceID = owner.properties.workspaceID
+      const tokens = yield* grant(app, { workspaceID, clientID: evening.id, scope: "api" })
+
+      // A refresh rotates the tokens and keeps the Audience; the new access token still reaches the Protocol API.
+      const refreshed = yield* refresh(app, tokens.refreshToken, evening.id)
+      expect(refreshed.scope).toBe("gateway api")
+      expect((yield* Effect.promise(() => api(app, refreshed.access_token, "/api/session"))).status).toBe(200)
+
+      // Revoking the grant from the member's account settings ends API access on the next request.
+      const grants = yield* Effect.tryPromise(() => app.client.account.grant.list())
+      expect(grants).toMatchObject([{ clientID: evening.id, audience: "api" }])
+      yield* Effect.tryPromise(() => app.client.account.grant.revoke({ grantID: grants[0]!.id }))
+      expect((yield* Effect.promise(() => api(app, refreshed.access_token, "/api/session"))).status).toBe(401)
+
+      // A member removed from the Workspace loses API access through a grant they consented to before.
+      const memberEmail = Auth.Email.make("member@bymorning.ai")
+      yield* Effect.tryPromise(() => app.client.user.invite({ email: memberEmail, role: "member" }))
+      const memberClient = app.clientFor()
+      const member = yield* app.login(memberClient, { subject: Auth.Sub.make("test-member"), email: memberEmail })
+      expect(member.properties.workspaceID).toBe(workspaceID)
+      const memberTokens = yield* grant(app, { workspaceID, clientID: evening.id, scope: "api", member: memberClient })
+      expect((yield* Effect.promise(() => api(app, memberTokens.accessToken, "/api/session"))).status).toBe(200)
+      yield* Effect.tryPromise(() => app.client.user.remove({ userID: member.properties.userID }))
+      expect((yield* Effect.promise(() => api(app, memberTokens.accessToken, "/api/session"))).status).toBe(401)
+    }),
+    signal,
+  )
+}, 90_000)
+
 test("[SEC-OAUTH-API-07] an Audit Entry made through a bearer token names the grant and its client", async ({
   signal,
 }) => {
