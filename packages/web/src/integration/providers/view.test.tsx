@@ -56,6 +56,9 @@ afterEach(() => {
 })
 
 it("shows connected Providers without connection counts and manages them from row actions", async () => {
+  // One session, so moving to another element ends the hover on the last: a hover left open keeps Kobalte's tooltip
+  // warm-up pending, and the "Actions for OpenAI" tooltip then opens over the dialog and takes its Escape.
+  const user = userEvent.setup()
   const base = ByMorning.make({ baseUrl: "http://localhost" })
   const entry: ProviderDirectoryEntry = {
     info: {
@@ -160,35 +163,35 @@ it("shows connected Providers without connection counts and manages them from ro
   expect(integrationList).not.toHaveBeenCalled()
 
   expect(document.querySelector('[data-slot="provider-connection-count"]')).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole("button", { name: "Actions for OpenAI" }))
-  await userEvent.click(
+  await user.click(screen.getByRole("button", { name: "Actions for OpenAI" }))
+  await user.click(
     screen.getAllByRole("menuitem", { hidden: true }).find((item) => item.textContent === "Manage connections")!,
   )
   expect(await screen.findByText("Production")).toBeInTheDocument()
   expect(screen.getByText("Backup")).toBeInTheDocument()
-  await userEvent.click(screen.getByRole("button", { name: "Close" }))
+  await user.click(screen.getByRole("button", { name: "Close" }))
   await waitFor(() => expect(document.querySelector("[data-dialog-layer]")).not.toBeInTheDocument())
 
-  await userEvent.click(screen.getByRole("button", { name: "Actions for Google" }))
-  await userEvent.click(
+  await user.click(screen.getByRole("button", { name: "Actions for Google" }))
+  await user.click(
     screen.getAllByRole("menuitem", { hidden: true }).find((item) => item.textContent === "Manage connections")!,
   )
   expect(await screen.findByRole("button", { name: "Add connection" })).toBeInTheDocument()
-  await userEvent.click(screen.getByRole("button", { name: "Close" }))
+  await user.click(screen.getByRole("button", { name: "Close" }))
   await waitFor(() => expect(document.querySelector("[data-dialog-layer]")).not.toBeInTheDocument())
 
-  await userEvent.click(screen.getByRole("button", { name: "Actions for OpenAI" }))
-  await userEvent.click(
+  await user.click(screen.getByRole("button", { name: "Actions for OpenAI" }))
+  await user.click(
     screen.getAllByRole("menuitem", { hidden: true }).find((item) => item.textContent === "Manage connections")!,
   )
   expect(await screen.findByText("Production")).toBeInTheDocument()
   expect(integrationList).not.toHaveBeenCalled()
-  await userEvent.click(screen.getByRole("button", { name: "Close" }))
+  await user.click(screen.getByRole("button", { name: "Close" }))
   await waitFor(() => expect(document.querySelector("[data-dialog-layer]")).not.toBeInTheDocument())
 
   const add = screen.getByRole("button", { name: "Add provider" })
   add.focus()
-  await userEvent.keyboard("{Enter}")
+  await user.keyboard("{Enter}")
   const directory = await screen.findByRole("dialog", { name: "Add provider" })
   expect(screen.getByRole("combobox", { name: "Search providers" })).toHaveFocus()
   expect(screen.getByRole("option", { name: "Anthropic" })).toHaveTextContent("2 models")
@@ -199,29 +202,29 @@ it("shows connected Providers without connection counts and manages them from ro
     within(directory).getByRole("option", { name: "OpenAI" }).querySelector(`img[src="${providerIcons.openai.url}"]`),
   ).toBeInTheDocument()
   expect(within(directory).getByRole("option", { name: "Google" })).toHaveTextContent("Connected · 1 model")
-  await userEvent.type(screen.getByRole("combobox", { name: "Search providers" }), "missing")
+  await user.type(screen.getByRole("combobox", { name: "Search providers" }), "missing")
   expect(screen.getByText("No providers match your search.")).toBeInTheDocument()
-  await userEvent.clear(screen.getByRole("combobox", { name: "Search providers" }))
+  await user.clear(screen.getByRole("combobox", { name: "Search providers" }))
   // Wait for the cleared list to render: an Escape sent mid-update closes the list instead of the dialog.
   await screen.findByRole("option", { name: "Anthropic" })
-  await userEvent.keyboard("{Escape}")
+  await user.keyboard("{Escape}")
   await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add provider" })).not.toBeInTheDocument())
   expect(add).toHaveFocus()
-  await userEvent.click(add)
+  await user.click(add)
   expect(screen.getByRole("combobox", { name: "Search providers" })).toHaveFocus()
-  await userEvent.click(screen.getByRole("option", { name: "OpenAI" }))
+  await user.click(screen.getByRole("option", { name: "OpenAI" }))
   expect(await screen.findByText("Production")).toBeInTheDocument()
-  await userEvent.click(screen.getByRole("button", { name: "Close" }))
+  await user.click(screen.getByRole("button", { name: "Close" }))
   await waitFor(() => expect(document.querySelector("[data-dialog-layer]")).not.toBeInTheDocument())
-  await userEvent.click(add)
-  await userEvent.click(screen.getByRole("option", { name: "Anthropic" }))
+  await user.click(add)
+  await user.click(screen.getByRole("option", { name: "Anthropic" }))
   expect(await screen.findByRole("heading", { name: "Connect Anthropic" })).toBeInTheDocument()
   expect(screen.queryByRole("combobox", { name: "Connection access" })).not.toBeInTheDocument()
   expect(screen.queryByLabelText(/Label/)).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument()
   await waitFor(() => expect(screen.getByLabelText("API key")).toHaveFocus())
-  await userEvent.type(screen.getByLabelText("API key"), "secret")
-  await userEvent.click(screen.getByRole("button", { name: "Connect" }))
+  await user.type(screen.getByLabelText("API key"), "secret")
+  await user.click(screen.getByRole("button", { name: "Connect" }))
   await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
   expect(modelList).toHaveBeenCalled()
   expect(connectKey).toHaveBeenCalledWith({
