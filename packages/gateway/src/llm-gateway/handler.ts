@@ -55,8 +55,16 @@ const invoke = Effect.fn("LLMGatewayHandler.invoke")(function* (
       // defect, never a caller-facing error.
       settle: (amount) => reservation.settle(amount).pipe(Effect.orDie),
       reserve: budget.reserve,
-      // Web search runs with the caller's own member graph, so only user callers have it.
-      ...(Option.isSome(search) && actor.type === "user" ? { webSearch: search.value.acquire(actor) } : {}),
+      // Web search runs with the caller's own member graph, so only user callers search. Every caller
+      // has the key, so a resent result is verified whoever sends it.
+      ...(Option.isSome(search)
+        ? {
+            webSearch: {
+              key: search.value.key,
+              ...(actor.type === "user" ? { member: search.value.acquire(actor) } : {}),
+            },
+          }
+        : {}),
     }),
   )
 })

@@ -7,9 +7,10 @@ import { UserActor } from "@bymorning/schema/actor"
 import { PluginSchema } from "@bymorning/schema/plugin"
 import { User } from "@bymorning/schema/user"
 import { Workspace } from "@bymorning/schema/workspace"
-import { Effect, Layer } from "effect"
+import { ConfigProvider, Effect, Layer, Redacted } from "effect"
 import { describe, expect, it } from "vitest"
 import { LLMGatewaySearch } from "./llm-gateway-search.js"
+import { WebCookie } from "./web-cookie.js"
 import { WorkspaceMap } from "./workspace-map.js"
 
 const actor = new UserActor({
@@ -41,18 +42,35 @@ const capabilities = (activation: Plugin.Interface["awaitActivation"]) =>
     Layer.succeed(WorkspaceConfig.Service, config),
   ) as Layer.Layer<WorkspaceMap.Capabilities>
 
+const cookieKey = (byte: number) =>
+  WebCookie.productionLayer.pipe(
+    Layer.provide(
+      ConfigProvider.layer(
+        ConfigProvider.fromUnknown({ WEB_COOKIE_KEY: Buffer.alloc(32, byte).toString("base64url") }),
+      ),
+    ),
+  )
+
+const search = (activation: Plugin.Interface["awaitActivation"], byte = 7) =>
+  LLMGatewaySearch.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(WorkspaceMap.layerFromFactory({ services: () => capabilities(activation) }), cookieKey(byte)),
+    ),
+  )
+
 const acquire = (activation: Plugin.Interface["awaitActivation"]) =>
   Effect.runPromise(
     Effect.gen(function* () {
       const search = yield* LLMGateway.Search.Service
       return yield* search.acquire(actor)
-    }).pipe(
-      Effect.scoped,
-      Effect.provide(
-        LLMGatewaySearch.layer.pipe(
-          Layer.provide(WorkspaceMap.layerFromFactory({ services: () => capabilities(activation) })),
-        ),
-      ),
+    }).pipe(Effect.scoped, Effect.provide(search(activation))),
+  )
+
+const key = (byte: number) =>
+  Effect.runPromise(
+    LLMGateway.Search.Service.pipe(
+      Effect.map((search) => Buffer.from(Redacted.value(search.key)).toString("hex")),
+      Effect.provide(search(Effect.void, byte)),
     ),
   )
 
@@ -61,6 +79,14 @@ describe("LLMGatewaySearch", () => {
     const member = await acquire(Effect.void)
     expect(member?.websearch).toBe(websearch)
     expect(member?.config).toBe(config)
+  })
+
+  it("signs results with a key derived from the cookie key, separate from it", async () => {
+    const first = await key(7)
+    expect(first).toHaveLength(64)
+    expect(await key(7)).toBe(first)
+    expect(await key(8)).not.toBe(first)
+    expect(first).not.toBe(Buffer.alloc(32, 7).toString("hex"))
   })
 
   it("gives no web search when the member's Plugins failed to activate", async () => {

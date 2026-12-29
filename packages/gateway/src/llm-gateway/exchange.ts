@@ -11,7 +11,7 @@ import { Catalog as CoreCatalog } from "@bymorning/core/catalog"
 import { Provider } from "@bymorning/core/provider"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../llm-gateway.js"
-import { DeniedError, modelFailure, StreamError, UnavailableError, UpstreamError, type InputError } from "./failure.js"
+import { type DeniedError, InputError, modelFailure, StreamError, UnavailableError, UpstreamError } from "./failure.js"
 import { adapters } from "./protocol.js"
 import type { Plugin } from "@bymorning/core/plugin"
 import { RequestExecutor } from "@opencode/ai/route"
@@ -53,13 +53,16 @@ export interface BedrockInput extends Omit<Input, "destination"> {
   readonly transport: ModelResolver.ClaudeTransport
   /** Bedrock Mantle origin in the destination's Region. */
   readonly mantle: string
-  /** Claude's `web_search` tool, run by the Gateway on the `invoke` transport; absent, the tool is dropped. */
+  /** Claude's `web_search` tool, run by the Gateway on the `invoke` transport. */
   readonly webSearch?: {
-    readonly searcher: ServerSearch.Searcher
-    /** Reserve spend for each follow-up Bedrock call of the turn. */
-    readonly reserve: (
-      estimate?: number,
-    ) => Effect.Effect<{ readonly settle: (amount: number) => Effect.Effect<void, unknown> }, unknown, Scope.Scope>
+    /** Signs the results the Gateway returns and verifies resent ones. Absent, resent results are refused. */
+    readonly key: ServerSearch.Key
+    /** The turn's searches. Absent, the tool is dropped. */
+    readonly turn?: {
+      readonly searcher: ServerSearch.Searcher
+      /** Admit one follow-up Bedrock call of the turn as its own invocation. */
+      readonly attempt: Effect.Effect<FollowUp, DeniedError | UnavailableError, Scope.Scope>
+    }
   }
 }
 
@@ -78,6 +81,13 @@ export interface CountInput {
     | { readonly type: "native"; readonly destination: ModelResolver.Native }
   readonly endpointID: string
   readonly requestID: string
+}
+
+/** One follow-up Bedrock call of a web search turn, admitted on its own. */
+export interface FollowUp {
+  readonly requestID: string
+  readonly invocation: Plugin.Hooks.Invocation
+  readonly settle: (amount: number) => Effect.Effect<void>
 }
 
 /** One Routing judge inference: a short, tool-free, non-streamed completion. */
@@ -103,7 +113,7 @@ export interface Interface {
   ) => Effect.Effect<Reply, UpstreamError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
   readonly bedrock: (
     input: BedrockInput,
-  ) => Effect.Effect<Reply, UpstreamError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
+  ) => Effect.Effect<Reply, UpstreamError | InputError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
   /** Count the input tokens of one request, or undefined when the Provider cannot count this Model. */
   readonly count: (input: CountInput) => Effect.Effect<Reply | undefined, UpstreamError | UnavailableError>
 }
@@ -155,7 +165,13 @@ export const layer = Layer.effect(
         const usage = yield* Usage.Service
         const runtime = yield* Effect.context<Usage.Service>()
         const model = input.destination.selection.info
+        const messages = Array.isArray(input.request.body.messages) ? input.request.body.messages : undefined
         if (input.transport === "mantle") {
+          // Mantle runs no server tools, and only the `invoke` path converts the Gateway's own search results.
+          if (messages !== undefined && ServerSearch.resent(messages))
+            return yield* new InputError({
+              reason: "Web search results in messages are not supported with the Amazon Bedrock mantle transport",
+            })
           // Mantle answers "model does not exist" for system inference profile IDs; it takes the foundation model.
           const upstreamModel = CoreCatalog.bedrockFoundation(model.apiID)
           const request = HttpClientRequest.post(`${input.mantle.replace(/\/$/, "")}${ModelResolver.mantlePath}`).pipe(
@@ -179,13 +195,14 @@ export const layer = Layer.effect(
         }
         const baseURL = input.destination.runtimeModel.route.endpoint.baseURL
         if (baseURL === undefined) return yield* new UnavailableError({ reason: "Provider execution unavailable" })
-        const webSearch = input.webSearch
+        const key = input.webSearch?.key
+        const turn = input.webSearch?.turn
         // Resent web search blocks become tool calls and results, which Bedrock reads, whether or not search runs now.
-        const caller = Array.isArray(input.request.body.messages)
-          ? { ...input.request.body, messages: ServerSearch.history(input.request.body.messages) }
-          : input.request.body
-        const searching =
-          webSearch === undefined ? undefined : ServerSearch.prepare(caller, webSearch.searcher.request)
+        const converted = messages === undefined ? undefined : ServerSearch.history(messages, key)
+        if (messages !== undefined && converted === undefined)
+          return yield* new InputError({ reason: "Web search results in messages failed verification" })
+        const caller = converted === undefined ? input.request.body : { ...input.request.body, messages: converted }
+        const searching = turn === undefined ? undefined : ServerSearch.prepare(caller, turn.searcher.request)
         const prepared = Bedrock.prepare(searching?.body ?? caller, input.headers["anthropic-beta"])
         const dropped = [...(searching?.dropped ?? []), ...prepared.dropped]
         const call = (body: Record<string, unknown>, stream: boolean) =>
@@ -212,28 +229,26 @@ export const layer = Layer.effect(
             "x-bymorning-request-id": input.requestID,
             ...(dropped.length > 0 ? { [Bedrock.droppedHeader]: dropped.join(", ") } : {}),
           })
-        if (webSearch !== undefined) {
+        if (turn !== undefined && key !== undefined) {
           const scope = yield* Scope.Scope
           return yield* ServerSearch.loop({
-            searcher: webSearch.searcher,
+            searcher: turn.searcher,
             stream: input.request.stream,
+            key,
             body: prepared.body,
             headers: replyHeaders,
             call,
-            // The caller's invocation pays for the first call; each follow-up is admitted and settled on its own.
+            // The caller's invocation is the first call. Each follow-up is its own invocation, with its own
+            // request ID, admission, Usage record and settlement.
             admit: (iteration) =>
               iteration === 0
-                ? Effect.succeed(recorder(usage, input, model))
-                : webSearch.reserve().pipe(
+                ? Effect.succeed({ requestID: input.requestID, record: recorder(usage, input, model) })
+                : turn.attempt.pipe(
                     Scope.provide(scope),
-                    Effect.mapError(() => new DeniedError({ reason: "budget" })),
-                    Effect.map((reservation) =>
-                      recorder(
-                        usage,
-                        { ...input, settle: (amount) => reservation.settle(amount).pipe(Effect.orDie) },
-                        model,
-                      ),
-                    ),
+                    Effect.map((follow) => ({
+                      requestID: follow.requestID,
+                      record: recorder(usage, { ...input, ...follow }, model),
+                    })),
                   ),
           })
         }

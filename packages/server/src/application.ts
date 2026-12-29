@@ -264,7 +264,7 @@ export const process = <EDatabase = never, EStorage = never, EIdentity = never, 
   )
   const workspaces = WorkspaceMap.node(workspaceRuntime)
   const toolRuntime = ToolGatewayRuntime.node(workspaces)
-  const llmSearch = LLMGatewaySearch.node(workspaces)
+  const llmSearch = LLMGatewaySearch.node(workspaces, cookie)
   const toolGateway = makeGlobalNode({
     service: ToolGateway.Service,
     layer: ToolGateway.layer,

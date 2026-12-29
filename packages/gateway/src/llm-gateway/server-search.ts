@@ -11,20 +11,24 @@
  * Follow-up requests are built from the client-visible content with `history`, the same function
  * that converts a resent conversation. A resent conversation therefore reaches Bedrock as the
  * same messages the loop sent, and keeps its prompt cache prefix.
+ *
+ * Each result's `encrypted_content` carries its URL, title, age and text with an HMAC under the
+ * installation key, so `history` reads a resent result only when the Gateway wrote it.
  */
 export * as ServerSearch from "./server-search.js"
 
-import type { WorkspaceConfig } from "@bymorning/core/config"
 import { Permission } from "@bymorning/core/permission"
 import { WebSearch } from "@bymorning/core/websearch"
 import type { Tokens } from "@bymorning/schema/usage"
 import type { WebSearch as WebSearchSchema } from "@bymorning/schema/websearch"
-import { Effect, Option, Schema, Stream } from "effect"
+import { Effect, Option, Redacted, Schema, Stream } from "effect"
 import { type Headers, HttpClientError, type HttpClientResponse } from "effect/http"
+import { createHmac, timingSafeEqual } from "node:crypto"
 import type { Reply } from "../llm-gateway.js"
 import { Bedrock } from "./bedrock.js"
 import { type DeniedError, StreamError, type UnavailableError, UpstreamError } from "./failure.js"
 import { adapters } from "./protocol.js"
+import type { Search } from "./search.js"
 
 type Json = Record<string, unknown>
 
@@ -38,6 +42,9 @@ export const callLimit = 5
 
 /** Longest query the Gateway sends a provider; `WebSearch.Input` has no limit of its own. */
 export const queryLimit = 400
+
+/** Searches of one reply that run at the same time. */
+export const parallelLimit = 3
 
 /** Tool result text when a search finds nothing, as the `websearch` Tool reports it. */
 export const noResults = "No search results found. Please try a different query."
@@ -62,16 +69,13 @@ export type Outcome =
   | { readonly type: "results"; readonly results: ReadonlyArray<WebSearchSchema.Result> }
   | { readonly type: "error"; readonly code: ErrorCode }
 
-/** The caller's member services a Searcher runs with. */
-export interface Member {
-  readonly websearch: WebSearch.Interface
-  readonly config: WorkspaceConfig.Interface
-}
+/** Key that signs and verifies result content. */
+export type Key = Redacted.Redacted<Uint8Array>
 
 /** One turn's searches, bound to the caller's member WebSearch and permissions. */
 export interface Searcher {
   readonly request: Request
-  /** Run the model's tool inputs in parallel, in order. Never fails: a failure is an `error` Outcome. */
+  /** Run the model's tool inputs, at most `parallelLimit` at a time. Never fails: a failure is an `error` Outcome. */
   readonly run: (inputs: ReadonlyArray<unknown>) => Effect.Effect<ReadonlyArray<Outcome>>
   /** Provider searches run so far in this turn. */
   readonly count: () => number
@@ -113,55 +117,102 @@ export const tool = (cache?: unknown): Json => ({
   ...(cache === undefined ? {} : { cache_control: cache }),
 })
 
-const encryptedPrefix = "bymorning.v1."
-const utf8 = new TextEncoder()
-const fromUtf8 = new TextDecoder()
+const signedPrefix = "bymorning.v1."
 
-/** The result text, as an opaque self-contained value for `encrypted_content`. */
-const encrypt = (content: string) => encryptedPrefix + btoa(String.fromCharCode(...utf8.encode(content)))
+/** The fields of one result the model reads, carried signed in `encrypted_content`. */
+const Signed = Schema.Struct({
+  url: Schema.String,
+  title: Schema.String,
+  age: Schema.optionalKey(Schema.String),
+  text: Schema.String,
+})
+type Signed = typeof Signed.Type
+const decodeSigned = Schema.decodeUnknownOption(Schema.fromJsonString(Signed))
 
-/** The result text from `encrypted_content`; empty for a value the Gateway did not write. */
-const decrypt = (value: unknown) => {
-  if (typeof value !== "string" || !value.startsWith(encryptedPrefix)) return ""
-  try {
-    return fromUtf8.decode(Uint8Array.from(atob(value.slice(encryptedPrefix.length)), (c) => c.charCodeAt(0)))
-  } catch {
-    return ""
-  }
+const mac = (key: Key, payload: string) => createHmac("sha256", Redacted.value(key)).update(payload).digest()
+
+/** One result as a self-contained value for `encrypted_content`: its fields and their HMAC. */
+const sign = (key: Key, value: Signed) => {
+  const payload = Buffer.from(JSON.stringify(value), "utf8").toString("base64url")
+  return `${signedPrefix}${payload}.${mac(key, payload).toString("base64url")}`
 }
 
-/** The `web_search_tool_result` block for one search. */
-export const resultBlock = (id: string, outcome: Outcome): Json => ({
+/** The result fields of an `encrypted_content` value; undefined unless the Gateway signed it with `key`. */
+const verify = (key: Key, value: unknown): Signed | undefined => {
+  if (typeof value !== "string" || !value.startsWith(signedPrefix)) return undefined
+  const parts = value.slice(signedPrefix.length).split(".")
+  if (parts.length !== 2) return undefined
+  const [payload, signature] = parts as [string, string]
+  const expected = mac(key, payload)
+  const actual = Buffer.from(signature, "base64url")
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return undefined
+  return Option.getOrUndefined(decodeSigned(Buffer.from(payload, "base64url").toString("utf8")))
+}
+
+/** An ISO timestamp for a provider's publication time; undefined when it is not a valid date. */
+const age = (published: number | undefined) => {
+  if (published === undefined) return undefined
+  const date = new Date(published)
+  return Number.isFinite(date.getTime()) ? date.toISOString() : undefined
+}
+
+/** The `web_search_tool_result` block for one search, its results signed with `key`. */
+export const resultBlock = (key: Key, id: string, outcome: Outcome): Json => ({
   type: "web_search_tool_result",
   tool_use_id: id,
   content:
     outcome.type === "error"
       ? { type: "web_search_tool_result_error", error_code: outcome.code }
-      : outcome.results.map((result) => ({
-          type: "web_search_result",
-          url: result.url,
-          title: result.title ?? result.url,
-          encrypted_content: encrypt(result.content ?? ""),
-          ...(result.time.published === undefined ? {} : { page_age: new Date(result.time.published).toISOString() }),
-        })),
+      : outcome.results.map((result) => {
+          const title = result.title ?? result.url
+          const published = age(result.time.published)
+          return {
+            type: "web_search_result",
+            url: result.url,
+            title,
+            encrypted_content: sign(key, {
+              url: result.url,
+              title,
+              ...(published === undefined ? {} : { age: published }),
+              text: result.content ?? "",
+            }),
+            ...(published === undefined ? {} : { page_age: published }),
+          }
+        }),
 })
 
-/** The text the model reads for one `web_search_tool_result` block, in the `websearch` Tool's format. */
-const resultText = (content: unknown): { readonly text: string; readonly error: boolean } => {
-  if (isRecord(content))
-    return {
-      text: `Web search failed: ${typeof content.error_code === "string" ? content.error_code : "unavailable"}`,
-      error: true,
-    }
-  const results = Array.isArray(content) ? content.filter(isRecord) : []
+const errorCodes: ReadonlySet<string> = new Set<ErrorCode>([
+  "invalid_tool_input",
+  "unavailable",
+  "max_uses_exceeded",
+  "too_many_requests",
+  "query_too_long",
+])
+
+/**
+ * The text the model reads for one `web_search_tool_result` block, in the `websearch` Tool's format,
+ * from the signed fields only. Undefined when a result was not signed with `key`.
+ */
+const resultText = (key: Key, content: unknown): { readonly text: string; readonly error: boolean } | undefined => {
+  if (isRecord(content)) {
+    // The code is the caller's to send, so only a known code reaches the model.
+    const code =
+      typeof content.error_code === "string" && errorCodes.has(content.error_code) ? content.error_code : "unavailable"
+    return { text: `Web search failed: ${code}`, error: true }
+  }
+  if (!Array.isArray(content)) return undefined
+  const results: Signed[] = []
+  for (const result of content) {
+    const signed = isRecord(result) ? verify(key, result.encrypted_content) : undefined
+    if (signed === undefined) return undefined
+    results.push(signed)
+  }
   if (results.length === 0) return { text: noResults, error: false }
   const text = results
     .map((result) => {
-      const url = typeof result.url === "string" ? result.url : ""
-      const title = typeof result.title === "string" && result.title.length > 0 ? result.title : url
-      const published = typeof result.page_age === "string" ? `\nPublished: ${result.page_age}` : ""
-      const body = decrypt(result.encrypted_content)
-      return `## [${title}](${url})${published}${body ? `\n\n${body}` : ""}`
+      const title = result.title.length > 0 ? result.title : result.url
+      const published = result.age === undefined ? "" : `\nPublished: ${result.age}`
+      return `## [${title}](${result.url})${published}${result.text ? `\n\n${result.text}` : ""}`
     })
     .join("\n\n")
   return { text, error: false }
@@ -169,13 +220,27 @@ const resultText = (content: unknown): { readonly text: string; readonly error: 
 
 const cacheOf = (block: Json) => (block.cache_control === undefined ? {} : { cache_control: block.cache_control })
 
+const isServerUse = (block: unknown): block is Json =>
+  isRecord(block) && block.type === "server_tool_use" && block.name === name
+const isResult = (block: unknown): block is Json => isRecord(block) && block.type === "web_search_tool_result"
+
+/** Whether messages carry web search blocks, which only the `invoke` transport converts. */
+export const resent = (messages: ReadonlyArray<unknown>) =>
+  messages.some(
+    (message) =>
+      isRecord(message) &&
+      Array.isArray(message.content) &&
+      message.content.some((block) => isServerUse(block) || isResult(block)),
+  )
+
 /**
  * Convert caller history for Bedrock: each web search `server_tool_use` becomes a `tool_use`, and
  * each `web_search_tool_result` becomes a `tool_result` in the user message that follows, splitting
  * the assistant message there. Results at the end of an assistant message start the next user
- * message. Other messages and blocks are unchanged.
+ * message. Other messages and blocks are unchanged. Undefined when a result was not signed with
+ * `key`, or there are results and no key to verify them.
  */
-export const history = (messages: ReadonlyArray<unknown>): ReadonlyArray<unknown> => {
+export const history = (messages: ReadonlyArray<unknown>, key: Key | undefined): ReadonlyArray<unknown> | undefined => {
   const output: unknown[] = []
   let pending: Json[] = []
   const flush = () => {
@@ -183,6 +248,12 @@ export const history = (messages: ReadonlyArray<unknown>): ReadonlyArray<unknown
     pending = []
   }
   for (const message of messages) {
+    // Trailing results open the next user message, also one written as a string.
+    if (isRecord(message) && message.role === "user" && typeof message.content === "string" && pending.length > 0) {
+      output.push({ ...message, content: [...pending, { type: "text", text: message.content }] })
+      pending = []
+      continue
+    }
     if (!isRecord(message) || !Array.isArray(message.content)) {
       flush()
       output.push(message)
@@ -199,20 +270,21 @@ export const history = (messages: ReadonlyArray<unknown>): ReadonlyArray<unknown
     flush()
     let segment: unknown[] = []
     for (const block of message.content) {
-      if (isRecord(block) && block.type === "server_tool_use" && block.name === name) {
+      if (isServerUse(block)) {
         if (pending.length > 0) {
           output.push({ ...message, content: segment })
           flush()
           segment = []
         }
         segment.push({ type: "tool_use", id: block.id, name, input: block.input ?? {}, ...cacheOf(block) })
-      } else if (isRecord(block) && block.type === "web_search_tool_result") {
-        const { text, error } = resultText(block.content)
+      } else if (isResult(block)) {
+        const result = key === undefined ? undefined : resultText(key, block.content)
+        if (result === undefined) return undefined
         pending.push({
           type: "tool_result",
           tool_use_id: block.tool_use_id,
-          content: text,
-          ...(error ? { is_error: true } : {}),
+          content: result.text,
+          ...(result.error ? { is_error: true } : {}),
           ...cacheOf(block),
         })
       } else {
@@ -230,20 +302,19 @@ export const history = (messages: ReadonlyArray<unknown>): ReadonlyArray<unknown
   return output
 }
 
-/** One caller body prepared for the loop: the client tool in place of the server tool, and history converted. */
+/** One caller body prepared for the loop: the client tool in place of the server tool. */
 export interface Prepared {
   readonly body: Json
   readonly dropped: ReadonlyArray<string>
 }
 
-/** Replace the server tool with the client tool and convert history. */
+/** Replace the server tool with the client tool; history is converted with `history` first. */
 export const prepare = (body: Readonly<Json>, request: Request): Prepared => {
   const tools = Array.isArray(body.tools)
     ? body.tools.map((entry) => (serverTool(entry) ? tool(entry.cache_control) : entry))
     : []
-  const messages = Array.isArray(body.messages) ? history(body.messages) : body.messages
   return {
-    body: { ...body, tools, messages },
+    body: { ...body, tools },
     dropped: request.userLocation ? [`tools.${name}.user_location`] : [],
   }
 }
@@ -285,7 +356,7 @@ const statusOf = (error: WebSearch.Error) =>
  * A Searcher for this turn, or undefined when the member has web search off or has no provider.
  * Provider selection is the `websearch` Tool's: the member's default provider for each query.
  */
-export const searcher = Effect.fn("ServerSearch.searcher")(function* (request: Request, member: Member) {
+export const searcher = Effect.fn("ServerSearch.searcher")(function* (request: Request, member: Search.Member) {
   const available = yield* member.websearch.default().pipe(Effect.option)
   if (Option.isNone(available) || available.value === undefined) return undefined
   let used = 0
@@ -311,12 +382,12 @@ export const searcher = Effect.fn("ServerSearch.searcher")(function* (request: R
     request,
     run: (inputs) =>
       Effect.suspend(() => {
-        // Admit in the model's order before running in parallel, so `max_uses` is deterministic.
+        // Admit in the model's order before running, so `max_uses` is deterministic.
         const admitted = inputs.map(() => {
           used += 1
           return request.maxUses === undefined || used <= request.maxUses
         })
-        return Effect.forEach(inputs, (input, index) => one(input, admitted[index]!), { concurrency: "unbounded" })
+        return Effect.forEach(inputs, (input, index) => one(input, admitted[index]!), { concurrency: parallelLimit })
       }),
     count: () => searched,
   } satisfies Searcher
@@ -334,23 +405,32 @@ const sum = (usages: ReadonlyArray<Json>, searches: number): Json => {
 /** The client-visible id of a search the model called. */
 const serverID = (id: unknown) => `srvtoolu_${String(id).replace(/^toolu_/, "")}`
 
+/** One admitted Bedrock call of the turn. */
+export interface Attempt {
+  /** The call's own request ID, which its Usage record carries. */
+  readonly requestID: string
+  /** Record the call's observed tokens and settle their cost. */
+  readonly record: (observed: Tokens | undefined) => Effect.Effect<void, UnavailableError | DeniedError>
+}
+
 /** How one Bedrock call in the loop is made and accounted. */
 export interface LoopInput {
   readonly searcher: Searcher
   readonly stream: boolean
+  /** Signs the result blocks the loop returns. */
+  readonly key: Key
   /** The prepared InvokeModel body of the first call. */
   readonly body: Json
   /** Reply headers for a reply status. */
   readonly headers: (status: number) => Headers.Headers
-  /** Send one InvokeModel request. */
-  readonly call: (body: Json, stream: boolean) => Effect.Effect<HttpClientResponse.HttpClientResponse, UpstreamError>
-  /** Admit and account one call: `iteration` 0 is the caller's own invocation. */
-  readonly admit: (
-    iteration: number,
-  ) => Effect.Effect<
-    (observed: Tokens | undefined) => Effect.Effect<void, UnavailableError | DeniedError>,
-    DeniedError | UnavailableError
-  >
+  /** Send one InvokeModel request for an admitted call. */
+  readonly call: (
+    body: Json,
+    stream: boolean,
+    requestID: string,
+  ) => Effect.Effect<HttpClientResponse.HttpClientResponse, UpstreamError>
+  /** Admit and account one call: `iteration` 0 is the caller's own invocation, each later one its own. */
+  readonly admit: (iteration: number) => Effect.Effect<Attempt, DeniedError | UnavailableError>
 }
 
 const encoder = new TextEncoder()
@@ -363,10 +443,13 @@ export const loop = Effect.fn("ServerSearch.loop")(function* (input: LoopInput) 
   /** Client-visible content of the turn so far. */
   const visible: Json[] = []
   const usages: Json[] = []
-  const follow = (): Json => ({
-    ...input.body,
-    messages: [...messages, ...history([{ role: "assistant", content: visible }])],
-  })
+  const body = (iteration: number): Effect.Effect<Json> => {
+    if (iteration === 0) return Effect.succeed(input.body)
+    // The loop signed every result it holds, so the turn so far always converts.
+    const turn = history([{ role: "assistant", content: visible }], input.key)
+    if (turn === undefined) return Effect.die(new Error("Gateway web search results failed verification"))
+    return Effect.succeed({ ...input.body, messages: [...messages, ...turn] })
+  }
 
   /** The search calls of one reply, converted to `server_tool_use`, and whether it also called a client tool. */
   const searches = (content: ReadonlyArray<Json>) => {
@@ -388,7 +471,7 @@ export const loop = Effect.fn("ServerSearch.loop")(function* (input: LoopInput) 
     const { calls, client } = searches(content)
     if (stop !== "tool_use" || calls.length === 0) return { results: [], stop, next: false }
     const outcomes = yield* input.searcher.run(calls.map((call) => call.input))
-    const results = calls.map((call, index) => resultBlock(serverID(call.id), outcomes[index]!))
+    const results = calls.map((call, index) => resultBlock(input.key, serverID(call.id), outcomes[index]!))
     visible.push(...results)
     if (client) return { results, stop: "tool_use", next: false }
     if (iteration + 1 >= callLimit) return { results, stop: "pause_turn", next: false }
@@ -400,8 +483,8 @@ export const loop = Effect.fn("ServerSearch.loop")(function* (input: LoopInput) 
   if (!input.stream) {
     let first: Json | undefined
     for (let iteration = 0; ; iteration++) {
-      const record = yield* input.admit(iteration)
-      const upstream = yield* input.call(iteration === 0 ? input.body : follow(), false)
+      const { record, requestID } = yield* input.admit(iteration)
+      const upstream = yield* input.call(yield* body(iteration), false, requestID)
       const text = yield* upstream.text.pipe(Effect.mapError((cause) => new UpstreamError({ phase: "read", cause })))
       if (upstream.status < 200 || upstream.status >= 300)
         return {
@@ -436,8 +519,8 @@ export const loop = Effect.fn("ServerSearch.loop")(function* (input: LoopInput) 
   /** Admit one call and send it. */
   const open = (index: number) =>
     Effect.gen(function* () {
-      const record = yield* input.admit(index)
-      const upstream = yield* input.call(index === 0 ? input.body : follow(), true)
+      const { record, requestID } = yield* input.admit(index)
+      const upstream = yield* input.call(yield* body(index), true, requestID)
       return { record, upstream }
     })
   type Opened = Effect.Success<ReturnType<typeof open>>

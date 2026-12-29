@@ -4,6 +4,7 @@ import { WebSearch } from "@bymorning/core/websearch"
 import { LLMGateway } from "@bymorning/gateway/llm-gateway"
 import { makeGlobalNode, type GlobalNode } from "@bymorning/util/effect/app-node"
 import { Context, Effect, Exit, Layer } from "effect"
+import { WebCookie } from "./web-cookie.js"
 import { WorkspaceMap } from "./workspace-map.js"
 
 export * as LLMGatewaySearch from "./llm-gateway-search.js"
@@ -11,8 +12,12 @@ export * as LLMGatewaySearch from "./llm-gateway-search.js"
 /** Adapt the server's retained member graph to the LLM Gateway's web search seam. */
 export const layer = Layer.effect(
   LLMGateway.Search.Service,
-  Effect.map(WorkspaceMap.Service, (workspaces) =>
-    LLMGateway.Search.Service.of({
+  Effect.gen(function* () {
+    const workspaces = yield* WorkspaceMap.Service
+    // Derived from the cookie key: every replica has it, and it survives restarts.
+    const key = (yield* WebCookie.Service).derive("llm-gateway/web-search-result/v1")
+    return LLMGateway.Search.Service.of({
+      key,
       acquire: (actor) =>
         Effect.gen(function* () {
           const context = yield* workspaces.contextEffect(actor.properties)
@@ -24,9 +29,9 @@ export const layer = Layer.effect(
             config: Context.get(context, WorkspaceConfig.Service),
           }
         }),
-    }),
-  ),
+    })
+  }),
 )
 
-export const node = <E>(workspaces: GlobalNode<WorkspaceMap.Service, E>) =>
-  makeGlobalNode({ service: LLMGateway.Search.Service, layer, deps: [workspaces] })
+export const node = <E, C>(workspaces: GlobalNode<WorkspaceMap.Service, E>, cookie: GlobalNode<WebCookie.Service, C>) =>
+  makeGlobalNode({ service: LLMGateway.Search.Service, layer, deps: [workspaces, cookie] })
