@@ -39,7 +39,8 @@ export interface Interface {
   }) => Effect.Effect<{ id: OAuthClient.ID }>
   /**
    * Make `clients` the installation's Configured Clients: create or update each, and demote any other client that
-   * was configured. A demoted client's `api` grants fall back to the `gateway` Audience.
+   * was configured. Every `api` grant and pending request of a client outside `clients` is rewritten to the `gateway`
+   * Audience, so declaring the client again later does not restore `api` without new consent.
    */
   readonly configure: (clients: ReadonlyArray<OAuthClient.Configured>) => Effect.Effect<void>
   readonly client: (
@@ -170,6 +171,31 @@ export const layer = Layer.effect(
                   ids.length === 0
                     ? eq(OAuthClientTable.configured, true)
                     : and(eq(OAuthClientTable.configured, true), not(inArray(OAuthClientTable.id, ids))),
+                ),
+            )
+            // Withdraw `api` for good: declaring the client again must not restore it to grants and requests that
+            // were consented while it was configured before. A new consent is the only way back to `api`.
+            yield* database.use("OAuth.withdrawGrants", (db) =>
+              db
+                .update(OAuthGrantTable)
+                .set({ audience: "gateway" })
+                .where(
+                  ids.length === 0
+                    ? eq(OAuthGrantTable.audience, "api")
+                    : and(eq(OAuthGrantTable.audience, "api"), not(inArray(OAuthGrantTable.clientId, ids))),
+                ),
+            )
+            yield* database.use("OAuth.withdrawRequests", (db) =>
+              db
+                .update(OAuthAuthorizationTable)
+                .set({ audience: "gateway" })
+                .where(
+                  ids.length === 0
+                    ? eq(OAuthAuthorizationTable.audience, "api")
+                    : and(
+                        eq(OAuthAuthorizationTable.audience, "api"),
+                        not(inArray(OAuthAuthorizationTable.clientId, ids)),
+                      ),
                 ),
             )
           }),

@@ -13,8 +13,9 @@ application carries the version from the root `package.json`
   a client may ask for `scope=api`, and after consent its token acts as the member on Workspace and Session routes
   (`Authorization: Bearer`, no cookie or `Origin` check). The token reaches only its grant's Workspace, and never
   Account, installation, Key, Credential, or Integration routes. Other clients are unchanged: their tokens reach the LLM and Tool
-  Gateways only, and a request for `scope=api` gets `invalid_scope`. Token responses and server metadata now carry
-  `scope` and `scopes_supported`.
+  Gateways only, and a request for `scope=api` gets `invalid_scope`. Removing a client from `OAUTH_CLIENTS` withdraws
+  API access from its grants for good: declaring it again needs new consent. Token responses and server metadata now
+  carry `scope` and `scopes_supported`.
 - Loopback redirect URIs (`http://127.0.0.1`, `http://[::1]`) match on any port (RFC 8252 section 7.3) (#81).
 - The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
   `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`

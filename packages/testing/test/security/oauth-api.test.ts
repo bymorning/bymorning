@@ -96,6 +96,18 @@ const grant = (
     return { clientID, accessToken: tokens.access_token, refreshToken: tokens.refresh_token, scope: tokens.scope }
   })
 
+/** Rotate a grant's refresh token through the public token endpoint. */
+const refresh = (app: TestApp.Interface, refreshToken: string, clientID: string) =>
+  Effect.tryPromise(async () => {
+    const response = await fetch(new URL("/oauth/token", app.origin), {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken, client_id: clientID }),
+    })
+    if (response.status !== 200) throw new Error(`OAuth refresh failed: ${response.status}`)
+    return (await response.json()) as { access_token: string; refresh_token: string; scope: string }
+  })
+
 /** A Protocol API request carrying only the bearer token: no cookie, no Origin, as a native client sends it. */
 const api = (app: TestApp.Interface, token: string, path: string, init: RequestInit = {}) =>
   fetch(new URL(path, app.origin), {
@@ -299,7 +311,7 @@ test("[SEC-OAUTH-API-04] a bearer token reaches only its grant's Workspace, even
   )
 }, 90_000)
 
-test("[SEC-OAUTH-API-05] removing a Configured Client from the installation withdraws its API access", async ({
+test("[SEC-OAUTH-API-05] removing a Configured Client withdraws its API access, and declaring it again does not restore it", async ({
   signal,
 }) => {
   await run(
@@ -315,20 +327,22 @@ test("[SEC-OAUTH-API-05] removing a Configured Client from the installation with
 
       yield* app.process(OAuth.Service.use((oauth) => oauth.configure([])))
       expect((yield* Effect.promise(() => api(app, tokens.accessToken, "/api/session"))).status).toBe(401)
-      const refreshed = yield* Effect.promise(async () => {
-        const response = await fetch(new URL("/oauth/token", app.origin), {
-          method: "POST",
-          headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            grant_type: "refresh_token",
-            refresh_token: tokens.refreshToken,
-            client_id: evening.id,
-          }),
-        })
-        return (await response.json()) as { scope: string }
-      })
+      const refreshed = yield* refresh(app, tokens.refreshToken, evening.id)
       // The grant itself survives on the Gateways; only the API audience is gone.
       expect(refreshed.scope).toBe("gateway")
+
+      // Declaring the client again does not hand `api` back to a grant consented before it was removed.
+      yield* app.process(OAuth.Service.use((oauth) => oauth.configure([evening])))
+      expect((yield* Effect.promise(() => api(app, refreshed.access_token, "/api/session"))).status).toBe(401)
+      expect((yield* refresh(app, refreshed.refresh_token, evening.id)).scope).toBe("gateway")
+      // A new consent is the way back.
+      const consented = yield* grant(app, {
+        workspaceID: owner.properties.workspaceID,
+        clientID: evening.id,
+        scope: "api",
+      })
+      expect(consented.scope).toBe("gateway api")
+      expect((yield* Effect.promise(() => api(app, consented.accessToken, "/api/session"))).status).toBe(200)
     }),
     signal,
   )

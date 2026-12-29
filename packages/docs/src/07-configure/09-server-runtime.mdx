@@ -26,7 +26,7 @@ MCP clients register themselves and receive tokens for the LLM Gateway and the T
 
 | Variable | Required | Default | Constraint and behavior |
 | --- | --- | --- | --- |
-| `OAUTH_CLIENTS` | No | Unset | JSON array of `{ "id": "ocl_...", "name": "...", "redirectUris": ["..."] }`. Each entry becomes a Configured Client at boot; a client left out of a later boot loses API access, and its grants keep Gateway access only. Redirect URIs must be absolute URIs without a fragment. An invalid value fails startup. |
+| `OAUTH_CLIENTS` | No | Unset | JSON array of `{ "id": "ocl_...", "name": "...", "redirectUris": ["..."] }`. Each entry becomes a Configured Client at boot; a client left out of a later boot loses API access, and its grants keep Gateway access only. Declaring it again does not restore API access to those grants; each member consents again. Redirect URIs must be absolute URIs without a fragment. An invalid value fails startup. |
 
 A Configured Client asks for API access with `scope=api` on `/oauth/authorize`; any other client asking for it receives `invalid_scope`. The consent page tells the member that the client will act as them in the chosen Workspace. Its tokens work on Workspace and Session routes as `Authorization: Bearer`, without the browser cookie or `Origin` check, but never on Account, installation, Key, Credential, or Integration routes. A loopback redirect (`http://127.0.0.1/...` or `http://[::1]/...`) matches on any port, as native apps pick a free port at sign-in.
 
