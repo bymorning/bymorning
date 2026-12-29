@@ -553,6 +553,7 @@ const Endpoint6_5 = (raw: RawClient["api.installation"]) => (input?: Endpoint6_5
     raw["installation.policy.update"]({
       payload: {
         providers: input?.["providers"],
+        models: input?.["models"],
         plugins: input?.["plugins"],
         websearch: input?.["websearch"],
         share: input?.["share"],

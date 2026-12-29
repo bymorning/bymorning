@@ -328,12 +328,15 @@ function ModelRow(props: {
     latestDefaultIntent += 1
     defaultMutation.mutate({ model: props.model, intent: latestDefaultIntent, setDefault: props.onSetDefault })
   }
+  const denied = () => props.model.unavailableReason === "installation-denied"
   const toggleHint = () =>
-    isDefault()
-      ? `${props.model.info.name} is the default model. Choose a new default before disabling it.`
-      : enabled()
-        ? `Disable ${props.model.info.name}`
-        : `Enable ${props.model.info.name}`
+    denied()
+      ? `The Installation Policy denies ${props.model.info.name}.`
+      : isDefault()
+        ? `${props.model.info.name} is the default model. Choose a new default before disabling it.`
+        : enabled()
+          ? `Disable ${props.model.info.name}`
+          : `Enable ${props.model.info.name}`
   const error = () =>
     mutation.isError
       ? `Could not ${mutation.variables?.enabled ? "enable" : "disable"} ${props.model.info.name}: ${errorMessage(mutation.error, "Request failed")}`
@@ -355,6 +358,9 @@ function ModelRow(props: {
         </Show>
         <Show when={props.model.custom}>
           <Tag>Custom</Tag>
+        </Show>
+        <Show when={denied()}>
+          <small data-slot="model-unavailable">Blocked by the Installation Policy.</small>
         </Show>
         <Show when={props.model.unavailableReason === "transport-unsupported"}>
           <small data-slot="model-unavailable">Unavailable: transport is not supported.</small>
@@ -388,12 +394,12 @@ function ModelRow(props: {
       </dl>
       <div data-slot="model-actions">
         <Tooltip value={toggleHint()}>
-          <Switch checked={enabled()} disabled={isDefault()} hideLabel onChange={update}>
+          <Switch checked={enabled()} disabled={isDefault() || denied()} hideLabel onChange={update}>
             Enabled {props.model.info.name}
           </Switch>
         </Tooltip>
         <ActionMenu label={props.model.info.name}>
-          <ActionMenu.Item disabled={isDefault()} onSelect={() => update(!enabled())}>
+          <ActionMenu.Item disabled={isDefault() || denied()} onSelect={() => update(!enabled())}>
             {enabled() ? "Disable" : "Enable"}
           </ActionMenu.Item>
           <Show when={props.onSetDefault}>

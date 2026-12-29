@@ -167,6 +167,23 @@ describe("Gateway models", () => {
     )
   })
 
+  it("shows a Model the Installation Policy denies as blocked and locks its enablement", async () => {
+    const toggle = vi.fn().mockResolvedValue(undefined)
+    const denied = model(Provider.OpenAI, "denied-model", "Denied model")
+    const setDefault = vi.fn().mockResolvedValue(undefined)
+    denied.unavailableReason = "installation-denied"
+    renderPage({ items: [denied], providers, toggle, setDefault })
+
+    expect(screen.getByText("Blocked by the Installation Policy.")).toBeInTheDocument()
+    expect(screen.getByRole("switch", { name: "Enabled Denied model" })).toBeDisabled()
+    await userEvent.click(screen.getByRole("button", { name: "Actions for Denied model" }))
+    expect(menuItem("Disable")).toHaveAttribute("data-disabled")
+    expect(menuItem("Set as default")).toHaveAttribute("data-disabled")
+    await userEvent.click(menuItem("Disable")!)
+    expect(toggle).not.toHaveBeenCalled()
+    expect(setDefault).not.toHaveBeenCalled()
+  })
+
   it("disables the toggle for the default model and warns instead of erroring on attempted disable", async () => {
     const toggle = vi.fn().mockResolvedValue(undefined)
     const defaultModel = model(Provider.OpenAI, "current-default", "Current default")

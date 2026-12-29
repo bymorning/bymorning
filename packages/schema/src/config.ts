@@ -12,6 +12,7 @@ import { ConfigCodeInterpreter } from "./config/code-interpreter.js"
 import { Event as EventSchema } from "./event.js"
 import * as SessionConfig from "./session/config.js"
 import { AbsolutePath, optional } from "./schema.js"
+import * as Installation from "./installation.js"
 import * as Model from "./model.js"
 import * as Permission from "./permission.js"
 import * as Provider from "./provider.js"
@@ -21,6 +22,11 @@ export const ModelPolicy = Schema.Struct({
   disabled: Schema.Array(Model.Identity).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   seen: Schema.Array(Model.Identity).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   initialized: Schema.Array(Provider.Name).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
+  /**
+   * The Installation Policy's Model Denial patterns. Read-only: the Installation
+   * Policy lock sets it on every read, and it is never stored.
+   */
+  denied: Schema.optionalKey(Schema.Array(Installation.ModelPattern)),
 })
 export interface ModelPolicy extends Schema.Schema.Type<typeof ModelPolicy> {}
 
