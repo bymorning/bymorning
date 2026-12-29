@@ -12,6 +12,9 @@ describe("Model Denial", () => {
     ["claude-fable-5-2", "claude-fable-5-2"],
     ["us-gov.*", "us-gov.anthropic.claude-sonnet-5-5"],
     ["*", "gpt-5"],
+    ["ab*ba", "abba"],
+    ["gpt-*-mini", "gpt-4.1-mini"],
+    ["*-fable-*-1", "us.anthropic.claude-fable-5-1"],
   ])("%s denies %s", (value, apiID) => expect(Installation.matchesModel(pattern(value), apiID)).toBe(true))
 
   it.each([
@@ -22,7 +25,17 @@ describe("Model Denial", () => {
     // Only `*` is a wildcard: every other character, regular expression syntax included, is literal.
     ["gpt-5.?", "gpt-5x1"],
     ["claude-(fable|opus)", "claude-fable"],
+    // The prefix and suffix may not overlap.
+    ["ab*ba", "aba"],
   ])("%s leaves %s", (value, apiID) => expect(Installation.matchesModel(pattern(value), apiID)).toBe(false))
+
+  it("matches many stars against a long name in linear time", () => {
+    const apiID = "a".repeat(400)
+    const started = performance.now()
+    expect(Installation.matchesModel(pattern(`${"*a".repeat(199)}*b`), apiID)).toBe(false)
+    expect(Installation.matchesModel(pattern(`${"*a".repeat(199)}*`), apiID)).toBe(true)
+    expect(performance.now() - started).toBeLessThan(100)
+  })
 
   it("trims patterns and refuses empty or overlong ones in the Installation Policy", () => {
     const decode = Schema.decodeUnknownOption(Installation.Policy)

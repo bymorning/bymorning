@@ -112,6 +112,18 @@ export const admitsDeployment = (policy: Policy, url: URL): boolean =>
 
 /** Whether an upstream model name matches a Model Denial pattern, as a whole and ignoring case. */
 export const matchesModel = (pattern: ModelPattern, apiID: string): boolean => {
-  const literal = (text: string) => text.replace(/[\\^$.|?+()[\]{}]/g, "\\$&")
-  return new RegExp(`^${pattern.split("*").map(literal).join(".*")}$`, "is").test(apiID)
+  // Match segments left to right, each at its earliest place, so the time stays linear in the name. A backtracking
+  // RegExp built from the pattern takes seconds on a few stars, and this runs for every Model on every listing.
+  const [first, ...rest] = pattern.toLowerCase().split("*")
+  const name = apiID.toLowerCase()
+  if (rest.length === 0) return name === first
+  const last = rest.pop()!
+  if (!name.startsWith(first) || name.length < first.length + last.length) return false
+  let at = first.length
+  for (const segment of rest) {
+    const found = name.indexOf(segment, at)
+    if (found < 0) return false
+    at = found + segment.length
+  }
+  return name.length - last.length >= at && name.endsWith(last)
 }
