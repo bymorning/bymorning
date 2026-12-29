@@ -16,17 +16,17 @@ beforeAll(async () => {
   const body = await json(`source/models-dev/cache/body.${pin.bodyDigest}.json`)
   const addition = structuredClone(body)
   addition.openai.models["gpt-review-fixture"] = {
-    ...addition.openai.models["gpt-5"],
+    ...addition.openai.models["gpt-5.5"],
     id: "gpt-review-fixture",
   }
   const arbitrary = structuredClone(body)
   arbitrary.openai.models["unknown-review-fixture"] = {
-    ...arbitrary.openai.models["gpt-5"],
+    ...arbitrary.openai.models["gpt-5.5"],
     id: "unknown-review-fixture",
     family: "unknown",
   }
   const removal = structuredClone(body)
-  delete removal.openai.models["gpt-5"]
+  delete removal.openai.models["gpt-5.5"]
   await mkdir(directory, { recursive: true })
   const additionBytes = JSON.stringify(addition)
   additionDigest = createHash("sha256").update(additionBytes).digest("hex")

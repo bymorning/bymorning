@@ -162,7 +162,7 @@ Sessions and LLM Gateway use the same effective Catalog, including active Plugin
 
 The bundled Catalog includes every nondeprecated Provider Model from the pinned source. Discovery does not assert transport or authentication availability. Source package names and environment variable names are descriptive hints, not installed capabilities or credentials. A Model's explicit endpoint and transport settings override its Provider's defaults.
 
-Bedrock Model eligibility follows supported language capabilities and transport compatibility, without a manually approved list of individual Models or regions, except in AWS GovCloud (US): there the bundled Catalog offers only the cross-Region inference profiles AWS documents for GovCloud, because the pinned source lists none. AWS determines account access and regional availability. Catalog inclusion does not assert that AWS will authorize or serve an invocation.
+Bedrock Model eligibility follows supported language capabilities and transport compatibility, without a manually approved list of individual Models or regions, except in AWS GovCloud (US): there the bundled Catalog offers the source's own `us-gov.` rows plus the cross-Region inference profiles AWS documents for GovCloud, because the pinned source lists only a few `us-gov.` rows. AWS determines account access and regional availability. Catalog inclusion does not assert that AWS will authorize or serve an invocation.
 
 ## Model
 

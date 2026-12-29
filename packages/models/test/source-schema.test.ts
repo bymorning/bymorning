@@ -8,8 +8,8 @@ describe("resolved source schema", () => {
   it("rejects unknown fields with their path", async () => {
     const pin = decodeSourcePin(await readJson("source/models-dev/pin.json"))
     const provider = await readJson(`source/models-dev/cache/providers/openai.${pin.providers[0]!.digest}.json`)
-    provider.models["gpt-5"].unexpected = true
-    expect(() => decodeProvider(provider)).toThrow(/models.*gpt-5.*unexpected/s)
+    provider.models["gpt-5.5"].unexpected = true
+    expect(() => decodeProvider(provider)).toThrow(/models.*gpt-5\.5.*unexpected/s)
   })
 
   it("rejects invalid numeric and date fields", async () => {

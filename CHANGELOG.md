@@ -48,6 +48,28 @@ application carries the version from the root `package.json`
 
 ### Changed
 
+- The bundled model catalog moves to the models.dev body observed 2026-12-28 (was 2026-09-03). New Models include
+  GPT-6, Claude Sonnet 5.5 and 5.6, Claude Opus 5.5 and 5.6, Claude Haiku 5.5, and Gemini 4, with their Bedrock and
+  OpenCode Zen rows. Prices follow the source (for example GPT-5.6). Visible differences:
+  - Models models.dev no longer lists leave the catalog: 23 OpenAI Models (among them `gpt-4`, `gpt-4-turbo`,
+    `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`, `o1`, `o3`, `o3-mini`, `o3-pro`, `o4-mini`, and the
+    `gpt-image-1` Models), Anthropic `claude-sonnet-4-5`, and the Bedrock profiles `eu.anthropic.claude-fable-5`,
+    `jp.anthropic.claude-opus-5`, and `jp.anthropic.claude-sonnet-5`. An Agent, default, or request that names one
+    fails as model unavailable; a Workspace `routing` rule can send it to another Model.
+  - Models the source marks deprecated are hidden, including OpenAI `gpt-4o`, `gpt-4o-mini`, `gpt-4.1`,
+    `gpt-4.1-mini` and `gpt-5.1`, Gemini 2.5 Pro and Flash, Claude Opus 4.5, OpenCode Zen GLM-5.1, DeepSeek V4 Flash,
+    and 42 Bedrock rows (among them Claude Sonnet 4.5, Llama 3 and 4, and DeepSeek R1). Fireworks drops 11 Models
+    (among them `glm-5p2` and `kimi-k2p7-code`) and Google its 7 preview rows. A Workspace custom Model with the
+    same upstream name restores one while the provider still serves it. An AWS
+    GovCloud (US) installation now defaults to `us-gov.anthropic.claude-sonnet-5-5` instead of Claude Sonnet 4.5,
+    and also offers `us-gov.anthropic.claude-opus-5-5`, which AWS documents in both GovCloud Regions. If the AWS
+    installer's `bedrock_model_arns` lists only Sonnet 4.5, add Sonnet 5.5's inference profile and
+    foundation-model ARNs; the example `terraform.tfvars` now shows them.
+  - Bedrock lists the source's own `us-gov.openai.gpt-oss-120b-1:0` and `us-gov.openai.gpt-oss-20b-1:0` rows.
+  - OpenCode Zen Models call the endpoint each source row names, `https://opencode.ai/inference/openai/v1`,
+    `.../inference/anthropic/v1`, or `.../inference/google/v1beta`, instead of `https://opencode.ai/zen/v1`. The host is
+    unchanged.
+  - The `xai` Provider's display name follows the source, which now calls it SpaceXSI.
 - The image's AWS installation documents, `bymorning.jsonc` (the default) and `bymorning.cui.jsonc`, load the
   AgentCore Web Search plugin with `gateway` set to `{ "env": "WEB_SEARCH_GATEWAY_URL", "default": "off" }` (#91). The
   AWS installer sets the variable when `web_search` is enabled. Unset or empty, the plugin registers no provider, so

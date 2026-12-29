@@ -9,7 +9,7 @@ import { expect, test } from "../fixtures/app.js"
 
 const routed = Chat.routedModel
 const solLabel = "DeepSeek V4 Pro"
-const lunaLabel = "GLM-5.1"
+const lunaLabel = "GLM-5.3"
 
 const mcpTest = test.extend<{ upstream: Effect.Success<ReturnType<typeof TestUpstream.make>> }>({
   upstream: async ({}, use) => {
@@ -54,8 +54,11 @@ async function choose(page: Page, scope: Locator, label: string, option: string,
   await trigger.click()
   const listbox = page.getByRole("listbox", { name: visibleLabel, exact: true, includeHidden: true })
   await expect(listbox).toBeVisible()
-  const candidate = listbox.getByRole("option", { name: option, includeHidden: true })
-  await (description ? candidate.filter({ hasText: description }) : candidate).click()
+  // A model option is named "<label>, <provider/id>"; match it exactly so GLM-5.3 does not also match GLM-5.3 Fast.
+  const candidate = description
+    ? listbox.getByRole("option", { name: `${option}, ${description}`, exact: true, includeHidden: true })
+    : listbox.getByRole("option", { name: option, includeHidden: true })
+  await candidate.click()
   await expect(trigger).toContainText(option)
 }
 
@@ -87,7 +90,7 @@ test("adds, edits, and removes a route through Console Routing", async ({ page, 
     create.getByRole("region", { name: "Use" }).getByRole("group", { name: "Model", exact: true }).getByRole("button"),
   ).toBeVisible()
   await choose(page, create, "Requested model", solLabel, "opencode/deepseek-v4-pro")
-  await choose(page, create, "Destination model", lunaLabel, "opencode/glm-5.1")
+  await choose(page, create, "Destination model", lunaLabel, "opencode/glm-5.3")
   await create.getByRole("button", { name: "Add route", exact: true }).click()
   await expect(create).toHaveCount(0)
   const routes = page.getByRole("list", { name: "Routes", exact: true })
@@ -119,7 +122,7 @@ test("a model route remaps this turn", async ({ page, app }) => {
   await page.getByRole("button", { name: "Add route", exact: true }).click()
   const create = page.getByRole("dialog", { name: "Add route" })
   await choose(page, create, "Requested model", solLabel, "opencode/deepseek-v4-pro")
-  await choose(page, create, "Destination model", lunaLabel, "opencode/glm-5.1")
+  await choose(page, create, "Destination model", lunaLabel, "opencode/glm-5.3")
   await create.getByRole("button", { name: "Add route", exact: true }).click()
   await expect(create).toHaveCount(0)
 
@@ -235,7 +238,7 @@ mcpTest("adds a discovered MCP completed-tool rule through the ToolPicker", asyn
   await expect(trigger).toBeFocused()
   await expect(trigger).toHaveText("remote (fixture/fixture_remote)")
 
-  await choose(page, create, "Destination model", lunaLabel, "opencode/glm-5.1")
+  await choose(page, create, "Destination model", lunaLabel, "opencode/glm-5.3")
   await create.getByRole("button", { name: "Add route", exact: true }).click()
   await expect(create).toHaveCount(0)
   const routes = page.getByRole("list", { name: "Routes", exact: true })
@@ -334,7 +337,7 @@ test("keeps routing controls reachable in a narrow viewport", async ({ page, app
     .filter({ hasText: "opencode/deepseek-v4-pro" })
     .click()
   await expect(requested).toContainText(solLabel)
-  await choose(page, create, "Destination model", lunaLabel, "opencode/glm-5.1")
+  await choose(page, create, "Destination model", lunaLabel, "opencode/glm-5.3")
   await expect(create.getByRole("button", { name: "Add route", exact: true })).toBeInViewport()
   await create.getByRole("button", { name: "Add route", exact: true }).click()
   await expect(create).toHaveCount(0)
@@ -396,13 +399,13 @@ test("creates an Auto model on its own page", async ({ page, app }) => {
   const tiers = page.getByRole("region", { name: "Tiers", exact: true })
   for (const [index, label, description, text] of [
     [1, solLabel, "opencode/deepseek-v4-pro", "Short factual questions"],
-    [2, lunaLabel, "opencode/glm-5.1", "Multi-step work"],
+    [2, lunaLabel, "opencode/glm-5.3", "Multi-step work"],
   ] as const) {
     const tier = tiers.getByRole("group", { name: `Tier ${index}`, exact: true })
     const trigger = tier.getByRole("group", { name: `Tier ${index} model`, exact: true }).getByRole("button")
     await trigger.click()
     await page.getByRole("listbox", { name: `Tier ${index} model`, exact: true, includeHidden: true })
-      .getByRole("option", { name: label, includeHidden: true }).filter({ hasText: description }).click()
+      .getByRole("option", { name: `${label}, ${description}`, exact: true, includeHidden: true }).click()
     await expect(trigger).toContainText(label)
     await tier.getByRole("textbox", { name: `Tier ${index} description`, exact: true }).fill(text)
   }

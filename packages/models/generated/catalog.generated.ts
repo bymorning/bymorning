@@ -1,4 +1,4 @@
-import source from "../source/models-dev/cache/body.d3664a808eabb66cb7bb50487193c963cb234ec1d7a53ee5a0143ec1cd93e56a.json" with { type: "json" }
+import source from "../source/models-dev/cache/body.4cd28c1c26fdb450a960107731bb078c145549a170f6e331d7d087d124f9aed0.json" with { type: "json" }
 import type { Catalog } from "../src/source-schema.js"
 
 /** Complete pinned models.dev catalog. No provider or model rows are filtered. */

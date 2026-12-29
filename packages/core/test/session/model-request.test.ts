@@ -14,7 +14,7 @@ import { Auth } from "@opencode/ai/route"
 import type { HttpMiddleware } from "@opencode/ai/route"
 
 const SOL = ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-v4-pro" })
-const TERRA = ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-v4-flash" })
+const TERRA = ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-flash" })
 const sessionID = Session.ID.make("00000000-0000-4000-8000-000000000901")
 const agent = Agent.ID.make("build")
 const resolver = Layer.effect(
@@ -81,10 +81,10 @@ describe("SessionModelRequest", () => {
 
         const result = yield* SessionModelRequest.plan(input())
 
-        expect(yield* Ref.get(observed)).toEqual(["deepseek-v4-pro:deepseek-v4-pro", "deepseek-v4-pro:deepseek-v4-flash"])
+        expect(yield* Ref.get(observed)).toEqual(["deepseek-v4-pro:deepseek-v4-pro", "deepseek-v4-pro:deepseek-flash"])
         expect(result.requestedModel).toEqual(SOL)
         expect(result.model).toEqual(TERRA)
-        expect(result.resolved.selection.info.id).toBe("deepseek-v4-flash")
+        expect(result.resolved.selection.info.id).toBe("deepseek-flash")
         expect(result.headers).toEqual({ "x-policy": "routed" })
         expect(result.requestedModel).not.toBe(result.model)
       }),

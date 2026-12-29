@@ -5,7 +5,7 @@ export const models = [
     "source": {
       "provider": "anthropic",
       "path": "providers/anthropic/models/claude-fable-5",
-      "digest": "a21d17eeeb6445308d76b1e3d1896997a4bb72951b4caeda1319c4706801d8b7"
+      "digest": "fbc9e41d39f6fbde0071867d54da971f9a175b3ea1b717695dd794d88e41c768"
     },
     "local": {
       "provider": "anthropic",
@@ -66,7 +66,7 @@ export const models = [
     "source": {
       "provider": "anthropic",
       "path": "providers/anthropic/models/claude-fable-5-1",
-      "digest": "1f7a944ec4164bca6fcd20981e5c019446eac7517527d78214e7ebbf8b6e3e9b"
+      "digest": "8ec26469987a41176c54a717db6a217472544364e2819bf703ed7af016df1e0c"
     },
     "local": {
       "provider": "anthropic",
@@ -126,8 +126,84 @@ export const models = [
   {
     "source": {
       "provider": "anthropic",
+      "path": "providers/anthropic/models/claude-fable-5-2",
+      "digest": "ecad2a991574a32f3262af9761b836d05fae48eadaecc4f4d8ceff1fb39f70bb"
+    },
+    "local": {
+      "provider": "anthropic",
+      "id": "claude-fable-5-2"
+    },
+    "apiID": "claude-fable-5-2",
+    "format": "anthropic",
+    "lifecycle": "active",
+    "metadata": {
+      "name": "Claude Fable 5.2",
+      "description": "Claude model for demanding reasoning and long-horizon agentic work",
+      "family": "claude-fable",
+      "releaseDate": "2026-11-09",
+      "lastUpdated": "2026-11-09",
+      "openWeights": false,
+      "capabilities": {
+        "attachment": true,
+        "reasoning": true,
+        "tools": true,
+        "structuredOutput": true,
+        "temperature": false,
+        "input": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 128000
+      },
+      "cost": {
+        "input": 8,
+        "output": 40,
+        "cache_read": 0.2,
+        "cache_write": 10
+      }
+    },
+    "unsupported": {
+      "reasoningOptions": [
+        {
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      ],
+      "experimentalModes": {
+        "fast": {
+          "cost": {
+            "input": 16,
+            "output": 80,
+            "cache_read": 0.4,
+            "cache_write": 20
+          },
+          "provider": {
+            "body": {
+              "speed": "fast"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "source": {
+      "provider": "anthropic",
       "path": "providers/anthropic/models/claude-haiku-4-5",
-      "digest": "43eca37b504dd7af3030e7ee7f9376107c02c352b912ef12cd7ac2274a2048f7"
+      "digest": "963230d1ff39acceb9d457a59c368a354b713ac74612383c1b4785a56cb161f1"
     },
     "local": {
       "provider": "anthropic",
@@ -172,6 +248,9 @@ export const models = [
     "unsupported": {
       "reasoningOptions": [
         {
+          "type": "toggle"
+        },
+        {
           "type": "budget_tokens",
           "min": 1024
         }
@@ -182,7 +261,7 @@ export const models = [
     "source": {
       "provider": "anthropic",
       "path": "providers/anthropic/models/claude-haiku-4-5-20251001",
-      "digest": "88d65929e96e9d36fa42d6b9a65e582df2cbda17fab3bc2ac8ea45242541af2e"
+      "digest": "22cac39ed54260cc038feb02ab2f912e0258a43a73b7f2efb7f29948d09bb1c7"
     },
     "local": {
       "provider": "anthropic",
@@ -227,6 +306,9 @@ export const models = [
     "unsupported": {
       "reasoningOptions": [
         {
+          "type": "toggle"
+        },
+        {
           "type": "budget_tokens",
           "min": 1024
         }
@@ -236,8 +318,84 @@ export const models = [
   {
     "source": {
       "provider": "anthropic",
+      "path": "providers/anthropic/models/claude-haiku-5-5",
+      "digest": "6dadbb8950bb9804bfc08cae28d465858cabe716e4df695902c10eb2f5bd22dd"
+    },
+    "local": {
+      "provider": "anthropic",
+      "id": "claude-haiku-5-5"
+    },
+    "apiID": "claude-haiku-5-5",
+    "format": "anthropic",
+    "lifecycle": "active",
+    "metadata": {
+      "name": "Claude Haiku 5.5",
+      "description": "Fast Claude model for responsive assistance, classification, and lightweight agents",
+      "family": "claude-haiku",
+      "releaseDate": "2026-10-07",
+      "lastUpdated": "2026-10-07",
+      "openWeights": false,
+      "capabilities": {
+        "attachment": true,
+        "reasoning": true,
+        "tools": true,
+        "structuredOutput": true,
+        "temperature": false,
+        "input": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 128000
+      },
+      "cost": {
+        "input": 0.1,
+        "output": 0.5,
+        "cache_read": 0.01,
+        "cache_write": 0.125,
+        "tiers": [
+          {
+            "input": 0.5,
+            "output": 2.5,
+            "cache_read": 0.05,
+            "cache_write": 0.625,
+            "tier": {
+              "type": "context",
+              "size": 100000
+            }
+          }
+        ]
+      }
+    },
+    "unsupported": {
+      "reasoningOptions": [
+        {
+          "type": "toggle"
+        },
+        {
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "source": {
+      "provider": "anthropic",
       "path": "providers/anthropic/models/claude-opus-4-5",
-      "digest": "c73fdf47dfa27dd0ad46f65e048e257aec3cb41316e6c656d15ff9635c7918da"
+      "digest": "bf974c7d92fa41de4968da05a8a750ba2bfe1a0b7af2260e7a7f391a8bd7bcd0"
     },
     "local": {
       "provider": "anthropic",
@@ -245,7 +403,7 @@ export const models = [
     },
     "apiID": "claude-opus-4-5",
     "format": "anthropic",
-    "lifecycle": "active",
+    "lifecycle": "deprecated",
     "metadata": {
       "name": "Claude Opus 4.5 (latest)",
       "description": "Flagship Claude model for deep reasoning, coding, and long-horizon agents",
@@ -282,6 +440,9 @@ export const models = [
     "unsupported": {
       "reasoningOptions": [
         {
+          "type": "toggle"
+        },
+        {
           "type": "effort",
           "values": [
             "low",
@@ -300,7 +461,7 @@ export const models = [
     "source": {
       "provider": "anthropic",
       "path": "providers/anthropic/models/claude-opus-4-5-20251101",
-      "digest": "2b5070768fb2afc86c90bfa049a5f09b890741a2bfe8716a4953815d8898e025"
+      "digest": "e332053695ed49aa0b6b1da274cbb677811308c95cea08264d5dba3c85cbc8ea"
     },
     "local": {
       "provider": "anthropic",
@@ -308,13 +469,13 @@ export const models = [
     },
     "apiID": "claude-opus-4-5-20251101",
     "format": "anthropic",
-    "lifecycle": "active",
+    "lifecycle": "deprecated",
     "metadata": {
       "name": "Claude Opus 4.5",
       "description": "Flagship Claude model for deep reasoning, coding, and long-horizon agents",
       "family": "claude-opus",
       "releaseDate": "2025-11-24",
-      "lastUpdated": "2025-11-01",
+      "lastUpdated": "2025-11-24",
       "openWeights": false,
       "capabilities": {
         "attachment": true,
@@ -345,6 +506,9 @@ export const models = [
     "unsupported": {
       "reasoningOptions": [
         {
+          "type": "toggle"
+        },
+        {
           "type": "effort",
           "values": [
             "low",
@@ -363,7 +527,7 @@ export const models = [
     "source": {
       "provider": "anthropic",
       "path": "providers/anthropic/models/claude-opus-4-6",
-      "digest": "e90b95d53594dc3022a0dd9b049901245c2bff6442324bf7a31d039821256df2"
+      "digest": "ecbdcd71da824cbc95f954aacd8a08c6ec545f3a9fa23be842dd5c826abffe6b"
     },
     "local": {
       "provider": "anthropic",
@@ -408,6 +572,9 @@ export const models = [
     "unsupported": {
       "reasoningOptions": [
         {
+          "type": "toggle"
+        },
+        {
           "type": "effort",
           "values": [
             "low",
@@ -427,7 +594,7 @@ export const models = [
     "source": {
       "provider": "anthropic",
       "path": "providers/anthropic/models/claude-opus-4-7",
-      "digest": "3bd0c4853edf7f6faa3e0c9c4be42f44afd7b78ffc0c90b925f2165932c6b224"
+      "digest": "643569379f06d641dd08010e0745353b2a7869b29c04f68761309bb1fe30c3bc"
     },
     "local": {
       "provider": "anthropic",
@@ -472,6 +639,9 @@ export const models = [
     "unsupported": {
       "reasoningOptions": [
         {
+          "type": "toggle"
+        },
+        {
           "type": "effort",
           "values": [
             "low",
@@ -488,7 +658,7 @@ export const models = [
     "source": {
       "provider": "anthropic",
       "path": "providers/anthropic/models/claude-opus-4-8",
-      "digest": "8ca9ac22dcd1f9c1e8e9d57ea840cc1d48530f4e5d84988f1efcd6b35270dfc4"
+      "digest": "e307be337721ab3f2ba1d6e28ed66378b8432cba24814ad29b7e08c1c4288f04"
     },
     "local": {
       "provider": "anthropic",
@@ -533,6 +703,9 @@ export const models = [
     "unsupported": {
       "reasoningOptions": [
         {
+          "type": "toggle"
+        },
+        {
           "type": "effort",
           "values": [
             "low",
@@ -542,32 +715,14 @@ export const models = [
             "max"
           ]
         }
-      ],
-      "experimentalModes": {
-        "fast": {
-          "cost": {
-            "input": 10,
-            "output": 50,
-            "cache_read": 1,
-            "cache_write": 12.5
-          },
-          "provider": {
-            "body": {
-              "speed": "fast"
-            },
-            "headers": {
-              "anthropic-beta": "fast-mode-2026-02-01"
-            }
-          }
-        }
-      }
+      ]
     }
   },
   {
     "source": {
       "provider": "anthropic",
       "path": "providers/anthropic/models/claude-opus-5",
-      "digest": "312957a87a81a54c88f67db5e7b67558386c71fc99ac2ab7db0859eac911f5e2"
+      "digest": "d29062dcf1b380966c2e15c94d6670944b58a347f92c739687369276060cac96"
     },
     "local": {
       "provider": "anthropic",
@@ -612,6 +767,9 @@ export const models = [
     "unsupported": {
       "reasoningOptions": [
         {
+          "type": "toggle"
+        },
+        {
           "type": "effort",
           "values": [
             "low",
@@ -645,29 +803,29 @@ export const models = [
   {
     "source": {
       "provider": "anthropic",
-      "path": "providers/anthropic/models/claude-sonnet-4-5",
-      "digest": "ca87a42fab3b19d6692f99fb2e6219e4b87a29665d26e0885aeba17d166ab547"
+      "path": "providers/anthropic/models/claude-opus-5-5",
+      "digest": "f3a7b4b772318cd3f717018ee75c3036b553ecd387dc5f188e47becb972400a0"
     },
     "local": {
       "provider": "anthropic",
-      "id": "claude-sonnet-4-5"
+      "id": "claude-opus-5-5"
     },
-    "apiID": "claude-sonnet-4-5",
+    "apiID": "claude-opus-5-5",
     "format": "anthropic",
     "lifecycle": "active",
     "metadata": {
-      "name": "Claude Sonnet 4.5 (latest)",
-      "description": "Balanced Claude model for coding, analysis, agent workflows, and cost control",
-      "family": "claude-sonnet",
-      "releaseDate": "2025-09-29",
-      "lastUpdated": "2025-09-29",
+      "name": "Claude Opus 5.5",
+      "description": "Claude model for long-running agentic coding and knowledge work",
+      "family": "claude-opus",
+      "releaseDate": "2026-09-22",
+      "lastUpdated": "2026-09-22",
       "openWeights": false,
       "capabilities": {
         "attachment": true,
         "reasoning": true,
         "tools": true,
         "structuredOutput": true,
-        "temperature": true,
+        "temperature": false,
         "input": [
           "text",
           "image",
@@ -679,50 +837,71 @@ export const models = [
       },
       "limit": {
         "context": 1000000,
-        "output": 64000
+        "output": 128000
       },
       "cost": {
-        "input": 3,
-        "output": 15,
-        "cache_read": 0.3,
-        "cache_write": 3.75
+        "input": 4,
+        "output": 20,
+        "cache_read": 0.2,
+        "cache_write": 5
       }
     },
     "unsupported": {
       "reasoningOptions": [
         {
-          "type": "budget_tokens",
-          "min": 1024
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
         }
-      ]
+      ],
+      "experimentalModes": {
+        "fast": {
+          "cost": {
+            "input": 8,
+            "output": 40,
+            "cache_read": 0.4,
+            "cache_write": 10
+          },
+          "provider": {
+            "body": {
+              "speed": "fast"
+            }
+          }
+        }
+      }
     }
   },
   {
     "source": {
       "provider": "anthropic",
-      "path": "providers/anthropic/models/claude-sonnet-4-5-20250929",
-      "digest": "d2606431dd1fda34a8f591322dc509ffac6add6d8d732bcf18a57e60131a66be"
+      "path": "providers/anthropic/models/claude-opus-5-6",
+      "digest": "13b124eaf669f4d9bfe4f8be3b94988a9a898d4143b59b239c5c15d5103dac4a"
     },
     "local": {
       "provider": "anthropic",
-      "id": "claude-sonnet-4-5-20250929"
+      "id": "claude-opus-5-6"
     },
-    "apiID": "claude-sonnet-4-5-20250929",
+    "apiID": "claude-opus-5-6",
     "format": "anthropic",
     "lifecycle": "active",
     "metadata": {
-      "name": "Claude Sonnet 4.5",
-      "description": "Balanced Claude model for coding, analysis, agent workflows, and cost control",
-      "family": "claude-sonnet",
-      "releaseDate": "2025-09-29",
-      "lastUpdated": "2025-09-29",
+      "name": "Claude Opus 5.6",
+      "description": "Claude model for long-running agentic coding and knowledge work",
+      "family": "claude-opus",
+      "releaseDate": "2026-12-21",
+      "lastUpdated": "2026-12-21",
       "openWeights": false,
       "capabilities": {
         "attachment": true,
         "reasoning": true,
         "tools": true,
         "structuredOutput": true,
-        "temperature": true,
+        "temperature": false,
         "input": [
           "text",
           "image",
@@ -734,20 +913,26 @@ export const models = [
       },
       "limit": {
         "context": 1000000,
-        "output": 64000
+        "output": 128000
       },
       "cost": {
-        "input": 3,
-        "output": 15,
-        "cache_read": 0.3,
-        "cache_write": 3.75
+        "input": 4,
+        "output": 20,
+        "cache_read": 0.2,
+        "cache_write": 5
       }
     },
     "unsupported": {
       "reasoningOptions": [
         {
-          "type": "budget_tokens",
-          "min": 1024
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
         }
       ]
     }
@@ -756,7 +941,7 @@ export const models = [
     "source": {
       "provider": "anthropic",
       "path": "providers/anthropic/models/claude-sonnet-4-6",
-      "digest": "d2187eec5499bf3cb320c9e2a016bffeccf705f59918b5fe41b7bff6adaa3e96"
+      "digest": "a18f0724094e3ea5248f95fed2e68ecd57357e014e30d07fcf65b0e66865598c"
     },
     "local": {
       "provider": "anthropic",
@@ -800,6 +985,9 @@ export const models = [
     },
     "unsupported": {
       "reasoningOptions": [
+        {
+          "type": "toggle"
+        },
         {
           "type": "effort",
           "values": [
@@ -867,6 +1055,128 @@ export const models = [
         {
           "type": "toggle"
         },
+        {
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "source": {
+      "provider": "anthropic",
+      "path": "providers/anthropic/models/claude-sonnet-5-5",
+      "digest": "4324cf19d96da061512bd4fb74f1065280cdfa4af2a11e96c3265220774bb53b"
+    },
+    "local": {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5-5"
+    },
+    "apiID": "claude-sonnet-5-5",
+    "format": "anthropic",
+    "lifecycle": "active",
+    "metadata": {
+      "name": "Claude Sonnet 5.5",
+      "description": "Fast Claude model for everyday coding, agents, and knowledge work",
+      "family": "claude-sonnet",
+      "releaseDate": "2026-09-28",
+      "lastUpdated": "2026-09-28",
+      "openWeights": false,
+      "capabilities": {
+        "attachment": true,
+        "reasoning": true,
+        "tools": true,
+        "structuredOutput": true,
+        "temperature": false,
+        "input": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 128000
+      },
+      "cost": {
+        "input": 2,
+        "output": 10,
+        "cache_read": 0.1,
+        "cache_write": 2.5
+      }
+    },
+    "unsupported": {
+      "reasoningOptions": [
+        {
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "source": {
+      "provider": "anthropic",
+      "path": "providers/anthropic/models/claude-sonnet-5-6",
+      "digest": "117926753afdbd4f963252c37ae9496c4aa0310fff962becb57839c14a1b288c"
+    },
+    "local": {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5-6"
+    },
+    "apiID": "claude-sonnet-5-6",
+    "format": "anthropic",
+    "lifecycle": "active",
+    "metadata": {
+      "name": "Claude Sonnet 5.6",
+      "description": "Fast Claude model for well-scoped coding, agent, and enterprise workloads",
+      "family": "claude-sonnet",
+      "releaseDate": "2026-12-21",
+      "lastUpdated": "2026-12-21",
+      "openWeights": false,
+      "capabilities": {
+        "attachment": true,
+        "reasoning": true,
+        "tools": true,
+        "structuredOutput": true,
+        "temperature": false,
+        "input": [
+          "text",
+          "image",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limit": {
+        "context": 1000000,
+        "output": 128000
+      },
+      "cost": {
+        "input": 2,
+        "output": 10,
+        "cache_read": 0.1,
+        "cache_write": 2.5
+      }
+    },
+    "unsupported": {
+      "reasoningOptions": [
         {
           "type": "effort",
           "values": [

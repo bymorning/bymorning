@@ -38,7 +38,7 @@ const binding = (selection: Model.Selection) => {
 const refs = [
   ModelSchema.Ref.make({ provider: ProviderSchema.OpenAI, id: "gpt-5.6" }),
   ModelSchema.Ref.make({ provider: ProviderSchema.Anthropic, id: "claude-sonnet-5" }),
-  ModelSchema.Ref.make({ provider: ProviderSchema.Fireworks, id: "glm-5p2" }),
+  ModelSchema.Ref.make({ provider: ProviderSchema.Fireworks, id: "glm-5p3" }),
   ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-v4-pro" }),
 ]
 const google = ModelSchema.Ref.make({ provider: ProviderSchema.Google, id: "gemini-test" })
@@ -165,7 +165,7 @@ describe("ModelResolver", () => {
       expect(resolved.map((item) => [item.runtimeModel.provider, item.runtimeModel.id])).toEqual([
         ["openai", "gpt-5.6"],
         ["anthropic", "claude-sonnet-5"],
-        ["fireworks", "accounts/fireworks/models/glm-5p2"],
+        ["fireworks", "accounts/fireworks/models/glm-5p3"],
         ["deepseek", "deepseek-v4-pro"],
       ])
       expect(yield* Ref.get(resolvedCredentials)).toBe(0)

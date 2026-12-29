@@ -5,7 +5,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/deep-research-max-preview-04-2026",
-      "digest": "bd19342f4330c2601839f881406b26b2ceab1d75acc7b03c3ac29df40125a39b"
+      "digest": "8878c249e0aac24ec6f802e7fdb89b4639bf3959fb74a10708d89fce77cd7022"
     },
     "local": {
       "provider": "google",
@@ -13,11 +13,11 @@ export const models = [
     },
     "apiID": "deep-research-max-preview-04-2026",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Deep Research Max Preview (Apr-21-2026)",
       "description": "Maximum-comprehensiveness agentic researcher for multi-step investigation, synthesis, and cited reports",
-      "family": "gemini-pro",
+      "family": "gemini-deep-research-max",
       "releaseDate": "2026-04-21",
       "lastUpdated": "2026-04-21",
       "openWeights": false,
@@ -39,7 +39,7 @@ export const models = [
         ]
       },
       "limit": {
-        "context": 131072,
+        "context": 1048576,
         "output": 65536
       },
       "cost": {
@@ -72,7 +72,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/deep-research-preview-04-2026",
-      "digest": "4d888bf03b431449bc39bb70dcae2dabe653931d370cd03de9470c61f05304b0"
+      "digest": "d28625a5191ce3ee60c7049b97395409e690eeecc00aa447de23120986d0501c"
     },
     "local": {
       "provider": "google",
@@ -80,11 +80,11 @@ export const models = [
     },
     "apiID": "deep-research-preview-04-2026",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Deep Research Preview (Apr-21-2026)",
       "description": "Agentic model for autonomous multi-step research, synthesis, and cited reports",
-      "family": "gemini-pro",
+      "family": "gemini-deep-research",
       "releaseDate": "2026-04-21",
       "lastUpdated": "2026-04-21",
       "openWeights": false,
@@ -106,7 +106,7 @@ export const models = [
         ]
       },
       "limit": {
-        "context": 131072,
+        "context": 1048576,
         "output": 65536
       },
       "cost": {
@@ -138,68 +138,8 @@ export const models = [
   {
     "source": {
       "provider": "google",
-      "path": "providers/google/models/gemini-2.5-computer-use-preview-10-2025",
-      "digest": "b545bc077746a3d44b9657d49d488aa611519427c22dd777a5304225ea1eb3d8"
-    },
-    "local": {
-      "provider": "google",
-      "id": "gemini-2.5-computer-use-preview-10-2025"
-    },
-    "apiID": "gemini-2.5-computer-use-preview-10-2025",
-    "format": "google",
-    "lifecycle": "active",
-    "metadata": {
-      "name": "Gemini 2.5 Computer Use Preview 10-2025",
-      "description": "Specialized Gemini 2.5 model for browser-control agents that automate UI tasks",
-      "family": "gemini-pro",
-      "releaseDate": "2025-10-07",
-      "lastUpdated": "2025-10-07",
-      "openWeights": false,
-      "capabilities": {
-        "attachment": true,
-        "reasoning": true,
-        "tools": true,
-        "temperature": true,
-        "input": [
-          "text",
-          "image"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limit": {
-        "context": 131072,
-        "output": 65536
-      },
-      "cost": {
-        "input": 1.25,
-        "output": 10,
-        "tiers": [
-          {
-            "input": 2.5,
-            "output": 15,
-            "tier": {
-              "type": "context",
-              "size": 200000
-            }
-          }
-        ],
-        "context_over_200k": {
-          "input": 2.5,
-          "output": 15
-        }
-      }
-    },
-    "unsupported": {
-      "reasoningOptions": []
-    }
-  },
-  {
-    "source": {
-      "provider": "google",
       "path": "providers/google/models/gemini-2.5-flash",
-      "digest": "8586837c924e5e013b426fff568a45226aeb1a959ce61b7eeb18ac078d9c661f"
+      "digest": "b90f19b8d66257b42a562b6b129ca245d9a0e861a03b7ebe60cb95e9ef68974c"
     },
     "local": {
       "provider": "google",
@@ -207,7 +147,7 @@ export const models = [
     },
     "apiID": "gemini-2.5-flash",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "deprecated",
     "metadata": {
       "name": "Gemini 2.5 Flash",
       "description": "Fast Gemini workhorse for multimodal apps where latency and price matter",
@@ -240,7 +180,7 @@ export const models = [
         "input": 0.3,
         "output": 2.5,
         "cache_read": 0.03,
-        "input_audio": 1
+        "input_audio": 0.3
       }
     },
     "unsupported": {
@@ -260,7 +200,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-2.5-flash-image",
-      "digest": "5ee78d31d5ff2333103b2a56e233a1c4c79cb3d239dd8085d139c01d9860eaf9"
+      "digest": "4e2f1074aa34c9563741cba898e6eca384a69d57f3813916a50f6cc9ca4f4bdb"
     },
     "local": {
       "provider": "google",
@@ -268,17 +208,17 @@ export const models = [
     },
     "apiID": "gemini-2.5-flash-image",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "deprecated",
     "metadata": {
       "name": "Nano Banana",
       "description": "Nano Banana image model for fast generation, edits, and character-consistent assets",
-      "family": "gemini-flash",
-      "releaseDate": "2025-08-26",
-      "lastUpdated": "2025-08-26",
+      "family": "nano-banana",
+      "releaseDate": "2025-10-02",
+      "lastUpdated": "2025-10-02",
       "openWeights": false,
       "capabilities": {
         "attachment": true,
-        "reasoning": true,
+        "reasoning": false,
         "tools": false,
         "temperature": true,
         "input": [
@@ -291,24 +231,21 @@ export const models = [
         ]
       },
       "limit": {
-        "context": 32768,
+        "context": 65536,
         "output": 32768
       },
       "cost": {
         "input": 0.3,
-        "output": 30,
-        "cache_read": 0.075
+        "output": 2.5
       }
     },
-    "unsupported": {
-      "reasoningOptions": []
-    }
+    "unsupported": {}
   },
   {
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-2.5-flash-lite",
-      "digest": "35b0cfc60aeb6544e9a414d4408482572a9ec252793cd9f98b7f4feb4a783133"
+      "digest": "43e2052ff0504e17a62b85eb61d7254c2acca3e83989d0b74350405733b1ed90"
     },
     "local": {
       "provider": "google",
@@ -321,8 +258,8 @@ export const models = [
       "name": "Gemini 2.5 Flash-Lite",
       "description": "Lean Gemini 2.5 lane for cheap multimodal traffic and quick agents",
       "family": "gemini-flash-lite",
-      "releaseDate": "2025-06-17",
-      "lastUpdated": "2025-06-17",
+      "releaseDate": "2025-07-22",
+      "lastUpdated": "2025-07-22",
       "openWeights": false,
       "capabilities": {
         "attachment": true,
@@ -369,7 +306,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-2.5-flash-preview-tts",
-      "digest": "b1fcb61bc873d25fdcf4d6650f3fc0d7583e5e38a75525ec79312b3b7cc9a009"
+      "digest": "bff8d3a32aca639e67df6112e8203a77e9f99d9865cfe74f3a8cd531518937cf"
     },
     "local": {
       "provider": "google",
@@ -377,13 +314,13 @@ export const models = [
     },
     "apiID": "gemini-2.5-flash-preview-tts",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Gemini 2.5 Flash Preview TTS",
       "description": "Speech generation model for controllable voice, narration, and audio delivery",
-      "family": "gemini-flash",
-      "releaseDate": "2025-05-01",
-      "lastUpdated": "2025-05-01",
+      "family": "gemini-tts-flash",
+      "releaseDate": "2025-05-20",
+      "lastUpdated": "2025-05-20",
       "openWeights": false,
       "capabilities": {
         "attachment": false,
@@ -412,7 +349,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-2.5-pro",
-      "digest": "13009309fd1a2a403b1e865bed15f44668929885b64597dbbc5f2d3ba9acc5ee"
+      "digest": "b41042eeb4ec4ea26056504107df4462eeb3637dad0749a738986b4c889e8ba0"
     },
     "local": {
       "provider": "google",
@@ -420,7 +357,7 @@ export const models = [
     },
     "apiID": "gemini-2.5-pro",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "deprecated",
     "metadata": {
       "name": "Gemini 2.5 Pro",
       "description": "Google's proven reasoning model for coding, math, and multimodal analysis",
@@ -450,25 +387,10 @@ export const models = [
         "output": 65536
       },
       "cost": {
-        "input": 1.25,
-        "output": 10,
-        "cache_read": 0.125,
-        "tiers": [
-          {
-            "input": 2.5,
-            "output": 15,
-            "cache_read": 0.25,
-            "tier": {
-              "type": "context",
-              "size": 200000
-            }
-          }
-        ],
-        "context_over_200k": {
-          "input": 2.5,
-          "output": 15,
-          "cache_read": 0.25
-        }
+        "input": 1.5,
+        "output": 7.5,
+        "cache_read": 0.15,
+        "input_audio": 1.5
       }
     },
     "unsupported": {
@@ -485,7 +407,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-2.5-pro-preview-tts",
-      "digest": "1963847a44a7deb01b8eb2609b8b12f754744644790720a1a6ba1f188e0c2efb"
+      "digest": "757edd7ea4e09541cdb6b6d92fd07731a89913612fddcf83e77d8231c9704e19"
     },
     "local": {
       "provider": "google",
@@ -493,13 +415,13 @@ export const models = [
     },
     "apiID": "gemini-2.5-pro-preview-tts",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Gemini 2.5 Pro Preview TTS",
       "description": "Speech generation model for controllable voice, narration, and audio delivery",
-      "family": "gemini-flash",
-      "releaseDate": "2025-05-01",
-      "lastUpdated": "2025-05-01",
+      "family": "gemini-tts-pro",
+      "releaseDate": "2025-05-20",
+      "lastUpdated": "2025-05-20",
       "openWeights": false,
       "capabilities": {
         "attachment": false,
@@ -528,7 +450,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3-flash-preview",
-      "digest": "c8bedbf2021e6b9104066b327ceabf57431d2a0c2d40754c0649fd695ee1447c"
+      "digest": "c00710670e29d4cad8281d0b2134386bcace43d52511469fbc9296ffc076f66f"
     },
     "local": {
       "provider": "google",
@@ -536,7 +458,7 @@ export const models = [
     },
     "apiID": "gemini-3-flash-preview",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Gemini 3 Flash Preview",
       "description": "New Gemini flash lane bringing frontier-style multimodal reasoning to cheaper runs",
@@ -590,7 +512,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3-pro-image",
-      "digest": "539a09c9bb5e7a624f1a765460fd07253280fbf717b36830b4bc2120efbc6919"
+      "digest": "ccea38fcdb917ef27bf8bbfbbd243453a76c8c4ea148b7106708199362772856"
     },
     "local": {
       "provider": "google",
@@ -602,7 +524,7 @@ export const models = [
     "metadata": {
       "name": "Nano Banana Pro",
       "description": "Nano Banana Pro for higher-fidelity image generation and design-heavy edits",
-      "family": "gemini-pro",
+      "family": "nano-banana-pro",
       "releaseDate": "2026-05-28",
       "lastUpdated": "2026-05-28",
       "openWeights": false,
@@ -621,12 +543,12 @@ export const models = [
         ]
       },
       "limit": {
-        "context": 131072,
+        "context": 65536,
         "output": 32768
       },
       "cost": {
         "input": 2,
-        "output": 120
+        "output": 12
       }
     },
     "unsupported": {
@@ -644,55 +566,8 @@ export const models = [
   {
     "source": {
       "provider": "google",
-      "path": "providers/google/models/gemini-3-pro-image-preview",
-      "digest": "d9305cb0f26d0c41f924a4e050abf2705299b0479b567baeb5729a7a9815a1dc"
-    },
-    "local": {
-      "provider": "google",
-      "id": "gemini-3-pro-image-preview"
-    },
-    "apiID": "gemini-3-pro-image-preview",
-    "format": "google",
-    "lifecycle": "active",
-    "metadata": {
-      "name": "Nano Banana Pro",
-      "description": "Nano Banana Pro for higher-fidelity image generation and design-heavy edits",
-      "family": "gemini-pro",
-      "releaseDate": "2025-11-20",
-      "lastUpdated": "2025-11-20",
-      "openWeights": false,
-      "capabilities": {
-        "attachment": true,
-        "reasoning": true,
-        "tools": false,
-        "temperature": true,
-        "input": [
-          "text",
-          "image"
-        ],
-        "output": [
-          "text",
-          "image"
-        ]
-      },
-      "limit": {
-        "context": 131072,
-        "output": 32768
-      },
-      "cost": {
-        "input": 2,
-        "output": 120
-      }
-    },
-    "unsupported": {
-      "reasoningOptions": []
-    }
-  },
-  {
-    "source": {
-      "provider": "google",
       "path": "providers/google/models/gemini-3.1-flash-image",
-      "digest": "a8e8ff7f2d4500b1da13986567a4e61da62bdb149f51943ee4f06fd181cd3981"
+      "digest": "4418504b9300c93d7c330d8eb09f18d9f3979755171a2ce3e14f992ad10edc29"
     },
     "local": {
       "provider": "google",
@@ -700,11 +575,11 @@ export const models = [
     },
     "apiID": "gemini-3.1-flash-image",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "deprecated",
     "metadata": {
       "name": "Nano Banana 2",
       "description": "Image model for prompt-driven generation, editing, and visual design workflows",
-      "family": "gemini-flash",
+      "family": "nano-banana",
       "releaseDate": "2026-05-28",
       "lastUpdated": "2026-05-28",
       "openWeights": false,
@@ -725,68 +600,12 @@ export const models = [
         ]
       },
       "limit": {
-        "context": 65536,
-        "output": 65536
+        "context": 131072,
+        "output": 32768
       },
       "cost": {
         "input": 0.5,
-        "output": 60
-      }
-    },
-    "unsupported": {
-      "reasoningOptions": [
-        {
-          "type": "effort",
-          "values": [
-            "minimal",
-            "high"
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "source": {
-      "provider": "google",
-      "path": "providers/google/models/gemini-3.1-flash-image-preview",
-      "digest": "15fd7cceca68ec6d9635b9d30b47321083b96864dbf52b777fcbf7fdd7f1c0e5"
-    },
-    "local": {
-      "provider": "google",
-      "id": "gemini-3.1-flash-image-preview"
-    },
-    "apiID": "gemini-3.1-flash-image-preview",
-    "format": "google",
-    "lifecycle": "active",
-    "metadata": {
-      "name": "Nano Banana 2",
-      "description": "Image model for prompt-driven generation, editing, and visual design workflows",
-      "family": "gemini-flash",
-      "releaseDate": "2026-02-26",
-      "lastUpdated": "2026-02-26",
-      "openWeights": false,
-      "capabilities": {
-        "attachment": true,
-        "reasoning": true,
-        "tools": false,
-        "temperature": true,
-        "input": [
-          "text",
-          "image",
-          "pdf"
-        ],
-        "output": [
-          "text",
-          "image"
-        ]
-      },
-      "limit": {
-        "context": 65536,
-        "output": 65536
-      },
-      "cost": {
-        "input": 0.5,
-        "output": 60
+        "output": 3
       }
     },
     "unsupported": {
@@ -867,7 +686,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.1-flash-lite-image",
-      "digest": "dab77230871694eaebe6b9dd22b40f1ac2c9b5808c15986e0197ef51847f7918"
+      "digest": "5a56e38d6983402b0fd57fb9a54a36189ec2591b852a36f5ce8e96973f2f6f3e"
     },
     "local": {
       "provider": "google",
@@ -879,19 +698,21 @@ export const models = [
     "metadata": {
       "name": "Nano Banana 2 Lite",
       "description": "Fastest, most cost-efficient Gemini image model for high-volume 1K generation and editing",
-      "family": "gemini-flash-lite",
+      "family": "nano-banana-lite",
       "releaseDate": "2026-06-30",
       "lastUpdated": "2026-06-30",
       "openWeights": false,
       "capabilities": {
         "attachment": true,
         "reasoning": true,
-        "tools": true,
+        "tools": false,
         "structuredOutput": false,
         "temperature": true,
         "input": [
           "text",
-          "image"
+          "image",
+          "video",
+          "pdf"
         ],
         "output": [
           "text",
@@ -900,11 +721,11 @@ export const models = [
       },
       "limit": {
         "context": 65536,
-        "output": 65536
+        "output": 4096
       },
       "cost": {
         "input": 0.25,
-        "output": 30
+        "output": 1.5
       }
     },
     "unsupported": {
@@ -913,68 +734,6 @@ export const models = [
           "type": "effort",
           "values": [
             "minimal",
-            "high"
-          ]
-        }
-      ]
-    }
-  },
-  {
-    "source": {
-      "provider": "google",
-      "path": "providers/google/models/gemini-3.1-flash-lite-preview",
-      "digest": "30467e04ae8d90a1191d1ff8417d1e09c114534b7f7a240a083316b0fb307d22"
-    },
-    "local": {
-      "provider": "google",
-      "id": "gemini-3.1-flash-lite-preview"
-    },
-    "apiID": "gemini-3.1-flash-lite-preview",
-    "format": "google",
-    "lifecycle": "deprecated",
-    "metadata": {
-      "name": "Gemini 3.1 Flash Lite Preview",
-      "description": "Legacy model retained for compatibility with older integrations",
-      "family": "gemini-flash-lite",
-      "releaseDate": "2026-03-03",
-      "lastUpdated": "2026-03-03",
-      "openWeights": false,
-      "capabilities": {
-        "attachment": true,
-        "reasoning": true,
-        "tools": true,
-        "structuredOutput": true,
-        "temperature": true,
-        "input": [
-          "text",
-          "image",
-          "video",
-          "audio",
-          "pdf"
-        ],
-        "output": [
-          "text"
-        ]
-      },
-      "limit": {
-        "context": 1048576,
-        "output": 65536
-      },
-      "cost": {
-        "input": 0.25,
-        "output": 1.5,
-        "cache_read": 0.025,
-        "input_audio": 0.5
-      }
-    },
-    "unsupported": {
-      "reasoningOptions": [
-        {
-          "type": "effort",
-          "values": [
-            "minimal",
-            "low",
-            "medium",
             "high"
           ]
         }
@@ -985,7 +744,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.1-flash-live-preview",
-      "digest": "7510aeb60828b63b4ed7ae31714dd367773b948893fc643e3f20c18753159714"
+      "digest": "b302498a71f51bbe0de8b0f28ba98b9cf47ac84c2dfe5bc704c8b05d022d0786"
     },
     "local": {
       "provider": "google",
@@ -993,11 +752,11 @@ export const models = [
     },
     "apiID": "gemini-3.1-flash-live-preview",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Gemini 3.1 Flash Live Preview",
       "description": "High-quality, low-latency Live API model for real-time dialogue and voice-first AI applications",
-      "family": "gemini-flash",
+      "family": "gemini-live",
       "releaseDate": "2026-03-26",
       "lastUpdated": "2026-03-26",
       "openWeights": false,
@@ -1047,7 +806,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.1-flash-tts-preview",
-      "digest": "5fbc9c19f13b3505ad17114861d5c0e0cf1c4f68ed33f511616e35fdebc5e21d"
+      "digest": "e0a4ac212fb61a1052cfb8e722149e0d95cda67609a304f64a0d07cd86cab21c"
     },
     "local": {
       "provider": "google",
@@ -1055,17 +814,17 @@ export const models = [
     },
     "apiID": "gemini-3.1-flash-tts-preview",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Gemini 3.1 Flash TTS Preview",
       "description": "Low-latency speech generation with steerable prompts and expressive audio tags",
-      "family": "gemini-flash",
+      "family": "gemini-tts-flash",
       "releaseDate": "2026-04-15",
       "lastUpdated": "2026-04-15",
       "openWeights": false,
       "capabilities": {
         "attachment": false,
-        "reasoning": true,
+        "reasoning": false,
         "tools": false,
         "temperature": true,
         "input": [
@@ -1084,15 +843,13 @@ export const models = [
         "output": 20
       }
     },
-    "unsupported": {
-      "reasoningOptions": []
-    }
+    "unsupported": {}
   },
   {
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.1-pro-preview",
-      "digest": "38f131b1d294970bb6306511d68a5feee715da6565b3bf343da1ee48c7dffed3"
+      "digest": "255944f8266cf84c08e09bcf938ef7564bd2b4db2452f2658529285ae350f2a3"
     },
     "local": {
       "provider": "google",
@@ -1100,7 +857,7 @@ export const models = [
     },
     "apiID": "gemini-3.1-pro-preview",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Gemini 3.1 Pro Preview",
       "description": "Reasoning-first Gemini preview for agentic coding and complex problem solving",
@@ -1168,7 +925,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.1-pro-preview-customtools",
-      "digest": "364d3b48f8bda3ce0045f41f5eaf26563f3d8cbd66341737bdab35f96c6620dd"
+      "digest": "c6cc130dde515bf19d3b2402b2948d787cbbc292d60118cfe815340201faff96"
     },
     "local": {
       "provider": "google",
@@ -1176,7 +933,7 @@ export const models = [
     },
     "apiID": "gemini-3.1-pro-preview-customtools",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Gemini 3.1 Pro Preview Custom Tools",
       "description": "Advanced Gemini model for complex reasoning, coding, and multimodal analysis",
@@ -1244,7 +1001,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.5-flash",
-      "digest": "6a110f17524955274e3c0ddbdba0ab9314953e1fc04d574b23c947abb7837c2f"
+      "digest": "e700176b673c34edede15df12ba6d5bf922fb02d2dd4770005682357446a5a3b"
     },
     "local": {
       "provider": "google",
@@ -1252,7 +1009,7 @@ export const models = [
     },
     "apiID": "gemini-3.5-flash",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "deprecated",
     "metadata": {
       "name": "Gemini 3.5 Flash",
       "description": "Fast Gemini model balancing multimodal reasoning, tool use, and cost",
@@ -1283,7 +1040,7 @@ export const models = [
       },
       "cost": {
         "input": 1.5,
-        "output": 9,
+        "output": 7.5,
         "cache_read": 0.15,
         "input_audio": 1.5
       }
@@ -1306,7 +1063,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.5-flash-lite",
-      "digest": "a0a603dde512f1e5d6f226a39cc4b62de2485e212c2268dd12fa7a7a8db0f94f"
+      "digest": "7ad9b1e43d666d3dc1c95ce361c6382a16a2c982933870e1a568a7a62ebe75d4"
     },
     "local": {
       "provider": "google",
@@ -1346,7 +1103,8 @@ export const models = [
       "cost": {
         "input": 0.3,
         "output": 2.5,
-        "cache_read": 0.03
+        "cache_read": 0.03,
+        "input_audio": 0.3
       }
     },
     "unsupported": {
@@ -1367,7 +1125,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.5-live-translate-preview",
-      "digest": "7411e879e1e091417e3a79950909c01b64d0d334a10b15d75902ef89f380b02a"
+      "digest": "f48357538f6f3a0b68fec06b88d823d049661e263ae5b57ead4357a87e89e10a"
     },
     "local": {
       "provider": "google",
@@ -1375,16 +1133,16 @@ export const models = [
     },
     "apiID": "gemini-3.5-live-translate-preview",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Gemini 3.5 Live Translate Preview",
       "description": "Low-latency audio-to-audio model for real-time speech translation across 70+ languages",
-      "family": "gemini-pro",
+      "family": "gemini-live-translate",
       "releaseDate": "2026-06-09",
       "lastUpdated": "2026-06-09",
       "openWeights": false,
       "capabilities": {
-        "attachment": false,
+        "attachment": true,
         "reasoning": false,
         "tools": false,
         "temperature": true,
@@ -1398,7 +1156,7 @@ export const models = [
       },
       "limit": {
         "context": 16384,
-        "output": 32768
+        "output": 16384
       },
       "cost": {
         "input": 3.5,
@@ -1413,7 +1171,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.6-flash",
-      "digest": "a43e93dc3e1de8a8a2744c661ecbc537ec8ff242ca1f29b673e9334ddb118403"
+      "digest": "71401d448e97854ea41022d97b7f6cdbe7ba0b1cf519286ab97c9a073b26ae48"
     },
     "local": {
       "provider": "google",
@@ -1451,10 +1209,10 @@ export const models = [
         "output": 65536
       },
       "cost": {
-        "input": 0.75,
-        "output": 3.75,
-        "cache_read": 0.075,
-        "input_audio": 0.75
+        "input": 1.5,
+        "output": 7.5,
+        "cache_read": 0.15,
+        "input_audio": 1.5
       }
     },
     "unsupported": {
@@ -1475,7 +1233,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.7-flash",
-      "digest": "7460f42b619c59beb0eb371419d242bc9bf2a4ed0d27aa404686a74131fc0224"
+      "digest": "9b5b2d897ff3c714b7544e34f12c0ac004124a50ca446f20e837508c1d13abf0"
     },
     "local": {
       "provider": "google",
@@ -1483,7 +1241,7 @@ export const models = [
     },
     "apiID": "gemini-3.7-flash",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "deprecated",
     "metadata": {
       "name": "Gemini 3.7 Flash",
       "description": "High-efficiency Gemini model for agentic workflows, coding, and multimodal reasoning",
@@ -1513,10 +1271,10 @@ export const models = [
         "output": 65536
       },
       "cost": {
-        "input": 0.75,
-        "output": 3.75,
-        "cache_read": 0.075,
-        "input_audio": 0.75
+        "input": 1.5,
+        "output": 7.5,
+        "cache_read": 0.15,
+        "input_audio": 1.5
       }
     },
     "unsupported": {
@@ -1536,7 +1294,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-3.8-flash",
-      "digest": "ff53916aedf025f23b336937e2a7eb6f0e81e1a93d3375d9c0719b8745981f97"
+      "digest": "d3e610f489b9efb7b0758352443e78c9cc2dd3c4eb25dddd6f987bcefb243f4d"
     },
     "local": {
       "provider": "google",
@@ -1574,10 +1332,10 @@ export const models = [
         "output": 65536
       },
       "cost": {
-        "input": 0.75,
-        "output": 3.75,
-        "cache_read": 0.075,
-        "input_audio": 0.75
+        "input": 1.5,
+        "output": 7.5,
+        "cache_read": 0.15,
+        "input_audio": 1.5
       }
     },
     "unsupported": {
@@ -1596,8 +1354,254 @@ export const models = [
   {
     "source": {
       "provider": "google",
+      "path": "providers/google/models/gemini-4-argon",
+      "digest": "fdaa1aeae08fef666ec9bb1ae9f9f1d1e5b84539ac4612af3d94379b59fd1a42"
+    },
+    "local": {
+      "provider": "google",
+      "id": "gemini-4-argon"
+    },
+    "apiID": "gemini-4-argon",
+    "format": "google",
+    "lifecycle": "deprecated",
+    "metadata": {
+      "name": "Gemini 4 Argon",
+      "description": "Google's flagship reasoning model for complex software engineering, deep math and science, and long-horizon autonomous agents",
+      "family": "gemini",
+      "releaseDate": "2026-10-13",
+      "lastUpdated": "2026-10-13",
+      "openWeights": false,
+      "capabilities": {
+        "attachment": true,
+        "reasoning": true,
+        "tools": true,
+        "structuredOutput": true,
+        "temperature": true,
+        "input": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 65536
+      },
+      "cost": {
+        "input": 4,
+        "output": 20,
+        "cache_read": 0.2,
+        "input_audio": 4
+      }
+    },
+    "unsupported": {
+      "reasoningOptions": [
+        {
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "source": {
+      "provider": "google",
+      "path": "providers/google/models/gemini-4-carbon",
+      "digest": "5f8f5dd20ef98fb75d026c5e3a466a27f3494479a25585e380928e1dd5932ddd"
+    },
+    "local": {
+      "provider": "google",
+      "id": "gemini-4-carbon"
+    },
+    "apiID": "gemini-4-carbon",
+    "format": "google",
+    "lifecycle": "active",
+    "metadata": {
+      "name": "Gemini 4 Carbon",
+      "description": "Google's most capable reasoning model for complex software engineering, deep math and science, high factual accuracy, and long-horizon autonomous agents",
+      "family": "gemini",
+      "releaseDate": "2026-11-10",
+      "lastUpdated": "2026-11-10",
+      "openWeights": false,
+      "capabilities": {
+        "attachment": true,
+        "reasoning": true,
+        "tools": true,
+        "structuredOutput": true,
+        "temperature": true,
+        "input": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 65536
+      },
+      "cost": {
+        "input": 4,
+        "output": 20,
+        "cache_read": 0.2,
+        "input_audio": 4
+      }
+    },
+    "unsupported": {
+      "reasoningOptions": [
+        {
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "source": {
+      "provider": "google",
+      "path": "providers/google/models/gemini-4-hydrogen",
+      "digest": "e1a3abaff02b2be4e2ec4deabd6d5219c6b4519e6f3f3833265dd06e50f5fedb"
+    },
+    "local": {
+      "provider": "google",
+      "id": "gemini-4-hydrogen"
+    },
+    "apiID": "gemini-4-hydrogen",
+    "format": "google",
+    "lifecycle": "active",
+    "metadata": {
+      "name": "Gemini 4 Hydrogen",
+      "description": "Google's Gemini 4 model for everyday coding and agentic workflows, with four thinking levels and a 1M-token context window",
+      "family": "gemini",
+      "releaseDate": "2026-11-12",
+      "lastUpdated": "2026-11-12",
+      "openWeights": false,
+      "capabilities": {
+        "attachment": true,
+        "reasoning": true,
+        "tools": true,
+        "structuredOutput": true,
+        "temperature": true,
+        "input": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 65536
+      },
+      "cost": {
+        "input": 1.5,
+        "output": 7.5,
+        "cache_read": 0.075,
+        "input_audio": 1.5
+      }
+    },
+    "unsupported": {
+      "reasoningOptions": [
+        {
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "source": {
+      "provider": "google",
+      "path": "providers/google/models/gemini-4-neon",
+      "digest": "825480199bdfa5a39973afffae1f92084385bf5414654a9f616b143057deb428"
+    },
+    "local": {
+      "provider": "google",
+      "id": "gemini-4-neon"
+    },
+    "apiID": "gemini-4-neon",
+    "format": "google",
+    "lifecycle": "active",
+    "metadata": {
+      "name": "Gemini 4 Neon",
+      "description": "Google's Gemini 4 model for fast, frontier-level coding, knowledge work and science workflows, with four thinking levels and a 1M-token context window",
+      "family": "gemini",
+      "releaseDate": "2026-11-18",
+      "lastUpdated": "2026-11-18",
+      "openWeights": false,
+      "capabilities": {
+        "attachment": true,
+        "reasoning": true,
+        "tools": true,
+        "structuredOutput": true,
+        "temperature": true,
+        "input": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 65536
+      },
+      "cost": {
+        "input": 3,
+        "output": 15,
+        "cache_read": 0.15,
+        "input_audio": 3
+      }
+    },
+    "unsupported": {
+      "reasoningOptions": [
+        {
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "source": {
+      "provider": "google",
       "path": "providers/google/models/gemini-embedding-001",
-      "digest": "6dd4d5a1c0e4f0f2d760e8decd128e6d8dc34b44458b5af8dd5a6d9867f6bd9e"
+      "digest": "a1efdd8180a38d56d9d66cb1b87cfd88c3eb40da499c908ccbfcf7474c746218"
     },
     "local": {
       "provider": "google",
@@ -1609,9 +1613,9 @@ export const models = [
     "metadata": {
       "name": "Gemini Embedding 001",
       "description": "Embedding model for semantic search, retrieval, clustering, and ranking pipelines",
-      "family": "gemini",
-      "releaseDate": "2025-05-20",
-      "lastUpdated": "2025-05-20",
+      "family": "gemini-embedding",
+      "releaseDate": "2025-07-14",
+      "lastUpdated": "2025-07-14",
       "openWeights": false,
       "capabilities": {
         "attachment": false,
@@ -1640,7 +1644,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-embedding-2",
-      "digest": "9f8cf98f916e88fa4d1ca1d06e17bccf31ccee08fa9d0f723fa4e77d451aa05d"
+      "digest": "1f5d7ea03682b5d9b1571d71c48cb15f52ee1704d25aa82a75c7563c501653e3"
     },
     "local": {
       "provider": "google",
@@ -1652,7 +1656,7 @@ export const models = [
     "metadata": {
       "name": "Gemini Embedding 2",
       "description": "Multimodal embedding model mapping text, images, video, audio, and PDFs into a unified embedding space",
-      "family": "gemini",
+      "family": "gemini-embedding",
       "releaseDate": "2026-04-22",
       "lastUpdated": "2026-04-22",
       "openWeights": false,
@@ -1688,7 +1692,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-flash-latest",
-      "digest": "d0a590d04e66d5cdd4ad7405e9cc2ea4625f79db212cc091a349b13eadd35128"
+      "digest": "c0c045ab95d202fc368e7f819f8b515906569d0a8663b0125eb84712fb9fc533"
     },
     "local": {
       "provider": "google",
@@ -1699,10 +1703,10 @@ export const models = [
     "lifecycle": "active",
     "metadata": {
       "name": "Gemini Flash Latest",
-      "description": "High-efficiency Gemini model for agentic workflows, coding, and multimodal reasoning",
+      "description": "Google's most intelligent Flash model, engineered for long-horizon software engineering, autonomous agents, and complex enterprise workflows",
       "family": "gemini-flash",
-      "releaseDate": "2026-08-13",
-      "lastUpdated": "2026-08-13",
+      "releaseDate": "2026-09-02",
+      "lastUpdated": "2026-09-02",
       "openWeights": false,
       "capabilities": {
         "attachment": true,
@@ -1726,10 +1730,10 @@ export const models = [
         "output": 65536
       },
       "cost": {
-        "input": 0.75,
-        "output": 3.75,
-        "cache_read": 0.075,
-        "input_audio": 0.75
+        "input": 1.5,
+        "output": 7.5,
+        "cache_read": 0.15,
+        "input_audio": 1.5
       }
     },
     "unsupported": {
@@ -1749,7 +1753,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemini-flash-lite-latest",
-      "digest": "103c707b5d4baeb419d40f2c3b7475c374d7957b4db751665442a4839e50be29"
+      "digest": "77afc33ddd7b0040a8e06f15af71f8984f7deb9e047656f2b17eed2252eed63c"
     },
     "local": {
       "provider": "google",
@@ -1789,7 +1793,8 @@ export const models = [
       "cost": {
         "input": 0.3,
         "output": 2.5,
-        "cache_read": 0.03
+        "cache_read": 0.03,
+        "input_audio": 0.3
       }
     },
     "unsupported": {
@@ -1809,55 +1814,147 @@ export const models = [
   {
     "source": {
       "provider": "google",
-      "path": "providers/google/models/gemini-omni-flash-preview",
-      "digest": "95445a86e4ae09a941331de0076d1bddce77b8c7ab4ec28ecf4fce6b15a4317e"
+      "path": "providers/google/models/gemini-helium",
+      "digest": "f4bf6cac5d59d0bd417cae91edd01f83d9005c7288d89eceafa9b0ff1978d7b6"
     },
     "local": {
       "provider": "google",
-      "id": "gemini-omni-flash-preview"
+      "id": "gemini-helium"
     },
-    "apiID": "gemini-omni-flash-preview",
+    "apiID": "gemini-helium",
     "format": "google",
     "lifecycle": "active",
     "metadata": {
-      "name": "Gemini Omni Flash Preview",
-      "description": "Video generation and editing model for fast, conversational text- and image-to-video workflows",
+      "name": "Gemini Helium",
+      "description": "Google's fast, efficient Gemini model for high-volume workloads, parallel subagents and everyday coding, with five thinking levels and a 1M-token context window",
       "family": "gemini",
-      "releaseDate": "2026-06-30",
-      "lastUpdated": "2026-06-30",
+      "releaseDate": "2026-12-18",
+      "lastUpdated": "2026-12-18",
       "openWeights": false,
       "capabilities": {
         "attachment": true,
         "reasoning": true,
-        "tools": false,
+        "tools": true,
+        "structuredOutput": true,
         "temperature": true,
         "input": [
           "text",
           "image",
-          "video"
+          "video",
+          "audio",
+          "pdf"
         ],
         "output": [
-          "video"
+          "text"
         ]
       },
       "limit": {
-        "context": 131072,
+        "context": 1048576,
         "output": 65536
       },
       "cost": {
         "input": 1.5,
-        "output": 17.5
+        "output": 7.5,
+        "cache_read": 0.075,
+        "input_audio": 1.5
       }
     },
     "unsupported": {
-      "reasoningOptions": []
+      "reasoningOptions": [
+        {
+          "type": "effort",
+          "values": [
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "source": {
+      "provider": "google",
+      "path": "providers/google/models/gemini-pro-latest",
+      "digest": "34ea28e0cb352b2bc7a725bf4adb24618d18f3dcfc07a9c695dd39e2d5d863ab"
+    },
+    "local": {
+      "provider": "google",
+      "id": "gemini-pro-latest"
+    },
+    "apiID": "gemini-pro-latest",
+    "format": "google",
+    "lifecycle": "active",
+    "metadata": {
+      "name": "Gemini Pro Latest",
+      "description": "Reasoning-first Gemini preview for agentic coding and complex problem solving",
+      "family": "gemini-pro",
+      "releaseDate": "2026-02-19",
+      "lastUpdated": "2026-02-19",
+      "openWeights": false,
+      "capabilities": {
+        "attachment": true,
+        "reasoning": true,
+        "tools": true,
+        "structuredOutput": true,
+        "temperature": true,
+        "input": [
+          "text",
+          "image",
+          "video",
+          "audio",
+          "pdf"
+        ],
+        "output": [
+          "text"
+        ]
+      },
+      "limit": {
+        "context": 1048576,
+        "output": 65536
+      },
+      "cost": {
+        "input": 2,
+        "output": 12,
+        "cache_read": 0.2,
+        "tiers": [
+          {
+            "input": 4,
+            "output": 18,
+            "cache_read": 0.4,
+            "tier": {
+              "type": "context",
+              "size": 200000
+            }
+          }
+        ],
+        "context_over_200k": {
+          "input": 4,
+          "output": 18,
+          "cache_read": 0.4
+        }
+      }
+    },
+    "unsupported": {
+      "reasoningOptions": [
+        {
+          "type": "effort",
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      ]
     }
   },
   {
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemma-4-26b-a4b-it",
-      "digest": "5059a5edd515dd44e9e8c7bf805dd039ee307f9ab043cff30808f262bbba7c69"
+      "digest": "264d6de12966348c1354da935c492ab9c3865ac4247ad4d0820c7f8b888cf368"
     },
     "local": {
       "provider": "google",
@@ -1890,6 +1987,10 @@ export const models = [
       "limit": {
         "context": 262144,
         "output": 32768
+      },
+      "cost": {
+        "input": 0,
+        "output": 0
       }
     },
     "unsupported": {
@@ -1904,7 +2005,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/gemma-4-31b-it",
-      "digest": "490ed0a51cfc937ca7b8256ad37f1ada3f1fa856d928ba0ee8d6c79e654b96be"
+      "digest": "9bb5420d3d70e9a190e35175783d7dddeb3f5f5a48ada49ce0ecf05a4576e499"
     },
     "local": {
       "provider": "google",
@@ -1937,6 +2038,10 @@ export const models = [
       "limit": {
         "context": 262144,
         "output": 32768
+      },
+      "cost": {
+        "input": 0,
+        "output": 0
       }
     },
     "unsupported": {
@@ -1951,7 +2056,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/lyria-3-clip-preview",
-      "digest": "2a02b24d32f223839565b481b017c8c5e05e7a41787c8b17776e8c82e2c205be"
+      "digest": "c4de6c2b27b1a08c8e84f215d0fd1a49d396a45f5745817cc8877ec582cfad9b"
     },
     "local": {
       "provider": "google",
@@ -1959,11 +2064,11 @@ export const models = [
     },
     "apiID": "lyria-3-clip-preview",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Lyria 3 Clip Preview",
       "description": "Music generation model for short 30-second clips, loops, and previews from text or image prompts",
-      "family": "lyria",
+      "family": "lyria-clip",
       "releaseDate": "2026-03-25",
       "lastUpdated": "2026-03-25",
       "openWeights": false,
@@ -1983,12 +2088,8 @@ export const models = [
         ]
       },
       "limit": {
-        "context": 1048576,
+        "context": 131072,
         "output": 65536
-      },
-      "cost": {
-        "input": 0,
-        "output": 0
       }
     },
     "unsupported": {}
@@ -1997,7 +2098,7 @@ export const models = [
     "source": {
       "provider": "google",
       "path": "providers/google/models/lyria-3-pro-preview",
-      "digest": "d3bb8e99759332692d048379d3867329fc47edfe506bac3a0429d2549e109b65"
+      "digest": "cc84547df53e21453508db1f7a747ccb3310b7f12b3d0bee5a43c3fdb24e84f6"
     },
     "local": {
       "provider": "google",
@@ -2005,11 +2106,11 @@ export const models = [
     },
     "apiID": "lyria-3-pro-preview",
     "format": "google",
-    "lifecycle": "active",
+    "lifecycle": "beta",
     "metadata": {
       "name": "Lyria 3 Pro Preview",
       "description": "Music generation model for full-length songs from text or images with vocals and structure",
-      "family": "lyria",
+      "family": "lyria-pro",
       "releaseDate": "2026-03-25",
       "lastUpdated": "2026-03-25",
       "openWeights": false,
@@ -2029,133 +2130,8 @@ export const models = [
         ]
       },
       "limit": {
-        "context": 1048576,
+        "context": 131072,
         "output": 65536
-      },
-      "cost": {
-        "input": 0,
-        "output": 0
-      }
-    },
-    "unsupported": {}
-  },
-  {
-    "source": {
-      "provider": "google",
-      "path": "providers/google/models/veo-3.1-fast-generate-preview",
-      "digest": "fc1a49f9af1749d2015a652262cff05f5eb739d021e7b0d9792225a4bd46f0b6"
-    },
-    "local": {
-      "provider": "google",
-      "id": "veo-3.1-fast-generate-preview"
-    },
-    "apiID": "veo-3.1-fast-generate-preview",
-    "format": "google",
-    "lifecycle": "active",
-    "metadata": {
-      "name": "Veo 3.1 fast",
-      "description": "Video model for prompt-guided generation, editing, and motion workflows",
-      "family": "veo",
-      "releaseDate": "2025-10-15",
-      "lastUpdated": "2026-01-01",
-      "openWeights": false,
-      "capabilities": {
-        "attachment": true,
-        "reasoning": false,
-        "tools": false,
-        "temperature": false,
-        "input": [
-          "text",
-          "image",
-          "video"
-        ],
-        "output": [
-          "video"
-        ]
-      },
-      "limit": {
-        "context": 480,
-        "output": 8192
-      }
-    },
-    "unsupported": {}
-  },
-  {
-    "source": {
-      "provider": "google",
-      "path": "providers/google/models/veo-3.1-generate-preview",
-      "digest": "3fb6b2b8ac0d3ae3d3705c757df0f9f820f2edafda8204da510e51b9a309b814"
-    },
-    "local": {
-      "provider": "google",
-      "id": "veo-3.1-generate-preview"
-    },
-    "apiID": "veo-3.1-generate-preview",
-    "format": "google",
-    "lifecycle": "beta",
-    "metadata": {
-      "name": "Veo 3.1",
-      "description": "Video model for prompt-guided generation, editing, and motion workflows",
-      "family": "veo",
-      "releaseDate": "2025-10-15",
-      "lastUpdated": "2026-01",
-      "openWeights": false,
-      "capabilities": {
-        "attachment": true,
-        "reasoning": false,
-        "tools": false,
-        "temperature": false,
-        "input": [
-          "text",
-          "image"
-        ],
-        "output": [
-          "video"
-        ]
-      },
-      "limit": {
-        "context": 480,
-        "output": 8192
-      }
-    },
-    "unsupported": {}
-  },
-  {
-    "source": {
-      "provider": "google",
-      "path": "providers/google/models/veo-3.1-lite-generate-preview",
-      "digest": "a6a7508dfd4222c0ea439d8108a5d0eb9fe06169bb03306f58189d50cb2a7360"
-    },
-    "local": {
-      "provider": "google",
-      "id": "veo-3.1-lite-generate-preview"
-    },
-    "apiID": "veo-3.1-lite-generate-preview",
-    "format": "google",
-    "lifecycle": "active",
-    "metadata": {
-      "name": "Veo 3.1 lite",
-      "description": "Video model for prompt-guided generation, editing, and motion workflows",
-      "family": "veo",
-      "releaseDate": "2026-03-31",
-      "lastUpdated": "2026-03-31",
-      "openWeights": false,
-      "capabilities": {
-        "attachment": true,
-        "reasoning": false,
-        "tools": false,
-        "temperature": false,
-        "input": [
-          "text",
-          "image"
-        ],
-        "output": [
-          "video"
-        ]
-      },
-      "limit": {
-        "context": 480,
-        "output": 8192
       }
     },
     "unsupported": {}

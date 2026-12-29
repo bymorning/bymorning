@@ -372,8 +372,8 @@ describe("Catalog", () => {
       const visible = yield* catalog.model.visible()
       const available = yield* catalog.model.available()
 
-      expect(visible).toHaveLength(121 + govCloudProfiles)
-      expect(available).toHaveLength(121)
+      expect(visible).toHaveLength(172 + govCloudProfiles)
+      expect(available).toHaveLength(172)
       expectCommercial(visible)
       const mantle = yield* catalog.model.requireExecution({
         provider: ProviderSchema.AmazonBedrock,
@@ -389,7 +389,7 @@ describe("Catalog", () => {
       const catalog = yield* Catalog.Service
       const visible = yield* catalog.model.visible()
       expectCommercial(visible)
-      expect(yield* catalog.model.available()).toHaveLength(121)
+      expect(yield* catalog.model.available()).toHaveLength(172)
       expect(yield* catalog.model.default()).toBeDefined()
     }).pipe(Effect.provide(bedrockCatalogLayer(AwsRegion.make("eu-central-1"), true))),
   )
@@ -406,7 +406,7 @@ describe("Catalog", () => {
       expect(reason(`us-gov.${sonnet}`)).toBeUndefined()
       expect(visible.find(({ info }) => info.id === `us-gov.${sonnet}`)?.info).toMatchObject({
         apiID: `us-gov.${sonnet}`,
-        name: "Claude Sonnet 4.5 (US GovCloud)",
+        name: "Claude Sonnet 5.5 (US GovCloud)",
       })
       expect(reason(`us.${sonnet}`)).toBe("region-unsupported")
       expect(reason(sonnet)).toBe("region-unsupported")
@@ -449,7 +449,7 @@ describe("Catalog", () => {
       const providerDisabled = yield* Catalog.Service.use((catalog) =>
         catalog.model.visible(ProviderSchema.AmazonBedrock),
       ).pipe(Effect.provide(bedrockCatalogLayer(AwsRegion.make("us-east-1"), true, "disabled")))
-      expect(providerDisabled).toHaveLength(121 + govCloudProfiles)
+      expect(providerDisabled).toHaveLength(172 + govCloudProfiles)
       expect(providerDisabled.every(({ unavailableReason }) => unavailableReason === "provider-disabled")).toBe(true)
 
       const policyDisabled = yield* Catalog.Service.use((catalog) => catalog.model.visible()).pipe(
@@ -471,11 +471,11 @@ describe("Catalog", () => {
   )
 })
 
-const sonnet = "anthropic.claude-sonnet-4-5-20250929-v1:0"
-/** Bundled `us-gov.` rows: the documented GovCloud profiles. */
-const govCloudProfiles = 6
+const sonnet = "anthropic.claude-sonnet-5-5"
+/** Bundled `us-gov.` rows: the documented GovCloud profiles, and the source's own `us-gov.` rows. */
+const govCloudProfiles = 9
 
-/** In a commercial Region only the derived `us-gov.` profiles are refused. */
+/** In a commercial Region only the `us-gov.` rows are refused. */
 function expectCommercial(visible: ReadonlyArray<ModelSchema.Management>) {
   for (const { info, unavailableReason } of visible)
     expect(unavailableReason, info.id).toBe(info.id.startsWith("us-gov.") ? "region-unsupported" : undefined)

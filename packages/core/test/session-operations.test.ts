@@ -29,7 +29,7 @@ import { Config } from "../src/config.js"
 import { Usage } from "../src/usage.js"
 
 const SOL = ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-v4-pro" })
-const TERRA = ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-v4-flash" })
+const TERRA = ModelSchema.Ref.make({ provider: ProviderSchema.DeepSeek, id: "deepseek-flash" })
 const sessionID = SessionSchema.ID.make("00000000-0000-4000-8000-000000000901")
 const session = SessionSchema.Info.make({
   id: sessionID,
@@ -210,7 +210,7 @@ describe("SessionOperations.generate", () => {
       expect(yield* Ref.get(contexts)).toEqual([{ requestedModel: SOL, model: TERRA }])
       expect((yield* Ref.get(requests))[0]).toMatchObject({
         context: { purpose: "generate", requestedModel: SOL, model: TERRA },
-        selection: { info: { id: "deepseek-v4-flash" } },
+        selection: { info: { id: "deepseek-flash" } },
       })
       expect(session.model).toEqual(SOL)
     }),
