@@ -1,5 +1,6 @@
 export * as LLMGateway from "./llm-gateway.js"
 export * as Lease from "./llm-gateway/lease.js"
+export { Search } from "./llm-gateway/search.js"
 export { StreamError, UnavailableError } from "./llm-gateway/failure.js"
 
 import { Provider as ProviderSchema } from "@bymorning/schema/provider"
@@ -20,6 +21,7 @@ import { Limiter } from "@bymorning/core/limiter"
 import { Routing } from "@bymorning/core/routing"
 import { Catalog } from "./llm-gateway/catalog.js"
 import { Exchange } from "./llm-gateway/exchange.js"
+import { GatewayWebSearch } from "./llm-gateway/web-search.js"
 import {
   DeniedError,
   modelFailure,
@@ -64,6 +66,11 @@ export interface InvokeInput extends ListInput {
   readonly reserve?: (
     estimate?: number,
   ) => Effect.Effect<{ readonly settle: (amount: number) => Effect.Effect<void, unknown> }, unknown, Scope.Scope>
+  /**
+   * The caller's member web search, acquired only for a Claude-on-Bedrock request that sends the
+   * `web_search` server tool. Absent, or without `reserve` for the follow-up calls, the tool is dropped.
+   */
+  readonly webSearch?: Effect.Effect<GatewayWebSearch.Member | undefined, never, Scope.Scope>
 }
 
 /**
@@ -402,6 +409,10 @@ export const layer = Layer.effect(
                   })
                 : {},
             }
+            const webSearch =
+              target.type === "bedrock" && target.transport === "invoke"
+                ? yield* searcher(request.body, input)
+                : undefined
             const exchangeCall =
               target.type === "native"
                 ? exchange.invoke({ ...exchangeInput, destination: target.destination })
@@ -411,6 +422,7 @@ export const layer = Layer.effect(
                       destination: target.destination,
                       transport: target.transport,
                       mantle: target.mantle,
+                      webSearch,
                     })
                   : exchange.translate({ ...exchangeInput, canonical: target.canonical, destination: target.destination })
             const exchanged = yield* exchangeCall
@@ -454,6 +466,16 @@ export const node = makeGlobalNode({
   service: Service,
   layer,
   deps: [Lease.node, LayerNodePlatform.httpClient, LayerNodePlatform.crypto, KV.node, Limiter.node],
+})
+
+/** The turn's web search for a Claude-on-Bedrock request, when the caller sent the tool and can search. */
+const searcher = Effect.fn("LLMGateway.searcher")(function* (body: Readonly<Record<string, unknown>>, input: InvokeInput) {
+  const request = GatewayWebSearch.read(body)
+  if (request === undefined || input.webSearch === undefined || input.reserve === undefined) return undefined
+  const member = yield* input.webSearch
+  if (member === undefined) return undefined
+  const searcher = yield* GatewayWebSearch.searcher(request, member)
+  return searcher === undefined ? undefined : { searcher, reserve: input.reserve }
 })
 
 const json = (rendered: Rendered): Reply => ({

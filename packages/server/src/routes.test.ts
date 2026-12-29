@@ -1633,6 +1633,27 @@ describe("HTTP authentication admission", () => {
       expect(budgetReserves).toBe(1)
     }))
 
+  it("gives a user caller's Gateway request its member web search", () =>
+    withServer(async (baseURL) => {
+      let searchable: boolean | undefined
+      gatewayInvoke = (input) =>
+        Effect.sync(() => {
+          searchable = input.webSearch !== undefined
+          return gatewayReply()
+        })
+      try {
+        const response = await fetch(`${baseURL}/inference/anthropic/v1/messages`, {
+          method: "POST",
+          headers: { authorization: "Bearer valid", "content-type": "application/json" },
+          body: JSON.stringify({ model: "public-model", max_tokens: 1, messages: [] }),
+        })
+        expect(response.status).toBe(200)
+        expect(searchable).toBe(true)
+      } finally {
+        gatewayInvoke = () => Effect.succeed(gatewayReply())
+      }
+    }))
+
   it("refuses an exhausted Spend Limit as a native 429 with retry-after", () =>
     withServer(async (baseURL) => {
       budgetReserve = () =>

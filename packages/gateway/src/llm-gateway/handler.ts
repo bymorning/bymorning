@@ -1,6 +1,6 @@
 import { Account } from "@bymorning/core/account"
 import { AccountActor } from "@bymorning/schema/actor"
-import { Effect, Stream } from "effect"
+import { Effect, Option, Stream } from "effect"
 import { HttpServerRequest, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import type { Actor } from "@bymorning/schema/actor"
@@ -42,6 +42,7 @@ const invoke = Effect.fn("LLMGatewayHandler.invoke")(function* (
   const budget = yield* CurrentBudget
   // Read at most once, and only if the Gateway sends Amazon Bedrock request metadata.
   const email = yield* Effect.cached(memberEmail(yield* Account.Service, actor))
+  const search = yield* Effect.serviceOption(LLMGateway.Search.Service)
   return respond(
     yield* gateway.invoke({
       protocol,
@@ -54,6 +55,8 @@ const invoke = Effect.fn("LLMGatewayHandler.invoke")(function* (
       // defect, never a caller-facing error.
       settle: (amount) => reservation.settle(amount).pipe(Effect.orDie),
       reserve: budget.reserve,
+      // Web search runs with the caller's own member graph, so only user callers have it.
+      ...(Option.isSome(search) && actor.type === "user" ? { webSearch: search.value.acquire(actor) } : {}),
     }),
   )
 })

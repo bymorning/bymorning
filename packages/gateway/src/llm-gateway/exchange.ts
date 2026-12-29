@@ -3,7 +3,7 @@ import { AI, ai } from "@opencode/ai/effect"
 import { Tokens } from "@bymorning/schema/usage"
 import type { Principal } from "@bymorning/schema/usage"
 import type { Workspace } from "@bymorning/schema/workspace"
-import { Context, Effect, Layer, Option, Redacted, Schema, type Scope, Stream } from "effect"
+import { Context, Effect, Layer, Option, Redacted, Schema, Scope, Stream } from "effect"
 import { Sse } from "./sse.js"
 import { Headers, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http"
 import { ModelResolver } from "@bymorning/core/model-resolver"
@@ -11,18 +11,12 @@ import { Catalog as CoreCatalog } from "@bymorning/core/catalog"
 import { Provider } from "@bymorning/core/provider"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../llm-gateway.js"
-import {
-  modelFailure,
-  StreamError,
-  UnavailableError,
-  UpstreamError,
-  type DeniedError,
-  type InputError,
-} from "./failure.js"
+import { DeniedError, modelFailure, StreamError, UnavailableError, UpstreamError, type InputError } from "./failure.js"
 import { adapters } from "./protocol.js"
 import type { Plugin } from "@bymorning/core/plugin"
 import { RequestExecutor } from "@opencode/ai/route"
 import { Bedrock } from "./bedrock.js"
+import { GatewayWebSearch } from "./web-search.js"
 import { Translation } from "./translation/exchange.js"
 import { Output } from "./translation/output.js"
 import { Message } from "@opencode/ai"
@@ -59,6 +53,14 @@ export interface BedrockInput extends Omit<Input, "destination"> {
   readonly transport: ModelResolver.ClaudeTransport
   /** Bedrock Mantle origin in the destination's Region. */
   readonly mantle: string
+  /** Claude's `web_search` tool, run by the Gateway on the `invoke` transport; absent, the tool is dropped. */
+  readonly webSearch?: {
+    readonly searcher: GatewayWebSearch.Searcher
+    /** Reserve spend for each follow-up Bedrock call of the turn. */
+    readonly reserve: (
+      estimate?: number,
+    ) => Effect.Effect<{ readonly settle: (amount: number) => Effect.Effect<void, unknown> }, unknown, Scope.Scope>
+  }
 }
 
 /** One Anthropic Messages token count. No inference runs, so nothing is recorded or settled. */
@@ -177,28 +179,67 @@ export const layer = Layer.effect(
         }
         const baseURL = input.destination.runtimeModel.route.endpoint.baseURL
         if (baseURL === undefined) return yield* new UnavailableError({ reason: "Provider execution unavailable" })
-        const prepared = Bedrock.prepare(input.request.body, input.headers["anthropic-beta"])
-        const request = HttpClientRequest.post(Bedrock.url(baseURL, model.apiID, input.request.stream)).pipe(
-          HttpClientRequest.setHeaders({
-            accept: input.request.stream ? "application/vnd.amazon.eventstream" : "application/json",
-            // Signed with the request, as Bedrock requires.
-            [Provider.BedrockMetadata.header]: JSON.stringify(input.metadata),
-          }),
-          HttpClientRequest.bodyUint8Array(new TextEncoder().encode(JSON.stringify(prepared.body)), "application/json"),
-        )
-        const upstream = yield* input.destination
-          .authentication(request, (signed) => http.execute(signed))
-          .pipe(Effect.mapError((cause) => new UpstreamError({ phase: "connect", cause })))
+        const webSearch = input.webSearch
+        // Resent web search blocks become tool calls and results, which Bedrock reads, whether or not search runs now.
+        const caller = Array.isArray(input.request.body.messages)
+          ? { ...input.request.body, messages: GatewayWebSearch.history(input.request.body.messages) }
+          : input.request.body
+        const searching =
+          webSearch === undefined ? undefined : GatewayWebSearch.prepare(caller, webSearch.searcher.request)
+        const prepared = Bedrock.prepare(searching?.body ?? caller, input.headers["anthropic-beta"])
+        const dropped = [...(searching?.dropped ?? []), ...prepared.dropped]
+        const call = (body: Record<string, unknown>, stream: boolean) =>
+          input.destination
+            .authentication(
+              HttpClientRequest.post(Bedrock.url(baseURL, model.apiID, stream)).pipe(
+                HttpClientRequest.setHeaders({
+                  accept: stream ? "application/vnd.amazon.eventstream" : "application/json",
+                  // Signed with the request, as Bedrock requires.
+                  [Provider.BedrockMetadata.header]: JSON.stringify(input.metadata),
+                }),
+                HttpClientRequest.bodyUint8Array(new TextEncoder().encode(JSON.stringify(body)), "application/json"),
+              ),
+              (signed) => http.execute(signed),
+            )
+            .pipe(Effect.mapError((cause) => new UpstreamError({ phase: "connect", cause })))
+        const replyHeaders = (status: number) =>
+          Headers.fromInput({
+            "content-type":
+              input.request.stream && status >= 200 && status < 300 ? "text/event-stream" : "application/json",
+            "cache-control": "no-store",
+            "x-bymorning-endpoint-id": input.endpointID,
+            "x-bymorning-upstream-model-id": model.apiID,
+            "x-bymorning-request-id": input.requestID,
+            ...(dropped.length > 0 ? { [Bedrock.droppedHeader]: dropped.join(", ") } : {}),
+          })
+        if (webSearch !== undefined) {
+          const scope = yield* Scope.Scope
+          return yield* GatewayWebSearch.loop({
+            searcher: webSearch.searcher,
+            stream: input.request.stream,
+            body: prepared.body,
+            headers: replyHeaders,
+            call,
+            // The caller's invocation pays for the first call; each follow-up is admitted and settled on its own.
+            admit: (iteration) =>
+              iteration === 0
+                ? Effect.succeed(recorder(usage, input, model))
+                : webSearch.reserve().pipe(
+                    Scope.provide(scope),
+                    Effect.mapError(() => new DeniedError({ reason: "budget" })),
+                    Effect.map((reservation) =>
+                      recorder(
+                        usage,
+                        { ...input, settle: (amount) => reservation.settle(amount).pipe(Effect.orDie) },
+                        model,
+                      ),
+                    ),
+                  ),
+          })
+        }
+        const upstream = yield* call(prepared.body, input.request.stream)
         const status = upstream.status
-        const headers = Headers.fromInput({
-          "content-type":
-            input.request.stream && status >= 200 && status < 300 ? "text/event-stream" : "application/json",
-          "cache-control": "no-store",
-          "x-bymorning-endpoint-id": input.endpointID,
-          "x-bymorning-upstream-model-id": model.apiID,
-          "x-bymorning-request-id": input.requestID,
-          ...(prepared.dropped.length > 0 ? { [Bedrock.droppedHeader]: prepared.dropped.join(", ") } : {}),
-        })
+        const headers = replyHeaders(status)
         const text = (bytes: string) => new TextEncoder().encode(bytes)
         if (status < 200 || status >= 300) {
           const reply = yield* upstream.text.pipe(

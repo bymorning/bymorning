@@ -271,6 +271,8 @@ export const routes = <E>(
     readonly llmGateway: GlobalNode<LLMGateway.Service, E>
     readonly toolGateway: GlobalNode<ToolGateway.Service, E>
     readonly toolRuntime: GlobalNode<ToolGateway.Runtime.Service, E>
+    /** The caller's member web search for Claude's `web_search` tool on Bedrock; absent, the tool is dropped. */
+    readonly llmSearch?: GlobalNode<LLMGateway.Search.Service, E>
     readonly seed?: {
       readonly issuer: string
       readonly clientID: string
@@ -312,6 +314,7 @@ export const routes = <E>(
       dependencies.llmGateway,
       dependencies.toolGateway,
       dependencies.toolRuntime,
+      ...(dependencies.llmSearch === undefined ? [] : [dependencies.llmSearch]),
       // The Config handler releases the retained Gateway lease after Workspace policy changes.
       LLMGateway.lease,
       dependencies.workspaces,
