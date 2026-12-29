@@ -76,7 +76,6 @@ export const makeApi = <
     .add(UsageGroup.middleware(workspaceMiddleware))
     .add(ToolGroup.middleware(workspaceMiddleware))
     .add(ModelGroup.middleware(workspaceMiddleware))
-    .add(IntegrationGroup.middleware(workspaceMiddleware))
     .add(McpSettingsGroup.middleware(workspaceMiddleware))
     .add(WebSearchGroup.middleware(workspaceMiddleware))
     .add(makeSessionGroup(workspaceMiddleware, persistedSessionMiddleware))
@@ -90,8 +89,10 @@ export const makeApi = <
     .middleware(SchemaErrorMiddleware)
     .middleware(callerMiddleware)
   // Keys and Credentials outlive an OAuth grant, so minting them stays with the browser Login Session: a bearer
-  // token must not be able to turn itself into access that survives its revocation.
+  // token must not be able to turn itself into access that survives its revocation. Connecting an Integration creates
+  // a Credential (or stores an OAuth client secret), so the whole Integration group stays here too.
   const workspaceAdmin = HttpApi.make("workspaceAdmin")
+    .add(IntegrationGroup.middleware(workspaceMiddleware))
     .add(CredentialGroup.middleware(workspaceMiddleware))
     .add(ServiceAccountGroup.middleware(workspaceMiddleware))
     .middleware(SchemaErrorMiddleware)

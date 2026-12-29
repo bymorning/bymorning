@@ -236,31 +236,6 @@ export type ModelRoutePreview = {
   judge?: { model: { id: string; provider: string & Brand.Brand<"Provider.Name">; variant?: string }; cost?: number }
 }
 
-export type IntegrationAttempt = {
-  attemptID: string & Brand.Brand<"Integration.AttemptID">
-  url: string
-  instructions: string
-  mode: "auto" | "code"
-  time: { created: number; expires: number }
-}
-
-export type IntegrationAttemptStatus =
-  | { status: "pending"; time: { created: number; expires: number } }
-  | { status: "complete"; time: { created: number; expires: number } }
-  | { status: "failed"; message: string; time: { created: number; expires: number } }
-  | { status: "expired"; time: { created: number; expires: number } }
-
-export type IntegrationCommandAttempt = {
-  attemptID: string & Brand.Brand<"Integration.AttemptID">
-  time: { created: number; expires: number }
-}
-
-export type IntegrationCommandAttemptStatus =
-  | { status: "pending"; message?: string | undefined; time: { created: number; expires: number } }
-  | { status: "complete"; time: { created: number; expires: number } }
-  | { status: "failed"; message: string; time: { created: number; expires: number } }
-  | { status: "expired"; time: { created: number; expires: number } }
-
 export type WebSearchProvider = { id: string & Brand.Brand<"WebSearch.ID">; name: string }
 
 export type WebSearchResult = {
@@ -311,6 +286,31 @@ export type PermissionRequest = {
   metadata?: { [x: string]: JsonValue }
   source?: { type: "tool"; messageID: string & Brand.Brand<"Message.ID">; callID: string } | undefined
 }
+
+export type IntegrationAttempt = {
+  attemptID: string & Brand.Brand<"Integration.AttemptID">
+  url: string
+  instructions: string
+  mode: "auto" | "code"
+  time: { created: number; expires: number }
+}
+
+export type IntegrationAttemptStatus =
+  | { status: "pending"; time: { created: number; expires: number } }
+  | { status: "complete"; time: { created: number; expires: number } }
+  | { status: "failed"; message: string; time: { created: number; expires: number } }
+  | { status: "expired"; time: { created: number; expires: number } }
+
+export type IntegrationCommandAttempt = {
+  attemptID: string & Brand.Brand<"Integration.AttemptID">
+  time: { created: number; expires: number }
+}
+
+export type IntegrationCommandAttemptStatus =
+  | { status: "pending"; message?: string | undefined; time: { created: number; expires: number } }
+  | { status: "complete"; time: { created: number; expires: number } }
+  | { status: "failed"; message: string; time: { created: number; expires: number } }
+  | { status: "expired"; time: { created: number; expires: number } }
 
 export type PromptAgentAttachment = { name: string; mention?: PromptMention }
 
@@ -2671,18 +2671,6 @@ export type SessionInvalidCursorError = { readonly _tag: "Session.InvalidCursorE
 export const isSessionInvalidCursorError = (value: unknown): value is SessionInvalidCursorError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "Session.InvalidCursorError"
 
-export type IntegrationOAuthMethodNotFoundError = {
-  readonly _tag: "Integration.OAuthMethodNotFoundError"
-  readonly integrationID: string & Brand.Brand<"Integration.ID">
-  readonly methodID: string & Brand.Brand<"Integration.MethodID">
-  readonly message: string
-}
-export const isIntegrationOAuthMethodNotFoundError = (value: unknown): value is IntegrationOAuthMethodNotFoundError =>
-  typeof value === "object" &&
-  value !== null &&
-  "_tag" in value &&
-  value["_tag"] === "Integration.OAuthMethodNotFoundError"
-
 export type MCPServerNotFoundError = {
   readonly _tag: "MCP.ServerNotFoundError"
   readonly server: string
@@ -2798,6 +2786,18 @@ export type FormAlreadyExistsError = {
 }
 export const isFormAlreadyExistsError = (value: unknown): value is FormAlreadyExistsError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "Form.AlreadyExistsError"
+
+export type IntegrationOAuthMethodNotFoundError = {
+  readonly _tag: "Integration.OAuthMethodNotFoundError"
+  readonly integrationID: string & Brand.Brand<"Integration.ID">
+  readonly methodID: string & Brand.Brand<"Integration.MethodID">
+  readonly message: string
+}
+export const isIntegrationOAuthMethodNotFoundError = (value: unknown): value is IntegrationOAuthMethodNotFoundError =>
+  typeof value === "object" &&
+  value !== null &&
+  "_tag" in value &&
+  value["_tag"] === "Integration.OAuthMethodNotFoundError"
 
 export type ServiceAccountNotFoundError = {
   readonly _tag: "ServiceAccount.NotFoundError"
@@ -6795,300 +6795,6 @@ export type ModelDeleteInput = {
 
 export type ModelDeleteOutput = void
 
-export type IntegrationListInput = {
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-}
-
-export type IntegrationListOutput = Array<IntegrationInfo>
-
-export type IntegrationGetInput = {
-  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-}
-
-export type IntegrationGetOutput = IntegrationInfo | undefined
-
-export type IntegrationConnectKeyInput = {
-  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-  readonly key: {
-    readonly key: string
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
-    readonly configuration?:
-      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
-  }["key"]
-  readonly label?: {
-    readonly key: string
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
-    readonly configuration?:
-      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
-  }["label"]
-  readonly scope?: {
-    readonly key: string
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
-    readonly configuration?:
-      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
-  }["scope"]
-  readonly answer?: {
-    readonly key: string
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
-    readonly configuration?:
-      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
-  }["answer"]
-  readonly configuration?: {
-    readonly key: string
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
-    readonly configuration?:
-      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
-  }["configuration"]
-}
-
-export type IntegrationConnectKeyOutput = void
-
-export type IntegrationConnectValuesInput = {
-  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-  readonly values: { readonly values: { readonly [x: string]: string }; readonly label?: string | undefined }["values"]
-  readonly label?: { readonly values: { readonly [x: string]: string }; readonly label?: string | undefined }["label"]
-}
-
-export type IntegrationConnectValuesOutput = void
-
-export type IntegrationConnectAwsSigV4Input = {
-  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-  readonly accessKeyId: {
-    readonly accessKeyId: string
-    readonly secretAccessKey: string
-    readonly sessionToken?: string | undefined
-    readonly region: string & Brand.Brand<"AwsRegion">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
-  }["accessKeyId"]
-  readonly secretAccessKey: {
-    readonly accessKeyId: string
-    readonly secretAccessKey: string
-    readonly sessionToken?: string | undefined
-    readonly region: string & Brand.Brand<"AwsRegion">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
-  }["secretAccessKey"]
-  readonly sessionToken?: {
-    readonly accessKeyId: string
-    readonly secretAccessKey: string
-    readonly sessionToken?: string | undefined
-    readonly region: string & Brand.Brand<"AwsRegion">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
-  }["sessionToken"]
-  readonly region: {
-    readonly accessKeyId: string
-    readonly secretAccessKey: string
-    readonly sessionToken?: string | undefined
-    readonly region: string & Brand.Brand<"AwsRegion">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
-  }["region"]
-  readonly label?: {
-    readonly accessKeyId: string
-    readonly secretAccessKey: string
-    readonly sessionToken?: string | undefined
-    readonly region: string & Brand.Brand<"AwsRegion">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
-  }["label"]
-  readonly scope?: {
-    readonly accessKeyId: string
-    readonly secretAccessKey: string
-    readonly sessionToken?: string | undefined
-    readonly region: string & Brand.Brand<"AwsRegion">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
-  }["scope"]
-  readonly methodID?: {
-    readonly accessKeyId: string
-    readonly secretAccessKey: string
-    readonly sessionToken?: string | undefined
-    readonly region: string & Brand.Brand<"AwsRegion">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
-  }["methodID"]
-}
-
-export type IntegrationConnectAwsSigV4Output = void
-
-export type IntegrationOauthClientPutInput = {
-  readonly integrationID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-  }["integrationID"]
-  readonly methodID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-  }["methodID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-  readonly answer: {
-    readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
-  }["answer"]
-}
-
-export type IntegrationOauthClientPutOutput = void
-
-export type IntegrationOauthClientRemoveInput = {
-  readonly integrationID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-  }["integrationID"]
-  readonly methodID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-  }["methodID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-}
-
-export type IntegrationOauthClientRemoveOutput = void
-
-export type IntegrationOauthConnectInput = {
-  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-  readonly methodID: {
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-  }["methodID"]
-  readonly answer?: {
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-  }["answer"]
-  readonly label?: {
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-  }["label"]
-  readonly scope?: {
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-  }["scope"]
-}
-
-export type IntegrationOauthConnectOutput = IntegrationAttempt
-
-export type IntegrationOauthStatusInput = {
-  readonly integrationID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["integrationID"]
-  readonly attemptID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["attemptID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-}
-
-export type IntegrationOauthStatusOutput = IntegrationAttemptStatus
-
-export type IntegrationOauthCompleteInput = {
-  readonly integrationID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["integrationID"]
-  readonly attemptID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["attemptID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-  readonly code?: { readonly code?: string | undefined }["code"]
-}
-
-export type IntegrationOauthCompleteOutput = void
-
-export type IntegrationOauthCancelInput = {
-  readonly integrationID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["integrationID"]
-  readonly attemptID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["attemptID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-}
-
-export type IntegrationOauthCancelOutput = void
-
-export type IntegrationCommandConnectInput = {
-  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-  readonly methodID: {
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-  }["methodID"]
-  readonly label?: {
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-  }["label"]
-  readonly scope?: {
-    readonly methodID: string & Brand.Brand<"Integration.MethodID">
-    readonly label?: string | undefined
-    readonly scope?: ("member" | "workspace") | undefined
-  }["scope"]
-}
-
-export type IntegrationCommandConnectOutput = IntegrationCommandAttempt
-
-export type IntegrationCommandStatusInput = {
-  readonly integrationID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["integrationID"]
-  readonly attemptID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["attemptID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-}
-
-export type IntegrationCommandStatusOutput = IntegrationCommandAttemptStatus
-
-export type IntegrationCommandCancelInput = {
-  readonly integrationID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["integrationID"]
-  readonly attemptID: {
-    readonly integrationID: string & Brand.Brand<"Integration.ID">
-    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  }["attemptID"]
-  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
-}
-
-export type IntegrationCommandCancelOutput = void
-
 export type McpServersUpdateInput = {
   readonly server: { readonly server: string }["server"]
   readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
@@ -9894,6 +9600,300 @@ export type FormCancelInput = {
 }
 
 export type FormCancelOutput = void
+
+export type IntegrationListInput = {
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+}
+
+export type IntegrationListOutput = Array<IntegrationInfo>
+
+export type IntegrationGetInput = {
+  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+}
+
+export type IntegrationGetOutput = IntegrationInfo | undefined
+
+export type IntegrationConnectKeyInput = {
+  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+  readonly key: {
+    readonly key: string
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+    readonly configuration?:
+      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
+  }["key"]
+  readonly label?: {
+    readonly key: string
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+    readonly configuration?:
+      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
+  }["label"]
+  readonly scope?: {
+    readonly key: string
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+    readonly configuration?:
+      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
+  }["scope"]
+  readonly answer?: {
+    readonly key: string
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+    readonly configuration?:
+      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
+  }["answer"]
+  readonly configuration?: {
+    readonly key: string
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+    readonly configuration?:
+      { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
+  }["configuration"]
+}
+
+export type IntegrationConnectKeyOutput = void
+
+export type IntegrationConnectValuesInput = {
+  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+  readonly values: { readonly values: { readonly [x: string]: string }; readonly label?: string | undefined }["values"]
+  readonly label?: { readonly values: { readonly [x: string]: string }; readonly label?: string | undefined }["label"]
+}
+
+export type IntegrationConnectValuesOutput = void
+
+export type IntegrationConnectAwsSigV4Input = {
+  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+  readonly accessKeyId: {
+    readonly accessKeyId: string
+    readonly secretAccessKey: string
+    readonly sessionToken?: string | undefined
+    readonly region: string & Brand.Brand<"AwsRegion">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
+  }["accessKeyId"]
+  readonly secretAccessKey: {
+    readonly accessKeyId: string
+    readonly secretAccessKey: string
+    readonly sessionToken?: string | undefined
+    readonly region: string & Brand.Brand<"AwsRegion">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
+  }["secretAccessKey"]
+  readonly sessionToken?: {
+    readonly accessKeyId: string
+    readonly secretAccessKey: string
+    readonly sessionToken?: string | undefined
+    readonly region: string & Brand.Brand<"AwsRegion">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
+  }["sessionToken"]
+  readonly region: {
+    readonly accessKeyId: string
+    readonly secretAccessKey: string
+    readonly sessionToken?: string | undefined
+    readonly region: string & Brand.Brand<"AwsRegion">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
+  }["region"]
+  readonly label?: {
+    readonly accessKeyId: string
+    readonly secretAccessKey: string
+    readonly sessionToken?: string | undefined
+    readonly region: string & Brand.Brand<"AwsRegion">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
+  }["label"]
+  readonly scope?: {
+    readonly accessKeyId: string
+    readonly secretAccessKey: string
+    readonly sessionToken?: string | undefined
+    readonly region: string & Brand.Brand<"AwsRegion">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
+  }["scope"]
+  readonly methodID?: {
+    readonly accessKeyId: string
+    readonly secretAccessKey: string
+    readonly sessionToken?: string | undefined
+    readonly region: string & Brand.Brand<"AwsRegion">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+    readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
+  }["methodID"]
+}
+
+export type IntegrationConnectAwsSigV4Output = void
+
+export type IntegrationOauthClientPutInput = {
+  readonly integrationID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+  }["integrationID"]
+  readonly methodID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+  }["methodID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+  readonly answer: {
+    readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
+  }["answer"]
+}
+
+export type IntegrationOauthClientPutOutput = void
+
+export type IntegrationOauthClientRemoveInput = {
+  readonly integrationID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+  }["integrationID"]
+  readonly methodID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+  }["methodID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+}
+
+export type IntegrationOauthClientRemoveOutput = void
+
+export type IntegrationOauthConnectInput = {
+  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+  readonly methodID: {
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["methodID"]
+  readonly answer?: {
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["answer"]
+  readonly label?: {
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["label"]
+  readonly scope?: {
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+    readonly answer?: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> } | undefined
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["scope"]
+}
+
+export type IntegrationOauthConnectOutput = IntegrationAttempt
+
+export type IntegrationOauthStatusInput = {
+  readonly integrationID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["integrationID"]
+  readonly attemptID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["attemptID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+}
+
+export type IntegrationOauthStatusOutput = IntegrationAttemptStatus
+
+export type IntegrationOauthCompleteInput = {
+  readonly integrationID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["integrationID"]
+  readonly attemptID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["attemptID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+  readonly code?: { readonly code?: string | undefined }["code"]
+}
+
+export type IntegrationOauthCompleteOutput = void
+
+export type IntegrationOauthCancelInput = {
+  readonly integrationID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["integrationID"]
+  readonly attemptID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["attemptID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+}
+
+export type IntegrationOauthCancelOutput = void
+
+export type IntegrationCommandConnectInput = {
+  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+  readonly methodID: {
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["methodID"]
+  readonly label?: {
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["label"]
+  readonly scope?: {
+    readonly methodID: string & Brand.Brand<"Integration.MethodID">
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["scope"]
+}
+
+export type IntegrationCommandConnectOutput = IntegrationCommandAttempt
+
+export type IntegrationCommandStatusInput = {
+  readonly integrationID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["integrationID"]
+  readonly attemptID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["attemptID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+}
+
+export type IntegrationCommandStatusOutput = IntegrationCommandAttemptStatus
+
+export type IntegrationCommandCancelInput = {
+  readonly integrationID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["integrationID"]
+  readonly attemptID: {
+    readonly integrationID: string & Brand.Brand<"Integration.ID">
+    readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  }["attemptID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+}
+
+export type IntegrationCommandCancelOutput = void
 
 export type CredentialUpdateInput = {
   readonly credentialID: { readonly credentialID: string & Brand.Brand<"Credential.ID"> }["credentialID"]

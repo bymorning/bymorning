@@ -12,7 +12,7 @@ class PersistedSessionMiddleware extends HttpApiMiddleware.Service<PersistedSess
 ) {}
 
 describe("portable protocol", () => {
-  test("accepts OAuth bearer tokens on Workspace routes, but never on Account, Key, or Credential routes", () => {
+  test("accepts OAuth bearer tokens on Workspace routes, but never on Account, Key, Credential, or Integration routes", () => {
     const authentication = new Map<string, string>()
     HttpApi.reflect(
       makeApi(AccountMiddleware, CallerMiddleware, GenericWorkspaceMiddleware, PersistedSessionMiddleware),
@@ -37,6 +37,7 @@ describe("portable protocol", () => {
       "api.auth-provider",
       "api.credential",
       "api.installation",
+      "api.integration",
       "api.oauth",
       "api.service-account",
       "api.workspace",

@@ -2,12 +2,14 @@
  * OAuth access tokens on the Protocol API. A token's Audience is fixed at consent: `gateway` (LLM and Tool
  * Gateways) for any client, `api` (also the Protocol API) only for a Configured Client the installation declares.
  * A bearer request acts as the grant's member in the grant's Workspace and nowhere else, and never reaches the
- * Account routes or the Key and Credential routes. Each test carries a stable [SEC-OAUTH-API-nn] identifier for
+ * Account routes or the Key, Credential, and Integration routes. Each test carries a stable [SEC-OAUTH-API-nn] identifier for
  * compliance reports.
  */
 import { Auth } from "@bymorning/schema/auth"
+import { Integration } from "@bymorning/schema/integration"
 import { OAuthAuthorization } from "@bymorning/schema/oauth-authorization"
 import { OAuthClient } from "@bymorning/schema/oauth-client"
+import { Provider } from "@bymorning/schema/provider"
 import type { Workspace } from "@bymorning/schema/workspace"
 import { OAuth } from "@bymorning/core/oauth"
 import { Effect } from "effect"
@@ -21,6 +23,7 @@ const evening = {
   name: "evening",
   redirectUris: ["http://127.0.0.1/callback"],
 } as const satisfies OAuthClient.Configured
+const openCode = Integration.ID.make(Provider.OpenCode)
 
 interface Grant {
   readonly clientID: string
@@ -197,7 +200,7 @@ test("[SEC-OAUTH-API-02] a Configured Client's token drives Sessions without a c
   )
 }, 90_000)
 
-test("[SEC-OAUTH-API-03] a bearer token never reaches Account, installation, Key, or Credential routes", async ({
+test("[SEC-OAUTH-API-03] a bearer token never reaches Account, installation, Key, Credential, or Integration routes", async ({
   signal,
 }) => {
   await run(
@@ -209,27 +212,47 @@ test("[SEC-OAUTH-API-03] a bearer token never reaches Account, installation, Key
         clientID: evening.id,
         scope: "api",
       })
+      const integration = `/api/integration/${openCode}`
+      // Each request is well formed, so only authentication can refuse it. Connecting an Integration creates a
+      // Credential, and an Integration OAuth client stores a client secret; both outlive the grant.
+      const requests: ReadonlyArray<readonly [string, string, unknown?]> = [
+        ["GET", "/api/account"],
+        ["GET", "/api/account/grants"],
+        ["GET", "/api/workspaces"],
+        ["GET", "/api/installation/self"],
+        ["GET", "/api/service-account"],
+        ["POST", "/api/service-account", { name: "minted" }],
+        ["DELETE", "/api/credential/crd_00000000000000000000000000"],
+        ["GET", "/api/integration"],
+        ["GET", integration],
+        ["POST", `${integration}/connect/key`, { key: "minted-key", scope: "member" }],
+        ["POST", `${integration}/connect/values`, { values: { TOKEN: "minted-value" } }],
+        [
+          "POST",
+          `${integration}/connect/aws-sigv4`,
+          { accessKeyId: "AKIAMINTED", secretAccessKey: "minted-secret", region: "us-east-1" },
+        ],
+        ["POST", `${integration}/connect/oauth`, { methodID: "oauth" }],
+        ["POST", `${integration}/connect/command`, { methodID: "command" }],
+        ["PUT", `${integration}/oauth/oauth/client`, { answer: { client_secret: "minted-secret" } }],
+        ["DELETE", `${integration}/oauth/oauth/client`],
+      ]
       const statuses = yield* Effect.promise(() =>
         Promise.all(
-          [
-            ["GET", "/api/account"],
-            ["GET", "/api/account/grants"],
-            ["GET", "/api/workspaces"],
-            ["GET", "/api/installation/self"],
-            ["GET", "/api/service-account"],
-            ["POST", "/api/service-account"],
-            ["DELETE", "/api/credential/crd_00000000000000000000000000"],
-          ].map(async ([method, path]) => {
-            const response = await api(app, tokens.accessToken, path!, {
-              method: method!,
-              ...(method === "POST" ? { body: JSON.stringify({ name: "minted" }) } : {}),
+          requests.map(async ([method, path, body]) => {
+            const response = await api(app, tokens.accessToken, path, {
+              method,
+              ...(body === undefined ? {} : { body: JSON.stringify(body) }),
             })
-            return [path, method, response.status]
+            return [path, method, response.status] as const
           }),
         ),
       )
       for (const [path, method, status] of statuses)
         expect({ path, method, status }).toEqual({ path, method, status: 401 })
+      // Nothing was connected on the member's behalf.
+      const connected = yield* Effect.tryPromise(() => app.client.integration.get({ integrationID: openCode }))
+      expect(connected?.connections ?? []).toEqual([])
     }),
     signal,
   )
