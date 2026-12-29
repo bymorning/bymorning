@@ -515,7 +515,7 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
           Effect.map((value) => (value === undefined || value.length === 0 ? undefined : value)),
         )
 
-      /** The deployment's AWS Region, as Bedrock's deployment Connection and the Google federation both sign for it. */
+      /** The AWS Region Bedrock's deployment Connection signs for. The Google federation reads its own, with no default. */
       const deploymentRegion = Effect.gen(function* () {
         return Option.getOrUndefined(
           Schema.decodeUnknownOption(AwsRegion)(
@@ -1156,9 +1156,9 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
           resolve: Effect.fn("Integration.connection.resolve")(function* (connection) {
             if (connection.type === "google-deployment") {
               const settings = yield* vertex
-              const region = yield* deploymentRegion
-              if (settings?.federation === undefined || region === undefined)
+              if (settings?.federation === undefined)
                 return yield* new AuthorizationError({ cause: "Vertex federation is not configured" })
+              const { region } = settings.federation
               const minted = yield* googleCredential
                 .mint({
                   type: "federation",

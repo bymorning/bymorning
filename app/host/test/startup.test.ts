@@ -471,6 +471,13 @@ describe("the production selection", () => {
       ] as const) {
         expect(yield* refuse({ ...aws, ...environment })).toMatchObject({ _tag: "Host.ConfigError", setting })
       }
+      // Federation signs for the deployment's AWS Region and never assumes one.
+      const audience =
+        "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-gov"
+      expect(yield* refuse({ ...azure, ...vertex, BYMORNING_VERTEX_AUDIENCE: audience })).toMatchObject({
+        _tag: "Host.ConfigError",
+        setting: "AWS_REGION",
+      })
       // The refusal comes before any client is constructed.
       expect(KMSClient.clients).toHaveLength(0)
       const logs = captureLogs()

@@ -13,7 +13,7 @@
  */
 export * as GoogleCredential from "./google-credential.js"
 
-import type { AwsRegion } from "@bymorning/schema/aws-region"
+import { AwsRegion } from "@bymorning/schema/aws-region"
 import {
   GoogleAudience,
   GoogleLocation,
@@ -42,6 +42,8 @@ export interface Settings {
     readonly audience: GoogleAudience
     /** Present when the federated identity impersonates a service account. */
     readonly serviceAccount?: GoogleServiceAccount
+    /** The deployment's AWS Region, from `AWS_REGION` or `AWS_DEFAULT_REGION`, which the AWS proof is signed for. */
+    readonly region: AwsRegion
   }
 }
 
@@ -71,7 +73,9 @@ const withFederation = (base: Omit<Settings, "federation">, federation?: Setting
 
 /**
  * Read the Installation's Vertex settings. `undefined` when none is set; a
- * partial or invalid set fails, so the host refuses to start with it.
+ * partial or invalid set fails, so the host refuses to start with it. A
+ * federation also needs the deployment's AWS Region: without one it fails
+ * rather than signing for a default Region, which is wrong in GovCloud.
  */
 export const settings = Effect.gen(function* () {
   const project = yield* read(settingNames.project)
@@ -109,7 +113,19 @@ export const settings = Effect.gen(function* () {
           ),
         }),
   }
-  return withFederation(base, federation)
+  // Resolved as for Bedrock's deployment Connection, without its us-east-1 default.
+  const primary = yield* read("AWS_REGION")
+  const regionSetting = primary === undefined ? "AWS_DEFAULT_REGION" : "AWS_REGION"
+  const region = primary ?? (yield* read("AWS_DEFAULT_REGION"))
+  if (region === undefined)
+    return yield* new SettingsError({
+      setting: "AWS_REGION",
+      reason: `is required with ${settingNames.audience} (or AWS_DEFAULT_REGION)`,
+    })
+  return withFederation(base, {
+    ...federation,
+    region: yield* decode(AwsRegion, regionSetting, region, "must be an AWS Region in a supported partition"),
+  })
 })
 
 /** A Google access token and its expiry, in epoch milliseconds. */
