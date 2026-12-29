@@ -162,3 +162,15 @@ export const nativeRegistry = [
 })
 
 export const definitions = makeDefinitions([...registry, ...nativeRegistry])
+
+const displayNames = new Map<string, string>(
+  [...definitions.values()].map(({ info }) => [info.name, info.displayName ?? info.name]),
+)
+
+/** The name a person sees for a Provider: its registered display name, else its id in title case. */
+export const displayName = (provider: string): string =>
+  displayNames.get(provider) ??
+  provider.replace(
+    /(^|-)([a-z])/g,
+    (_, separator: string, letter: string) => `${separator === "-" ? " " : ""}${letter.toUpperCase()}`,
+  )

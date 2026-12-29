@@ -218,10 +218,18 @@ describe("Bedrock authentication", () => {
       const handler = (value: HttpClientRequest.HttpClientRequest) =>
         Ref.update(physical, (count) => count + 1).pipe(Effect.as(response(value)))
       expect(yield* auth(HttpClientRequest.post(`${canonical}${path}`), handler).pipe(Effect.flip)).toEqual(
-        new Provider.FailureError({ cause: "Provider request body is unsupported" }),
+        new Provider.FailureError({
+          cause: "Amazon Bedrock request body is unsupported",
+          message: "Amazon Bedrock request body is unsupported",
+          category: "invalid-request",
+        }),
       )
       expect(yield* auth(request(`${canonical}${path}`), handler).pipe(Effect.flip)).toEqual(
-        new Provider.FailureError({ cause: "Provider active region changed" }),
+        new Provider.FailureError({
+          cause: "Amazon Bedrock connection region changed",
+          message: "Amazon Bedrock connection region changed",
+          category: "auth",
+        }),
       )
       expect(yield* Ref.get(physical)).toBe(0)
     }),

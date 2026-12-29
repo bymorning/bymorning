@@ -20,6 +20,7 @@ import { AwsRegion } from "@bymorning/schema/aws-region"
 import { Credential } from "@bymorning/schema/credential"
 import { registry as modelRegistry } from "../src/model/registry.js"
 import { packages } from "../src/catalog/transport.js"
+import { providerSessionError } from "../src/session/provider-error.js"
 
 const binding = (selection: Model.Selection) => {
   const implementation = packages[selection.package]
@@ -578,6 +579,80 @@ describe("Bedrock FIPS endpoint selection", () => {
   )
 })
 
+describe("request authentication failures in a Session", () => {
+  const bedrockModel = ModelSchema.Ref.make({ provider: ProviderSchema.AmazonBedrock, id: "amazon.nova-lite-v1:0" })
+
+  /** Streams the resolved Model through the real AI layer and returns the Session error its failure becomes. */
+  const sessionError = (model: ModelSchema.Ref) =>
+    Effect.gen(function* () {
+      const resolver = yield* ModelResolver.Service
+      const resolved = yield* resolver.resolve({ model, headers: {} })
+      const physical = yield* Ref.make(0)
+      const providers = yield* Provider.Service.pipe(
+        Effect.provide(
+          Provider.layerWithExecutor({
+            execute: (request) =>
+              Ref.update(physical, (count) => count + 1).pipe(
+                Effect.as(HttpClientResponse.fromWeb(request, new Response(null))),
+              ),
+          }),
+        ),
+      )
+      const failure = yield* providers
+        .stream({
+          context: {
+            purpose: "assistant",
+            sessionID: Session.ID.make("00000000-0000-4000-8000-000000000001"),
+            agent: Agent.DefaultID,
+            requestedModel: model,
+            model,
+          },
+          selection: resolved.selection,
+          runtimeModel: resolved.runtimeModel,
+          messages: [Message.user("hello")],
+          authentication: resolved.authentication,
+          http: (request, handler) => handler(request),
+        })
+        .pipe(Stream.runDrain, Effect.flip)
+      // The request never left the process.
+      expect(yield* Ref.get(physical)).toBe(0)
+      expect(failure).toBeInstanceOf(Provider.FailureError)
+      if (!(failure instanceof Provider.FailureError)) throw failure
+      return providerSessionError(failure)
+    })
+
+  it.effect("shows an unavailable Bedrock credential as an Amazon Bedrock authentication failure", () =>
+    Effect.gen(function* () {
+      expect(yield* sessionError(bedrockModel)).toMatchObject({
+        category: "auth",
+        provider: "amazon-bedrock",
+        message: "Amazon Bedrock: authentication failed: Amazon Bedrock credentials are unavailable",
+      })
+    }).pipe(Effect.provide(bedrockResolverLayer(Ref.makeUnsafe(0), Effect.succeed(undefined)))),
+  )
+
+  it.effect("shows a credential that could not be resolved, such as a refused federated exchange", () =>
+    Effect.gen(function* () {
+      expect(yield* sessionError(bedrockModel)).toMatchObject({
+        category: "auth",
+        message: "Amazon Bedrock: authentication failed: Amazon Bedrock credentials could not be resolved",
+      })
+    }).pipe(
+      Effect.provide(bedrockResolverLayer(Ref.makeUnsafe(0), Effect.fail({ _tag: "TokenExchangeRefused" as const }))),
+    ),
+  )
+
+  it.effect("names the Provider in any authentication middleware failure that carries no message", () =>
+    Effect.gen(function* () {
+      expect(yield* sessionError(refs[3]!)).toMatchObject({
+        category: "auth",
+        provider: "deepseek",
+        message: "DeepSeek: authentication failed: DeepSeek credential is unavailable",
+      })
+    }).pipe(Effect.provide(resolverLayer({ credential: Effect.succeed(undefined) }))),
+  )
+})
+
 function resolverLayer(input: {
   readonly credential: Effect.Effect<{ readonly type: "key"; readonly key: string } | undefined>
   readonly selection?: Model.Selection
@@ -628,7 +703,14 @@ function resolverLayer(input: {
   )
 }
 
-function bedrockResolverLayer(resolutions: Ref.Ref<number>): Layer.Layer<ModelResolver.Service> {
+function bedrockResolverLayer(
+  resolutions: Ref.Ref<number>,
+  credential: Effect.Effect<unknown, unknown> = Effect.succeed({
+    type: "key" as const,
+    key: "unused",
+    configuration: { type: "aws-region" as const, region: AwsRegion.make("us-east-1") },
+  }),
+): Layer.Layer<ModelResolver.Service> {
   const region = AwsRegion.make("us-east-1")
   const credentialID = Credential.ID.make("cred_bedrock")
   const integration = Integration.Service.of({
@@ -642,14 +724,7 @@ function bedrockResolverLayer(resolutions: Ref.Ref<number>): Layer.Layer<ModelRe
           authKind: "bearer",
           region,
         }),
-      resolve: () =>
-        Ref.update(resolutions, (count) => count + 1).pipe(
-          Effect.as({
-            type: "key" as const,
-            key: "unused",
-            configuration: { type: "aws-region" as const, region },
-          }),
-        ),
+      resolve: () => Ref.update(resolutions, (count) => count + 1).pipe(Effect.andThen(credential)),
     },
   } as unknown as Integration.Interface)
   const catalog = Layer.effect(
