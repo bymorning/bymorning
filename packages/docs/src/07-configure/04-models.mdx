@@ -144,7 +144,7 @@ See [Integration authentication](/developer-reference/integration-authentication
 
 ### Bedrock
 
-Amazon Bedrock supports catalogued language Models through Converse and Mantle. The active Connection's AWS region (commercial or GovCloud) selects the endpoint and signing scope. Choose one authentication form:
+Amazon Bedrock supports catalogued language Models through Converse and Mantle. The active Connection's AWS region (commercial or GovCloud) selects the endpoint and signing scope. A Workspace can use either authentication form, or both:
 
 - a Bedrock API key and region;
 - an AWS access key ID, secret access key, optional session token, and region;
@@ -166,12 +166,12 @@ ByMorning discovers complete environment groups automatically. Set Bedrock activ
 
 Google Vertex AI serves catalogued Gemini Models from the Installation's Google Cloud project and location, which the deployment sets (see [Server runtime](/configure/server-runtime#vertex)). Without those settings, Vertex is not offered.
 
-Google now calls Vertex AI the Gemini platform, and before that called it Gemini Enterprise Agent Platform. ByMorning keeps the name Vertex AI so the Provider is not confused with Google's Gemini API, which is the separate Google Provider. Google Cloud's API, IAM roles, and organization policies also still use the Vertex AI and `aiplatform` names.
+ByMorning uses the name Vertex AI, as Google Cloud's API, IAM roles, and organization policies do, so the Provider is not confused with Google's Gemini API, which is the separate Google Provider.
 
 Choose one authentication form:
 
 - a service-account JSON key, uploaded as a Workspace Connection; or
-- the deployment's AWS identity through Google workload identity federation, when the deployment sets a pool provider audience. Set Vertex activation to `enabled` to use it.
+- the deployment's AWS identity through Google workload identity federation, when the deployment sets a pool provider audience. A Workspace admin sets Vertex activation to `enabled` to use it.
 
 Vertex Connections follow these rules:
 

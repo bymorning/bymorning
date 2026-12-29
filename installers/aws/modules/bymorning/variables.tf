@@ -108,7 +108,7 @@ variable "web_search" {
 }
 
 variable "vertex" {
-  description = "Offer Gemini on Google Vertex AI. project and location are the Google Cloud project and location every Workspace uses. Set audience (the workload identity pool provider) to federate the task role, and service_account to impersonate a service account; without audience, Workspaces store service-account keys. Null offers no Vertex."
+  description = "Offer Gemini on Google Vertex AI. project and location are the Google Cloud project and location every Workspace uses. Set audience (the workload identity pool provider) to federate the task role, and service_account to impersonate a service account. Workspaces may also store service-account keys unless the Installation Policy turns them off. Null offers no Vertex."
   type = object({
     project         = string
     location        = string

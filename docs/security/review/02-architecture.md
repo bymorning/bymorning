@@ -133,9 +133,11 @@ can change either. With `vertex.audience`, the task exchanges a signed AWS
 `GetCallerIdentity` proof for a Google token at Google STS, and optionally
 impersonates `vertex.service_account`, so no Google key is stored. The
 module's `vertex_attribute_condition` output limits the pool provider to
-sessions of the task role in its partition and account. Without an audience,
-Workspace Administrators store service-account keys as Credentials, and the
-Installation Policy can turn stored keys off. Access tokens are held only in
+sessions of the task role in its partition and account. Federation from
+AWS GovCloud has not been verified against a live Google STS exchange
+(POA&M-42). Workspaces may also store service-account keys as Credentials,
+with or without an audience, unless the Installation Policy turns stored keys
+off. Access tokens are held only in
 process memory and are added only to requests for the Installation's project
 and location on the Vertex endpoint.
 

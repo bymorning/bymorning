@@ -190,15 +190,14 @@ With `installation_config`, add the plugin to your document as the image's docum
 `vertex` offers Gemini on Vertex AI as the Google Vertex AI Model Provider. Every Workspace uses the one Google Cloud
 project and location you set here; a Workspace cannot choose another.
 
-The Google Cloud console now calls Vertex AI the Gemini platform (earlier, Gemini Enterprise Agent Platform). ByMorning keeps
-the name Vertex AI to avoid confusion with the Gemini API (the separate Google Provider). The API, IAM roles, and
-organization policy constraints you set below still use the `aiplatform` and `vertexai` names.
+ByMorning calls it Vertex AI, as the API, IAM roles, and organization policy constraints you set below do (the
+`aiplatform` and `vertexai` names), to avoid confusion with the Gemini API (the separate Google Provider).
 
 ```hcl
 vertex = {
   project         = "my-vertex-project"
   location        = "us-east4"
-  audience        = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws"
+  audience        = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-task"
   service_account = "bymorning-vertex@my-vertex-project.iam.gserviceaccount.com"
 }
 ```
@@ -209,7 +208,7 @@ module's `vertex_attribute_condition` output. The condition admits only sessions
 and account; without it, any AWS principal that the provider trusts can get a Google token.
 
 ```bash
-gcloud iam workload-identity-pools providers create-aws aws --location=global --workload-identity-pool=bymorning --account-id=123456789012 --attribute-condition="$(terraform output -raw vertex_attribute_condition)"
+gcloud iam workload-identity-pools providers create-aws aws-task --location=global --workload-identity-pool=bymorning --account-id=123456789012 --attribute-condition="$(terraform output -raw vertex_attribute_condition)"
 ```
 
 Grant the Vertex AI User role (`roles/aiplatform.user`) on the project to the `service_account`, and the Workload
@@ -218,15 +217,19 @@ Identity User role (`roles/iam.workloadIdentityUser`) on that service account to
 the principal set is
 `principalSet://iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/attribute.aws_role/arn:<partition>:sts::<account>:assumed-role/<task role>`.
 
-The Installation Admin then enables the Google Vertex AI Provider for the deployment in the Console. Without
-`audience`, Workspace Admins store service-account keys instead; the Installation Policy can turn stored keys off.
+A Workspace admin then enables the Google Vertex AI Provider in that Workspace's Console (Provider Activation
+`enabled`); federation is not used until then. Workspaces can also store service-account keys, with or without
+`audience`, unless the Installation Policy turns stored keys off.
+
+Federation from AWS GovCloud has not been verified against a live Google STS exchange. Google does not document the
+`aws-us-gov` partition. Before relying on it, run one exchange from the GovCloud task role against a test pool.
 
 The task reaches the Vertex endpoint (`<region>-aiplatform.googleapis.com`, `aiplatform.<us|eu>.rep.googleapis.com`
 for a multi-region, or `aiplatform.googleapis.com` for `global`), `sts.googleapis.com`, `iamcredentials.googleapis.com` and `oauth2.googleapis.com` over HTTPS. Google offers no FIPS
 hostnames for these. For regulated data, route them over a private connection to your Google Cloud network, and keep
 the project in an Assured Workloads folder; the security review package lists what that takes. In an ITAR folder, set
-`location = "us"` and leave `service_account` unset: the folder's service-usage allowlist excludes IAM Credentials, so
-grant Vertex AI User to the principal set instead.
+`location = "us"` and prefer leaving `service_account` unset, granting Vertex AI User to the principal set, so the task
+never calls IAM Credentials; confirm with Google which services your folder admits.
 
 ## Upgrade
 

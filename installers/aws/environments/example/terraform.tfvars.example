@@ -29,7 +29,7 @@ allowed_cidrs            = ["10.0.0.0/8"]
 # vertex = {
 #   project         = "my-vertex-project"
 #   location        = "us-east4"
-#   audience        = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws"
+#   audience        = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-task"
 #   service_account = "bymorning-vertex@my-vertex-project.iam.gserviceaccount.com"
 # }
 # Your own installation document instead of the image's (not with cui_profile); see the README.

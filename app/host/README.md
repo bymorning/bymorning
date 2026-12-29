@@ -85,6 +85,8 @@ Effect `ConfigError` naming the variable instead.
 - The `BYMORNING_VERTEX_*` settings are all unset, or `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` are
   both set. Each must be a Google Cloud project ID, a Vertex location, a workload identity pool provider audience, or a
   user-managed service account email, and `BYMORNING_VERTEX_SERVICE_ACCOUNT` needs `BYMORNING_VERTEX_AUDIENCE`.
+  `BYMORNING_VERTEX_AUDIENCE` also needs `AWS_REGION` or `AWS_DEFAULT_REGION`: federation never signs for a default
+  Region.
 - `BYMORNING_EVALUATION`, when set, is exactly `true` or `false`. Anything else refuses startup. See
   [Evaluation installations](#evaluation-installations).
 
