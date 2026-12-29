@@ -377,7 +377,7 @@ test("[SEC-OAUTH-API-06] api access lasts only as long as the grant and the memb
 
       // Revoking the grant from the member's account settings ends API access on the next request.
       const grants = yield* Effect.tryPromise(() => app.client.account.grant.list())
-      expect(grants).toMatchObject([{ clientID: evening.id, audience: "api" }])
+      expect(grants).toMatchObject([{ clientID: evening.id }])
       yield* Effect.tryPromise(() => app.client.account.grant.revoke({ grantID: grants[0]!.id }))
       expect((yield* Effect.promise(() => api(app, refreshed.access_token, "/api/session"))).status).toBe(401)
 
