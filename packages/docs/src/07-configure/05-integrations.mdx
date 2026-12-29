@@ -56,7 +56,7 @@ Add remote Streamable HTTP endpoints under `mcp.servers`, or with `PUT /api/mcp/
 | `type` | Required | Must be `remote`. |
 | `url` | Required | String containing an absolute `http:` or `https:` URL. Connection fails for another protocol or an invalid URL. |
 | `headers` | None | String-to-string request headers sent to the remote server. |
-| `oauth` | Enabled | Omit to enable OAuth discovery. Use `false` when the endpoint uses headers, anonymous access, or another authentication policy. An object can set optional `client_id` and `scope` strings. |
+| `oauth` | Enabled | Omit to enable OAuth discovery. Use `false` when the endpoint uses headers, anonymous access, or another authentication policy. An object can set an optional public `client_id`, `client: "workspace"` for a confidential client saved on the server's Integration, `scope`, and `authorization_params` (extra non-secret authorization request parameters, limited to `access_type`, `prompt`, `login_hint`, `hd`, `include_granted_scopes`, and `enable_granular_consent`). |
 | `codemode` | `true` | Makes imported Tools available inside Code Mode. Set `false` to expose them only as direct Tools. |
 | `disabled` | `false` | `true` keeps the definition but disconnects it. |
 | `enabled` | `true` | `false` keeps the definition but disconnects it. Prefer `disabled` for new configuration rather than setting both fields. |
