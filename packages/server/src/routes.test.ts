@@ -56,7 +56,7 @@ import { Workspace } from "@bymorning/schema/workspace"
 import { Credential } from "@bymorning/core/credential"
 import { ServiceAccount } from "@bymorning/core/service-account"
 import { ApiKey } from "@bymorning/schema/api-key"
-import { ServiceAccount as ServiceAccountSchema } from "@bymorning/schema/service-account"
+import type { ServiceAccount as ServiceAccountSchema } from "@bymorning/schema/service-account"
 import { makeGlobalNode, makeWorkspaceNode } from "@bymorning/util/effect/app-node"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
 import { DateTime, Deferred, Effect, Layer, ManagedRuntime, Redacted, Schema, Stream } from "effect"
@@ -1112,7 +1112,7 @@ const serviceAccountNode = makeGlobalNode({
           secret === "bm_service"
             ? {
                 workspaceID: actor.properties.workspaceID,
-                account: { id: ServiceAccountSchema.ID.make("sva_routes") },
+                account: { id: "sva_routes" as ServiceAccountSchema.ID },
                 keyID: ApiKey.ID.make("apk_routes"),
               }
             : undefined,

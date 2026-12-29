@@ -14,8 +14,9 @@ export const layer = Layer.effect(
   LLMGateway.Search.Service,
   Effect.gen(function* () {
     const workspaces = yield* WorkspaceMap.Service
+    const cookie = yield* WebCookie.Service
     // Derived from the cookie key: every replica has it, and it survives restarts.
-    const key = (yield* WebCookie.Service).derive("llm-gateway/web-search-result/v1")
+    const key = cookie.derive("llm-gateway/web-search-result/v1")
     return LLMGateway.Search.Service.of({
       key,
       acquire: (actor) =>
