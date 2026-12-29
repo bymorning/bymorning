@@ -3322,7 +3322,15 @@ export type ApiConfigGetOutput = {
                 timeout?:
                   | { startup?: number | undefined; catalog?: number | undefined; execution?: number | undefined }
                   | undefined
-                oauth?: false | { client_id?: string | undefined; scope?: string | undefined } | undefined
+                oauth?:
+                  | false
+                  | {
+                      client_id?: string | undefined
+                      client?: "workspace" | undefined
+                      scope?: string | undefined
+                      authorization_params?: { [x: string]: string } | undefined
+                    }
+                  | undefined
                 sigv4?: { service: string; region?: (string & Brand.Brand<"AwsRegion">) | undefined } | undefined
               }
             }
@@ -3439,7 +3447,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -3574,7 +3589,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -3709,7 +3731,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -3844,7 +3873,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -3979,7 +4015,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -4114,7 +4157,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -4249,7 +4299,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -4384,7 +4441,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -4519,7 +4583,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -4654,7 +4725,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -4789,7 +4867,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -4924,7 +5009,14 @@ export type ApiConfigUpdateInput = {
           readonly enabled?: boolean
           readonly codemode?: boolean
           readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-          readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+          readonly oauth?:
+            | false
+            | {
+                readonly client_id?: string
+                readonly client?: "workspace"
+                readonly scope?: string
+                readonly authorization_params?: { readonly [x: string]: string }
+              }
           readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
         }
       }
@@ -5055,7 +5147,15 @@ export type ApiConfigUpdateOutput = {
                 timeout?:
                   | { startup?: number | undefined; catalog?: number | undefined; execution?: number | undefined }
                   | undefined
-                oauth?: false | { client_id?: string | undefined; scope?: string | undefined } | undefined
+                oauth?:
+                  | false
+                  | {
+                      client_id?: string | undefined
+                      client?: "workspace" | undefined
+                      scope?: string | undefined
+                      authorization_params?: { [x: string]: string } | undefined
+                    }
+                  | undefined
                 sigv4?: { service: string; region?: (string & Brand.Brand<"AwsRegion">) | undefined } | undefined
               }
             }
@@ -5168,7 +5268,15 @@ export type ApiConfigRefreshOutput = {
                 timeout?:
                   | { startup?: number | undefined; catalog?: number | undefined; execution?: number | undefined }
                   | undefined
-                oauth?: false | { client_id?: string | undefined; scope?: string | undefined } | undefined
+                oauth?:
+                  | false
+                  | {
+                      client_id?: string | undefined
+                      client?: "workspace" | undefined
+                      scope?: string | undefined
+                      authorization_params?: { [x: string]: string } | undefined
+                    }
+                  | undefined
                 sigv4?: { service: string; region?: (string & Brand.Brand<"AwsRegion">) | undefined } | undefined
               }
             }

@@ -1583,7 +1583,14 @@ export type Endpoint10_0Output = {
                     }
                   | undefined
                 readonly oauth?:
-                  false | { readonly client_id?: string | undefined; readonly scope?: string | undefined } | undefined
+                  | false
+                  | {
+                      readonly client_id?: string | undefined
+                      readonly client?: "workspace" | undefined
+                      readonly scope?: string | undefined
+                      readonly authorization_params?: { readonly [x: string]: string } | undefined
+                    }
+                  | undefined
                 readonly sigv4?:
                   | { readonly service: string; readonly region?: (string & Brand.Brand<"AwsRegion">) | undefined }
                   | undefined
@@ -1749,7 +1756,14 @@ export type Endpoint10_1Input = {
         readonly enabled?: boolean
         readonly codemode?: boolean
         readonly timeout?: { readonly startup?: number; readonly catalog?: number; readonly execution?: number }
-        readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+        readonly oauth?:
+          | false
+          | {
+              readonly client_id?: string
+              readonly client?: "workspace"
+              readonly scope?: string
+              readonly authorization_params?: { readonly [x: string]: string }
+            }
         readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
       }
     }
@@ -1892,7 +1906,14 @@ export type Endpoint10_1Output = {
                     }
                   | undefined
                 readonly oauth?:
-                  false | { readonly client_id?: string | undefined; readonly scope?: string | undefined } | undefined
+                  | false
+                  | {
+                      readonly client_id?: string | undefined
+                      readonly client?: "workspace" | undefined
+                      readonly scope?: string | undefined
+                      readonly authorization_params?: { readonly [x: string]: string } | undefined
+                    }
+                  | undefined
                 readonly sigv4?:
                   | { readonly service: string; readonly region?: (string & Brand.Brand<"AwsRegion">) | undefined }
                   | undefined
@@ -2070,7 +2091,14 @@ export type Endpoint10_2Output = {
                     }
                   | undefined
                 readonly oauth?:
-                  false | { readonly client_id?: string | undefined; readonly scope?: string | undefined } | undefined
+                  | false
+                  | {
+                      readonly client_id?: string | undefined
+                      readonly client?: "workspace" | undefined
+                      readonly scope?: string | undefined
+                      readonly authorization_params?: { readonly [x: string]: string } | undefined
+                    }
+                  | undefined
                 readonly sigv4?:
                   | { readonly service: string; readonly region?: (string & Brand.Brand<"AwsRegion">) | undefined }
                   | undefined
