@@ -445,6 +445,7 @@ export type ModelManagement = {
   isPreferredDefault: boolean
   isEffectiveDefault: boolean
   unavailableReason?:
+    | "installation-denied"
     | "provider-inactive"
     | "provider-disabled"
     | "region-unsupported"
@@ -3128,6 +3129,7 @@ export type InstallationAdminRevokeOutput = InstallationAdminList
 
 export type InstallationPolicyGetOutput = {
   providers?: { allow?: Array<string & Brand.Brand<"Provider.Name">> }
+  models?: { deny: Array<string> }
   plugins?: "off" | { allow: Array<string> }
   websearch?: "off" | { allow: Array<string & Brand.Brand<"WebSearch.ID">> }
   share?: "off"
@@ -3139,6 +3141,7 @@ export type InstallationPolicyGetOutput = {
 export type InstallationPolicyUpdateInput = {
   readonly providers?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
     readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
@@ -3146,8 +3149,19 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   }["providers"]
+  readonly models?: {
+    readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
+    readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
+    readonly share?: "off"
+    readonly provisioning?: "open" | "invite-only"
+    readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+  }["models"]
   readonly plugins?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
     readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
@@ -3157,6 +3171,7 @@ export type InstallationPolicyUpdateInput = {
   }["plugins"]
   readonly websearch?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
     readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
@@ -3166,6 +3181,7 @@ export type InstallationPolicyUpdateInput = {
   }["websearch"]
   readonly share?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
     readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
@@ -3175,6 +3191,7 @@ export type InstallationPolicyUpdateInput = {
   }["share"]
   readonly provisioning?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
     readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
@@ -3184,6 +3201,7 @@ export type InstallationPolicyUpdateInput = {
   }["provisioning"]
   readonly invitations?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
     readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
@@ -3193,6 +3211,7 @@ export type InstallationPolicyUpdateInput = {
   }["invitations"]
   readonly deployment?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
     readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
@@ -3204,6 +3223,7 @@ export type InstallationPolicyUpdateInput = {
 
 export type InstallationPolicyUpdateOutput = {
   providers?: { allow?: Array<string & Brand.Brand<"Provider.Name">> }
+  models?: { deny: Array<string> }
   plugins?: "off" | { allow: Array<string> }
   websearch?: "off" | { allow: Array<string & Brand.Brand<"WebSearch.ID">> }
   share?: "off"
@@ -3415,6 +3435,7 @@ export type ApiConfigGetOutput = {
     disabled: Array<{ provider: string & Brand.Brand<"Provider.Name">; id: string }>
     seen: Array<{ provider: string & Brand.Brand<"Provider.Name">; id: string }>
     initialized: Array<string & Brand.Brand<"Provider.Name">>
+    denied?: Array<string>
   }
 }
 
@@ -5240,6 +5261,7 @@ export type ApiConfigUpdateOutput = {
     disabled: Array<{ provider: string & Brand.Brand<"Provider.Name">; id: string }>
     seen: Array<{ provider: string & Brand.Brand<"Provider.Name">; id: string }>
     initialized: Array<string & Brand.Brand<"Provider.Name">>
+    denied?: Array<string>
   }
 }
 
@@ -5361,6 +5383,7 @@ export type ApiConfigRefreshOutput = {
     disabled: Array<{ provider: string & Brand.Brand<"Provider.Name">; id: string }>
     seen: Array<{ provider: string & Brand.Brand<"Provider.Name">; id: string }>
     initialized: Array<string & Brand.Brand<"Provider.Name">>
+    denied?: Array<string>
   }
 }
 

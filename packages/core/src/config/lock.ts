@@ -65,8 +65,12 @@ export const applyLock = (info: Config.Info, policy: Installation.Policy): Confi
   }
   if (policy.share === "off") plugins = (plugins ?? []).filter((entry) => !sharePlugin(pluginPackage(entry)))
   const websearch = lockWebSearch(info.websearch, policy.websearch)
+  // Model Denial comes only from the Installation Policy, never from the Workspace's own document.
+  const { denied: _, ...modelPolicy } = info.model_policy
+  const deny = policy.models?.deny
   return {
     ...info,
+    model_policy: deny === undefined || deny.length === 0 ? modelPolicy : { ...modelPolicy, denied: [...deny] },
     ...(providers === undefined ? {} : { providers }),
     ...(plugins === undefined ? {} : { plugins }),
     ...(websearch === undefined ? {} : { websearch }),
