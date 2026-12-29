@@ -59,4 +59,27 @@ describe("OutboundMCPSettings", () => {
     expect(await refused({ headers: { "Bad Name": "x" } })).toContain("Invalid header name")
     expect(await refused({ headers: { X: "a\r\nInjected: 1" } })).toContain("line break")
   })
+
+  it("saves a Workspace OAuth client with authorization parameters and refuses ones the flow owns", async () => {
+    const writes: Array<readonly [string, unknown]> = []
+    const config = {
+      mcp: { update: () => Effect.die("unused"), put: (name: string, server: unknown) => Effect.sync(() => { writes.push([name, server]); return {} as never }) },
+    } as unknown as Config.Interface
+    const put = (oauth: OutboundMCPSettings.PutInput["oauth"]) =>
+      Effect.runPromiseExit(OutboundMCPSettings.put(config, { name: "google", url: "https://gmailmcp.googleapis.com/mcp/v1", oauth }, system))
+    const refusal = async (oauth: OutboundMCPSettings.PutInput["oauth"]) => {
+      const exit = await put(oauth)
+      expect(exit._tag).toBe("Failure")
+      return exit._tag === "Failure" ? JSON.stringify(exit.cause) : ""
+    }
+
+    const oauth = { client: "workspace", scope: "openid", authorization_params: { access_type: "offline", prompt: "consent" } } as const
+    expect(await put(oauth)).toMatchObject({ _tag: "Success" })
+    expect(writes).toEqual([["google", { type: "remote", url: "https://gmailmcp.googleapis.com/mcp/v1", oauth }]])
+
+    expect(await refusal({ client: "workspace", client_id: "public" })).toContain("either oauth.client_id or oauth.client")
+    for (const name of ["redirect_uri", "client_secret", "State", "resource"])
+      expect(await refusal({ authorization_params: { [name]: "x" } })).toContain(`OAuth sets ${name} itself`)
+    expect(writes).toHaveLength(1)
+  })
 })

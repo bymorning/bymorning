@@ -8,6 +8,7 @@ import {
 } from "@modelcontextprotocol/client"
 import type { ConfigMCP } from "@bymorning/schema/config/mcp"
 import { ID, OAuth } from "@bymorning/schema/credential"
+import type { Form } from "@bymorning/schema/form"
 import { Integration } from "@bymorning/schema/integration"
 import { Effect, FiberSet, Schema } from "effect"
 import { request } from "./http.js"
@@ -30,6 +31,29 @@ class ProviderError extends Schema.TaggedError<ProviderError>()("McpOAuth.Provid
 export const identity = (name: string, url: string) =>
   `mcp-${createHash("sha256").update(name).update("\0").update(url).digest("hex")}`
 
+/** The client a Workspace administrator saves for a server with `oauth.client: "workspace"`. */
+export const clientFields = [
+  { key: "client_id", type: "string", title: "OAuth client ID", required: true },
+  { key: "client_secret", type: "string", title: "OAuth client secret", required: true, secret: true },
+] satisfies Form.Fields
+
+const workspaceClient = (config: ConfigMCP.Remote) => oauthConfig(config)?.client === "workspace"
+
+/**
+ * The saved Workspace client as SDK client information. The SDK authenticates
+ * the token request with it, so ByMorning never registers a client.
+ */
+const savedClient = (answer: Form.Answer): Effect.Effect<OAuthClientInformationMixed, ProviderError> => {
+  const id = answer.client_id
+  const secret = answer.client_secret
+  return typeof id === "string" && id !== "" && typeof secret === "string" && secret !== ""
+    ? Effect.succeed({ client_id: id, client_secret: secret })
+    : Effect.fail(new ProviderError({ cause: new Error("The server's OAuth client configuration is incomplete") }))
+}
+
+const clientState = (config: ConfigMCP.Remote, answer: Form.Answer): Effect.Effect<ProviderState, ProviderError> =>
+  workspaceClient(config) ? Effect.map(savedClient(answer), (client) => ({ client })) : Effect.succeed({})
+
 export const register = Effect.fn("McpOAuth.register")(function* (
   integration: IntegrationService.Interface,
   callbackService: IntegrationOAuthCallback.Interface,
@@ -47,12 +71,18 @@ export const register = Effect.fn("McpOAuth.register")(function* (
     })
     editor.method.update({
       integrationID: Integration.ID.make(integrationID),
-      method: { id: Integration.MethodID.make(methodID), type: "oauth", label: "OAuth" },
-      authorize: () =>
+      method: {
+        id: Integration.MethodID.make(methodID),
+        type: "oauth",
+        label: "OAuth",
+        ...(workspaceClient(config) ? { client: clientFields } : {}),
+      },
+      authorize: (_answer, clientAnswer) =>
         Effect.gen(function* () {
+          const client = yield* clientState(config, clientAnswer)
           // The host callback capability is supplied by the member-bound graph.
           const callback = yield* callbackService.register(owner)
-          const state = makeAuthorizeState(callback)
+          const state = { ...makeAuthorizeState(callback), ...client }
           const provider = makeProvider(
             config,
             callback.callbackURI,
@@ -88,14 +118,14 @@ export const register = Effect.fn("McpOAuth.register")(function* (
               Effect.flatMap(() =>
                 state.tokens === undefined
                   ? Effect.fail(new ProviderError({ cause: new Error("MCP OAuth token exchange returned no tokens") }))
-                  : Effect.succeed(toCredential(state.tokens, state.clientInformation, state.discoveryState)),
+                  : Effect.succeed(toCredential(state.tokens, registeredClient(state), state.discoveryState)),
               ),
             ),
           }
         }),
-      refresh: (credential) =>
+      refresh: (credential, clientAnswer) =>
         Effect.gen(function* () {
-          const state: ProviderState = {}
+          const state = yield* clientState(config, clientAnswer)
           const provider = makeProvider(
             config,
             "https://invalid.local",
@@ -109,7 +139,7 @@ export const register = Effect.fn("McpOAuth.register")(function* (
             auth(provider, { serverUrl: config.url, scope: oauthConfig(config)?.scope, fetchFn: request }),
           )
           if (state.tokens === undefined) return credential
-          return toCredential(state.tokens, state.clientInformation, state.discoveryState, credential.refresh)
+          return toCredential(state.tokens, registeredClient(state), state.discoveryState, credential.refresh)
         }),
     })
   })
@@ -130,7 +160,17 @@ export const connectionProvider = Effect.fn("McpOAuth.connectionProvider")(funct
   // classifies the remote 401; starting a second ephemeral SDK auth flow here
   // would register a client that the subsequent hosted attempt cannot reuse.
   if (credential === undefined) return undefined
-  const state: ProviderState = {}
+  // A refresh during this connection authenticates as the client saved now;
+  // removing it makes the next refresh fail rather than fall back to registration.
+  const answer = workspaceClient(config)
+    ? yield* credentials.client
+        .resolve(
+          { integrationID: Integration.ID.make(integrationID), methodID: Integration.MethodID.make(methodID) },
+          clientFields,
+        )
+        .pipe(Effect.mapError((cause) => new ProviderError({ cause })))
+    : {}
+  const state = yield* clientState(config, answer)
   const provider = makeProvider(
     config,
     "https://invalid.local",
@@ -152,6 +192,8 @@ export const connectionProvider = Effect.fn("McpOAuth.connectionProvider")(funct
 })
 
 type ProviderState = {
+  /** A configured client: never registered, never written to the credential. */
+  client?: OAuthClientInformationMixed
   authorizationURL?: URL
   codeVerifier?: string
   tokens?: OAuthTokens
@@ -182,11 +224,10 @@ export function makeProvider(
   const state = initialState
   const metadata = credential?.metadata
   const configured = oauthConfig(config)
-  state.clientInformation = configured?.client_id
-    ? { client_id: configured.client_id }
-    : isRecord(metadata?.clientInformation)
-      ? (metadata.clientInformation as OAuthClientInformationMixed)
-      : undefined
+  if (configured?.client_id) state.client = { client_id: configured.client_id }
+  state.clientInformation = isRecord(metadata?.clientInformation)
+    ? (metadata.clientInformation as OAuthClientInformationMixed)
+    : undefined
   state.discoveryState = isRecord(metadata?.discoveryState)
     ? (metadata.discoveryState as unknown as OAuthDiscoveryState)
     : undefined
@@ -202,7 +243,7 @@ export function makeProvider(
       ...(configured?.scope ? { scope: configured.scope } : {}),
     },
     state: () => stateValue,
-    clientInformation: () => currentState().clientInformation,
+    clientInformation: () => currentState().client ?? currentState().clientInformation,
     saveClientInformation: async (value) => {
       const state = currentState()
       state.clientInformation = value
@@ -225,6 +266,9 @@ export function makeProvider(
       await persistState(state, persistence, runtime)
     },
     redirectToAuthorization: (url) => {
+      // Reserved parameters were refused when the configuration was read.
+      for (const [name, value] of Object.entries(configured?.authorization_params ?? {}))
+        url.searchParams.set(name, value)
       currentState().authorizationURL = url
     },
     saveCodeVerifier: (value) => {
@@ -267,7 +311,7 @@ async function persistState(
 ) {
   if (persistence === undefined || state.credential === undefined || state.tokens === undefined) return
   const previous = state.credential
-  const next = toCredential(state.tokens, state.clientInformation, state.discoveryState, previous.refresh)
+  const next = toCredential(state.tokens, registeredClient(state), state.discoveryState, previous.refresh)
   // v2 can replay the credential that won a concurrent rotation after the
   // losing flow has reloaded it. It is already durable; avoid turning that
   // replay into a second compare-and-swap write.
@@ -302,6 +346,9 @@ const sameCredential = (left: OAuth, right: OAuth) =>
   left.refresh === right.refresh &&
   left.expires === right.expires &&
   JSON.stringify(left.metadata) === JSON.stringify(right.metadata)
+
+/** Client information to keep with the credential: only a dynamically registered client. */
+const registeredClient = (state: ProviderState) => (state.client === undefined ? state.clientInformation : undefined)
 
 function oauthConfig(config: ConfigMCP.Remote) {
   return typeof config.oauth === "object" ? config.oauth : undefined

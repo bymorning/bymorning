@@ -279,7 +279,7 @@ Each key under `mcp.servers` names one remote Streamable HTTP server and its Too
 | `type` | Required | Must be `remote`. |
 | `url` | Required | String containing an absolute `http:` or `https:` Streamable HTTP endpoint. The update schema accepts any string, but connection fails for an invalid URL or unsupported protocol. |
 | `headers` | None | String-to-string headers added to transport requests. `${NAME}` asks each member for their own value and `${member.email}` uses the member's verified email; both require `oauth: false`. See [Member values](/agent/outbound-mcp#member-values). |
-| `oauth` | Enabled | Omit for default OAuth discovery. Use `{ client_id?, scope? }` to customize it, or `false` for another authentication policy. |
+| `oauth` | Enabled | Omit for default OAuth discovery. Use `{ client_id?, client?, scope?, authorization_params? }` to customize it, or `false` for another authentication policy. `client_id` names a public client; `client: "workspace"` uses a confidential client that an administrator saves on the server's Integration. Set one, not both. `authorization_params` adds non-secret parameters to the authorization request, such as `access_type`; parameters the flow sets itself, such as `redirect_uri` and `scope`, are refused. See [MCP](/developer-reference/integration-authentication#mcp). |
 | `codemode` | `true` | Set `false` to disable Code Mode for imported Tools. |
 | `enabled` | Enabled | `false` disables the saved server. |
 | `disabled` | `false` | `true` disables the saved server. It wins even if `enabled` is `true`. |

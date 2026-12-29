@@ -27,10 +27,12 @@ export const kind = (config: ConfigMCP.Remote): Kind => {
   if (found.error !== undefined) return { type: "invalid", message: found.error }
   const personal = found.member.length > 0 || found.builtin.length > 0
   if (config.sigv4 !== undefined) return sigv4(config, config.sigv4, personal)
-  if (config.oauth !== false)
-    return personal
-      ? { type: "invalid", message: "A server cannot combine OAuth with member values; set oauth to false" }
-      : { type: "oauth" }
+  if (config.oauth !== false) {
+    if (personal)
+      return { type: "invalid", message: "A server cannot combine OAuth with member values; set oauth to false" }
+    const problem = ConfigMCP.oauthProblem(config.oauth)
+    return problem === undefined ? { type: "oauth" } : { type: "invalid", message: problem }
+  }
   return personal ? { type: "values", member: found.member, builtin: found.builtin } : { type: "none" }
 }
 

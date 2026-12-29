@@ -20,11 +20,45 @@ export interface Timeout extends Schema.Schema.Type<typeof Timeout> {}
 export const OAuth = Schema.Union([
   Schema.Literal(false),
   Schema.Struct({
+    /** A public client ID, for an authorization server without Dynamic Client Registration. */
     client_id: Schema.String.pipe(optional),
+    /**
+     * `"workspace"`: a Workspace administrator saves the client ID and secret on
+     * the server's Integration, for an authorization server that accepts only
+     * pre-registered confidential clients.
+     */
+    client: Schema.Literal("workspace").pipe(optional),
     scope: Schema.String.pipe(optional),
+    /** Non-secret parameters added to the authorization request, such as `access_type`. */
+    authorization_params: Schema.Record(Schema.String, Schema.String).pipe(optional),
   }),
 ])
 export type OAuth = typeof OAuth.Type
+
+/** Authorization request parameters the OAuth flow sets itself. */
+export const authorizationReserved = [
+  "client_id",
+  "client_secret",
+  "redirect_uri",
+  "response_type",
+  "state",
+  "scope",
+  "code_challenge",
+  "code_challenge_method",
+  "resource",
+] as const
+
+/** Why a server's OAuth settings cannot be used, if they cannot. */
+export const oauthProblem = (oauth: OAuth | undefined): string | undefined => {
+  if (oauth === undefined || oauth === false) return undefined
+  if (oauth.client !== undefined && oauth.client_id !== undefined)
+    return "Set either oauth.client_id or oauth.client, not both"
+  const reserved = Object.keys(oauth.authorization_params ?? {}).find((name) =>
+    (authorizationReserved as readonly string[]).includes(name.toLowerCase()),
+  )
+  if (reserved !== undefined) return `OAuth sets ${reserved} itself; remove it from oauth.authorization_params`
+  return undefined
+}
 
 /** AWS Signature Version 4 authentication for a server that accepts only signed requests. */
 export const Sigv4 = Schema.Struct({
