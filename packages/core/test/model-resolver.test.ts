@@ -491,7 +491,7 @@ describe("Bedrock FIPS endpoint selection", () => {
       return prepared.request.url
     })
 
-  it.effect("Claude's Anthropic Messages transport is invoke unless BEDROCK_CLAUDE_TRANSPORT is mantle, FIPS or not", () =>
+  it.effect("Claude's Anthropic Messages transport is invoke unless BEDROCK_CLAUDE_TRANSPORT=mantle", () =>
     Effect.gen(function* () {
       const previous = process.env.BEDROCK_CLAUDE_TRANSPORT
       try {
