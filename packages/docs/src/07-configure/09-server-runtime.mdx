@@ -76,8 +76,9 @@ Partial groups do not create an environment Connection. When both groups are com
 - When Bedrock activation is `enabled` and no saved or complete environment Connection exists, Bedrock uses the deployment's AWS credential chain, including ECS task credentials. It resolves temporary credentials for each signed request.
 - Set `AWS_REGION` or `AWS_DEFAULT_REGION` to a commercial or GovCloud AWS region; the default is `us-east-1`.
 - AWS determines Model access and regional availability. A failed selected Connection does not fall back to another identity.
+- Set `BEDROCK_CLAUDE_TRANSPORT` to `mantle` or `invoke` to choose where Anthropic Messages requests for Claude go. It defaults to `invoke`, because Bedrock model invocation logging does not capture Mantle calls; the server refuses to start with any other value. See [Bedrock](/configure/models#bedrock).
 
-Grant `bedrock:InvokeModelWithResponseStream` for Converse inference (the Gateway calls `ConverseStream`, which IAM authorizes under that action) and `bedrock-mantle:CreateInference` for Mantle. The bundled AWS task declaration includes these actions and also `bedrock:InvokeModel`, which the Gateway does not call.
+Grant `bedrock:InvokeModelWithResponseStream` for Converse inference (the Gateway calls `ConverseStream`, which IAM authorizes under that action), `bedrock-mantle:CreateInference` for Mantle, and `bedrock:InvokeModel` for Claude through InvokeModel. The bundled AWS task declaration includes all three.
 
 ## Deploy
 

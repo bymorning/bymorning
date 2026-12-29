@@ -14,14 +14,15 @@ export interface Input {
   readonly connection: BedrockConnection
   readonly canonicalOrigin: string
   readonly plannedOrigin: string
-  readonly apiID: string
-  readonly path?: string
+  /** Request paths this middleware signs; any other request passes through unsigned. */
+  readonly paths: ReadonlyArray<string>
   readonly service?: "bedrock" | "bedrock-mantle"
+  /** Bedrock Mantle paths this middleware also signs, on Mantle's own origin, with service `bedrock-mantle`. */
+  readonly mantle?: { readonly origin: string; readonly paths: ReadonlyArray<string> }
 }
 
 /** A credential or connection failure, which the Session shows as an Amazon Bedrock authentication failure. */
-const unauthenticated = (message: string) =>
-  new Provider.FailureError({ cause: message, message, category: "auth" })
+const unauthenticated = (message: string) => new Provider.FailureError({ cause: message, message, category: "auth" })
 
 /** A request this middleware cannot authenticate as built. */
 const invalidRequest = (message: string) =>
@@ -34,13 +35,19 @@ export const middleware =
   (input: Input): HttpMiddleware =>
   (request, handler) => {
     const physical = HttpClientRequest.toUrl(request)
-    if (Option.isNone(physical))
-      return Effect.fail(invalidRequest("Amazon Bedrock request URL is invalid"))
+    if (Option.isNone(physical)) return Effect.fail(invalidRequest("Amazon Bedrock request URL is invalid"))
+    const target =
+      physical.value.origin === input.canonicalOrigin && input.paths.includes(physical.value.pathname)
+        ? (input.service ?? "bedrock")
+        : input.mantle !== undefined &&
+            physical.value.origin === input.mantle.origin &&
+            input.mantle.paths.includes(physical.value.pathname)
+          ? "bedrock-mantle"
+          : undefined
     if (
       input.plannedOrigin !== input.canonicalOrigin ||
-      physical.value.origin !== input.canonicalOrigin ||
+      target === undefined ||
       request.method !== "POST" ||
-      physical.value.pathname !== (input.path ?? `/model/${encodeURIComponent(input.apiID)}/converse-stream`) ||
       physical.value.search !== ""
     )
       return handler(request)
@@ -63,8 +70,7 @@ export const middleware =
           active.type !== "regional-deployment")
       )
         return yield* unauthenticated("Amazon Bedrock connection is unavailable")
-      if (active.region !== input.region)
-        return yield* unauthenticated("Amazon Bedrock connection region changed")
+      if (active.region !== input.region) return yield* unauthenticated("Amazon Bedrock connection region changed")
       const sameConnection =
         input.connection.type === "credential"
           ? active.type === "regional-credential" &&
@@ -96,7 +102,7 @@ export const middleware =
         url: physical.value.toString(),
         headers: { ...unsigned.headers, "content-type": "application/json" },
         body,
-        service: input.service ?? "bedrock",
+        service: target,
         region: credential.region,
         credential,
       }).pipe(Effect.mapError(() => unauthenticated("Amazon Bedrock request signing failed")))

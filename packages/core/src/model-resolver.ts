@@ -78,6 +78,21 @@ export class Service extends Context.Service<Service, Interface>()("@bymorning/c
  */
 const useFipsEndpoint = () => process.env.AWS_USE_FIPS_ENDPOINT?.toLowerCase() === "true"
 
+/** How the LLM Gateway sends Anthropic Messages requests for Claude on Amazon Bedrock. */
+export type ClaudeTransport = "mantle" | "invoke"
+
+/**
+ * BEDROCK_CLAUDE_TRANSPORT selects the Bedrock endpoint for Anthropic Messages requests to Claude:
+ * `mantle` (the Anthropic Messages API on Bedrock Mantle) or `invoke` (InvokeModel on Bedrock
+ * Runtime). Unset, it is `invoke`, because Bedrock model invocation logging does not capture Mantle
+ * calls. The host refuses any other value at startup.
+ */
+export const claudeTransport = (): ClaudeTransport =>
+  process.env.BEDROCK_CLAUDE_TRANSPORT === "mantle" ? "mantle" : "invoke"
+
+/** Bedrock Mantle's Anthropic Messages path. */
+export const mantlePath = "/anthropic/v1/messages"
+
 /**
  * Endpoint override for in-process-signed Bedrock model traffic, which never
  * passes through an AWS SDK client and so never sees the SDK's own
@@ -206,12 +221,22 @@ export const layer = Layer.effect(
               connection: plan.routing.connection,
               canonicalOrigin: urls.canonical.origin,
               plannedOrigin: urls.planned.origin,
-              apiID: selection.info.apiID,
-              path:
+              paths:
                 selected.route.protocol === "bedrock-converse"
-                  ? `/model/${encodeURIComponent(selection.info.apiID)}/converse-stream`
-                  : "/v1/responses",
+                  ? ["converse-stream", "invoke", "invoke-with-response-stream"].map(
+                      (action) => `/model/${encodeURIComponent(selection.info.apiID)}/${action}`,
+                    )
+                  : ["/v1/responses"],
               service: selected.route.protocol === "bedrock-converse" ? "bedrock" : "bedrock-mantle",
+              // Anthropic Messages for Claude can also go to Mantle, which has its own origin.
+              ...(selected.route.protocol === "bedrock-converse"
+                ? {
+                    mantle: {
+                      origin: ProviderSchema.bedrockMantleAPI(plan.routing.region),
+                      paths: [mantlePath],
+                    },
+                  }
+                : {}),
             })
            : (request, handler) => {
               const auth = plan.authentication
