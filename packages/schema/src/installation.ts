@@ -114,7 +114,7 @@ export const admitsDeployment = (policy: Policy, url: URL): boolean =>
 export const matchesModel = (pattern: ModelPattern, apiID: string): boolean => {
   // Match segments left to right, each at its earliest place, so the time stays linear in the name. A backtracking
   // RegExp built from the pattern takes seconds on a few stars, and this runs for every Model on every listing.
-  const [first, ...rest] = pattern.toLowerCase().split("*")
+  const [first = "", ...rest] = pattern.toLowerCase().split("*")
   const name = apiID.toLowerCase()
   if (rest.length === 0) return name === first
   const last = rest.pop()!
