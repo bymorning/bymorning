@@ -248,7 +248,9 @@ export const layer = Layer.effect(
               if (auth.type === "none") return handler(request)
               const physical = HttpClientRequest.toUrl(request)
               if (Option.isNone(physical))
-                return Effect.fail(new Provider.FailureError({ cause: "Provider request URL is invalid" }))
+                return Effect.fail(
+                  new Provider.FailureError({ cause: "Provider request URL is invalid", category: "invalid-request" }),
+                )
               if (urls.planned.origin !== urls.canonical.origin || physical.value.origin !== urls.canonical.origin)
                 return handler(request)
               return Effect.gen(function* () {

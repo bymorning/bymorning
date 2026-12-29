@@ -19,7 +19,7 @@ import { Context, Effect, Layer, Option, Schema, Stream } from "effect"
 import type { HttpClientRequest } from "effect/http"
 import type { Model } from "./model.js"
 import { Integration } from "./integration.js"
-import { nativeRegistry, registry } from "./provider/registry.js"
+import { displayName, nativeRegistry, registry } from "./provider/registry.js"
 import { sourceProviders } from "./provider/source.js"
 import { Diagnostics } from "./provider/diagnostics.js"
 import { makeGlobalNode } from "@bymorning/util/effect/app-node"
@@ -153,7 +153,7 @@ const make = (client: Client) =>
               input.http(request, (hooked) => input.authentication(hooked, (authenticated) => {
                 diagnostics.capture(authenticated)
                 return handler(authenticated)
-              }))
+              }).pipe(Effect.mapError((error) => error instanceof FailureError ? authenticationFailure(error, input) : error)))
             return client.stream(
               ai.request({
                 model: runtimeModel,
@@ -181,7 +181,11 @@ const make = (client: Client) =>
         Stream.flattenIterable,
         Stream.mapError((cause) => {
           if (cause instanceof FailureError || cause instanceof ContextOverflowError) return cause
-          const failure = cause instanceof AIError ? diagnostics.error(cause) : cause
+          // The AI layer reports a failure raised by request middleware as a Transport error caused by it. Take that
+          // failure before redaction, which drops the cause.
+          const failure = cause instanceof AIError
+            ? cause.reason.cause instanceof FailureError ? cause.reason.cause : diagnostics.error(cause)
+            : cause
           return isContextOverflow(failure) ? new ContextOverflowError({ cause: failure }) : providerFailure(
             failure, input, cause instanceof AIError && diagnostics.truncated(cause),
           )
@@ -258,7 +262,33 @@ const ProviderErrorBody = Schema.fromJsonString(
   }),
 )
 
+/**
+ * Request authentication failed before the Provider was reached. It is an `auth` failure unless the middleware
+ * classified it. When the middleware gave no message, its "Provider ..." cause becomes the message, naming the
+ * Provider.
+ */
+function authenticationFailure(failure: FailureError, input: StreamInput) {
+  const name = displayName(input.selection.info.provider)
+  return new FailureError({
+    cause: failure.cause,
+    // An unset message reads as the empty Error message.
+    message: failure.message || (typeof failure.cause === "string"
+      ? failure.cause.replace(/^Provider\b/, name)
+      : `${name} credentials are unavailable`),
+    category: failure.category ?? "auth",
+  })
+}
+
 function providerFailure(cause: unknown, input: StreamInput, bodyTruncated = false) {
+  // Request middleware failed before the Provider was reached: keep its own message and category.
+  if (cause instanceof FailureError)
+    return new FailureError({
+      cause: cause.cause,
+      ...(cause.message ? { message: cause.message } : {}),
+      ...(cause.category === undefined ? {} : { category: cause.category }),
+      provider: input.selection.info.provider,
+      model: input.selection.info.apiID,
+    })
   if (!(cause instanceof AIError))
     return new FailureError({
       cause,

@@ -73,7 +73,7 @@ describe("Cipher KMS backend", () => {
     }),
   )
 
-  it.effect("[SEC-CRYPT-11] names only the configured ARN to KMS Decrypt, never the envelope's key identity", () =>
+  it.effect("[SEC-CRYPT-15] names only the configured ARN to KMS Decrypt, never the envelope's key identity", () =>
     Effect.gen(function* () {
       const mock = mockKMS()
       const backend = yield* kms({ arn, client: mock.client })
