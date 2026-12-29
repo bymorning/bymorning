@@ -24,11 +24,13 @@ export interface Options extends Pick<TestApp.Input, "plugins"> {
   readonly deployment?: Deployment
   /** Bedrock Models to enable; defaults to `model`. */
   readonly models?: ReadonlyArray<string>
+  /** BEDROCK_CLAUDE_TRANSPORT; unset by default. */
+  readonly claudeTransport?: "mantle" | "invoke"
 }
 
 /**
- * Process environment read by Core's FIPS endpoint selection, restored when the
- * scope closes.
+ * Process environment read by Core's FIPS endpoint and Claude transport selection,
+ * restored when the scope closes.
  */
 const environment = (values: Readonly<Record<string, string>>) =>
   Effect.acquireRelease(
@@ -61,6 +63,7 @@ export const make = Effect.fn("Bedrock.make")(function* (options: Options = {}) 
   const upstream = yield* TestBedrock.make()
   const { deployment: chain } = options
   if (chain) yield* environment({ AWS_USE_FIPS_ENDPOINT: chain.fips === true ? "true" : "false" })
+  if (options.claudeTransport) yield* environment({ BEDROCK_CLAUDE_TRANSPORT: options.claudeTransport })
   const app = yield* TestApp.make({
     ...(options.plugins === undefined ? {} : { plugins: options.plugins }),
     outbound: upstream.outbound,

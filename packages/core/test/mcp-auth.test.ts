@@ -21,8 +21,18 @@ import { AwsCredential } from "../src/aws-credential.js"
 import { installationOf } from "./fixture/installation.js"
 import { GoogleCredential } from "../src/google-credential.js"
 
+/** Saved Workspace OAuth clients, keyed like the real store; a declared client that was never saved is missing. */
+const clients = new Map<string, Credential.ClientKey & { readonly answer: Record<string, string> }>()
+const clientKey = (key: Credential.ClientKey) => `${key.integrationID}\0${key.methodID}`
 const client: Credential.Client = {
-  configured: () => Effect.succeed([]), resolve: () => Effect.succeed({}), put: () => Effect.void, remove: () => Effect.succeed(false),
+  configured: (keys) => Effect.succeed(keys.filter((key) => clients.has(clientKey(key)))),
+  resolve: (key, fields) => {
+    if (fields === undefined) return Effect.succeed({})
+    const saved = clients.get(clientKey(key))
+    return saved === undefined ? Effect.fail(new Credential.MissingError(key)) : Effect.succeed(saved.answer)
+  },
+  put: (key, _fields, answer) => Effect.sync(() => { clients.set(clientKey(key), { ...key, answer: answer as Record<string, string> }) }),
+  remove: (key) => Effect.sync(() => clients.delete(clientKey(key))),
 }
 
 const credentialLayer = Layer.effect(Credential.Service, Effect.gen(function* () {
@@ -48,7 +58,15 @@ const credentialLayer = Layer.effect(Credential.Service, Effect.gen(function* ()
       if (current?.value.type !== "oauth" || current.value.access !== expected.access || current.value.refresh !== expected.refresh) return false
       values.delete(id); return true
     }),
-    refreshOAuth: () => Effect.die("unused"), remove: (id) => Effect.sync(() => { values.delete(id) }),
+    // Unserialized: these tests never refresh one credential concurrently through the Integration.
+    refreshOAuth: (id, expiresBefore, refresh) => Effect.gen(function* () {
+      const current = values.get(id)
+      if (current?.value.type !== "oauth") return undefined
+      if (current.value.expires > expiresBefore) return current.value
+      const value = yield* refresh(current.value)
+      values.set(id, new Credential.Info({ ...current, value })); return value
+    }),
+    remove: (id) => Effect.sync(() => { values.delete(id) }),
     discard: () => Effect.void,
     connected: () => Effect.succeed([]),
   })
@@ -98,6 +116,96 @@ describe("Mcp OAuth", () => {
       yield* Fiber.join(revoked)
       expect((yield* mcp.servers()).find((server) => server.name === "personal")?.status).toBe("needs_auth")
       expect(unrelated.authorizations.length).toBe(unrelatedRequests)
+    }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
+  )
+
+  it.effect("connects and refreshes through the Workspace-saved client of a server that registers no clients, and never stores its secret", () =>
+    Effect.gen(function* () {
+      const saved = { client_id: "workspace-client", client_secret: "workspace-secret" }
+      // The first access token expires at once, so connecting refreshes it.
+      const fixture = yield* server({ requireToken: "authorized", confidential: { ...saved, expiresIn: 1 } })
+      const integration = yield* Integration.Service
+      const credentials = yield* Credential.Service
+      const bus = yield* Bus.Service
+      const callbacks = yield* IntegrationOAuthCallback.Service
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: callbacks, owner, bus })
+      yield* mcp.transform((editor) => {
+        editor.set("workspace", {
+          type: "remote",
+          url: fixture.url,
+          oauth: { client: "workspace", authorization_params: { access_type: "offline", prompt: "consent" } },
+        })
+      })
+      const integrationID = IntegrationSchema.ID.make(Mcp.identity("workspace", fixture.url))
+      const methodID = IntegrationSchema.MethodID.make("oauth")
+
+      const unsaved = yield* integration.oauth.connect({ integrationID, methodID }).pipe(Effect.flip)
+      expect(unsaved._tag).toBe("IntegrationOAuthClientConfiguration.NotConfiguredError")
+
+      yield* integration.client.put({ integrationID, methodID, answer: saved })
+      const attempt = yield* integration.oauth.connect({ integrationID, methodID })
+      const authorization = new URL(attempt.url)
+      expect(authorization.searchParams.get("client_id")).toBe("workspace-client")
+      expect(authorization.searchParams.get("access_type")).toBe("offline")
+      expect(authorization.searchParams.get("prompt")).toBe("consent")
+      expect(attempt.url).not.toContain("workspace-secret")
+
+      const changed = yield* (yield* bus.subscribe(McpEvent.ToolsChanged)).pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }))
+      expect(yield* callbacks.deliver({ state: authorization.searchParams.get("state") ?? "", code: "code" })).toBe(true)
+      yield* Fiber.join(changed)
+      expect((yield* mcp.servers()).find((server) => server.name === "workspace")?.status).toBe("connected")
+      expect(yield* mcp.callTool({ server: "workspace", name: "authenticated" })).toMatchObject({ content: [{ type: "text", text: "ok" }] })
+
+      const basic = `Basic ${Buffer.from("workspace-client:workspace-secret").toString("base64")}`
+      expect(fixture.registrations).toBe(0)
+      expect(fixture.tokens).toEqual([
+        { grant: "authorization_code", authorization: basic },
+        { grant: "refresh_token", authorization: basic },
+      ])
+      const stored = (yield* credentials.list(integrationID, "member"))[0]
+      expect(stored?.value).toMatchObject({ type: "oauth", access: "authorized", refresh: "rotated-refresh" })
+      expect(JSON.stringify(stored?.value)).not.toContain("workspace-secret")
+    }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
+  )
+
+  it.effect("refreshes a member connection through the Integration with client_secret_post, and refuses once the Workspace client is removed", () =>
+    Effect.gen(function* () {
+      const saved = { client_id: "post-client", client_secret: "post-secret" }
+      const fixture = yield* server({ requireToken: "authorized", confidential: { ...saved, method: "client_secret_post" } })
+      const integration = yield* Integration.Service
+      const credentials = yield* Credential.Service
+      const bus = yield* Bus.Service
+      const callbacks = yield* IntegrationOAuthCallback.Service
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: callbacks, owner, bus })
+      yield* mcp.transform((editor) => editor.set("post", { type: "remote", url: fixture.url, oauth: { client: "workspace" } }))
+      const integrationID = IntegrationSchema.ID.make(Mcp.identity("post", fixture.url))
+      const methodID = IntegrationSchema.MethodID.make("oauth")
+      yield* integration.client.put({ integrationID, methodID, answer: saved })
+      const expired = Credential.OAuth.make({ type: "oauth", methodID, access: "expired", refresh: "authorized-refresh", expires: 1 })
+      const created = yield* credentials.create({ integrationID, scope: "member", value: expired })
+      const connection = yield* integration.connection.active(integrationID)
+      expect(connection).toMatchObject({ type: "credential", id: created.id })
+
+      expect(yield* integration.connection.resolve(connection!)).toMatchObject({ type: "oauth", access: "authorized", refresh: "rotated-refresh" })
+      expect(fixture.registrations).toBe(0)
+      expect(fixture.tokens).toEqual([{ grant: "refresh_token", authorization: "", body: saved }])
+      const refreshed = (yield* credentials.get(created.id, "member"))?.value
+      expect(refreshed).toMatchObject({ type: "oauth", access: "authorized" })
+      expect(JSON.stringify(refreshed)).not.toContain("post-secret")
+
+      // Expire it again, then remove the client: the refresh fails before any
+      // token or registration request, and the member's connection is kept.
+      yield* credentials.updateOAuth(created.id, { access: "authorized", refresh: "rotated-refresh" }, Credential.OAuth.make({ ...(refreshed as Credential.OAuth), expires: 1 }))
+      yield* integration.client.remove({ integrationID, methodID })
+      const failure = yield* integration.connection.resolve(connection!).pipe(Effect.flip)
+      expect(failure).toMatchObject({ _tag: "Integration.Authorization", cause: { _tag: "IntegrationOAuthClientConfiguration.NotConfiguredError" } })
+      expect(JSON.stringify(failure)).not.toContain("post-secret")
+      const reconnect = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: callbacks, owner, bus })
+      yield* reconnect.transform((editor) => editor.set("post", { type: "remote", url: fixture.url, oauth: { client: "workspace" } }))
+      expect((yield* reconnect.servers()).find((server) => server.name === "post")).toMatchObject({ status: "failed" })
+      expect(fixture.tokens).toHaveLength(1)
+      expect(fixture.registrations).toBe(0)
+      expect((yield* credentials.get(created.id, "member"))?.value).toMatchObject({ type: "oauth", refresh: "rotated-refresh" })
     }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
   )
 

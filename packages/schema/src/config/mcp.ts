@@ -20,11 +20,48 @@ export interface Timeout extends Schema.Schema.Type<typeof Timeout> {}
 export const OAuth = Schema.Union([
   Schema.Literal(false),
   Schema.Struct({
+    /** A public client ID, for an authorization server without Dynamic Client Registration. */
     client_id: Schema.String.pipe(optional),
+    /**
+     * `"workspace"`: a Workspace administrator saves the client ID and secret on
+     * the server's Integration, for an authorization server that accepts only
+     * pre-registered confidential clients.
+     */
+    client: Schema.Literal("workspace").pipe(optional),
     scope: Schema.String.pipe(optional),
+    /** Non-secret parameters added to the authorization request, limited to `authorizationParams`. */
+    authorization_params: Schema.Record(Schema.String, Schema.String).pipe(optional),
   }),
 ])
 export type OAuth = typeof OAuth.Type
+
+/**
+ * Authorization request parameters a server's OAuth settings may add: the
+ * optional ones Google documents for web server applications, plus OpenID
+ * Connect's `hd`. Anything else could replace a parameter the flow sets
+ * itself, directly or through a request object (`request`, `request_uri`).
+ */
+export const authorizationParams = [
+  "access_type",
+  "prompt",
+  "login_hint",
+  "hd",
+  "include_granted_scopes",
+  "enable_granular_consent",
+] as const
+
+/** Why a server's OAuth settings cannot be used, if they cannot. */
+export const oauthProblem = (oauth: OAuth | undefined): string | undefined => {
+  if (oauth === undefined || oauth === false) return undefined
+  if (oauth.client !== undefined && oauth.client_id !== undefined)
+    return "Set either oauth.client_id or oauth.client, not both"
+  const refused = Object.keys(oauth.authorization_params ?? {}).find(
+    (name) => !(authorizationParams as readonly string[]).includes(name),
+  )
+  if (refused !== undefined)
+    return `oauth.authorization_params cannot set ${refused}; allowed parameters are ${authorizationParams.join(", ")}`
+  return undefined
+}
 
 /** AWS Signature Version 4 authentication for a server that accepts only signed requests. */
 export const Sigv4 = Schema.Struct({

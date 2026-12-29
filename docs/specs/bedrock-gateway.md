@@ -17,8 +17,14 @@ Status: domain and declarative interface approved; implemented with application 
   signatures, proving automatic selection and refresh for both native packages.
 - Translation is intentionally strict. Unknown request fields, stored-response
   references, strict/server-side tools, and unrepresentable generation controls
-  are refused. Opaque signed/encrypted reasoning produces a translation failure
-  rather than silently dropping continuation state.
+  are refused. For Anthropic Messages callers, opaque signed/encrypted reasoning
+  produces a translation failure rather than silently dropping continuation
+  state. OpenAI and Google callers have no field for it: they receive the
+  reasoning text, and the unsigned reasoning they send back is left out of the
+  next request. Claude models that always think sign every reply, so refusing
+  would make them unusable from those formats.
+- Anthropic Messages requests for Claude do not use the translation: see
+  "Anthropic Messages to Claude" below.
 - Mantle IAM authorization uses `bedrock-mantle:CreateInference`, as documented
   in the [AWS Responses API prerequisites](https://docs.aws.amazon.com/bedrock/latest/userguide/bedrock-mantle.html#bedrock-mantle-prereq).
 
@@ -233,6 +239,78 @@ export interface Interface {
 types. The changed contract is discovery/invocation compatibility: Bedrock
 executions are offered through all four ingress formats. Existing public model
 IDs are retained. Cross-provider ID collision policy is not changed by translation.
+
+### Anthropic Messages to Claude
+
+An Anthropic Messages request (`/inference/anthropic/v1/messages`) for a Claude
+model on Bedrock (an API ID containing `anthropic.claude-`, which includes
+regional and `us-gov.` inference profiles) is not translated to Converse. Bedrock
+has two endpoints that take the Anthropic body, and `BEDROCK_CLAUDE_TRANSPORT`
+picks one:
+
+| `BEDROCK_CLAUDE_TRANSPORT` | Endpoint | Default |
+| :- | :- | :- |
+| `invoke` | Bedrock Runtime InvokeModel (`/model/{id}/invoke`, or `/invoke-with-response-stream` when streaming), on the FIPS hostname when `AWS_USE_FIPS_ENDPOINT=true` | Yes |
+| `mantle` | Bedrock Mantle `POST /anthropic/v1/messages` on `bedrock-mantle.<region>.api.aws`, which has no FIPS-designated hostname | No |
+
+The host refuses any other value at startup. Either way, caller fields that
+Converse cannot carry reach the model: cache breakpoints and their lifetimes,
+`thinking`, `output_config` (effort), signed `thinking` and `redacted_thinking`
+blocks, `context_management`, and mid-conversation system messages. Replies keep
+`signature_delta` events and cache token usage. Every other caller format, and
+every non-Claude Bedrock model, still uses the translation. Both endpoints are
+signed by the same Connection middleware as Converse (service `bedrock-mantle`
+for Mantle), so credentials are unchanged. The task role needs
+`bedrock-mantle:CreateInference` for `mantle` and `bedrock:InvokeModel` and
+`bedrock:InvokeModelWithResponseStream` for `invoke`, which the AWS installer
+already grants.
+
+Bedrock model invocation logging does not capture calls to `bedrock-mantle`;
+they appear only as CloudTrail data events. Many deployments treat the
+invocation log as their audit record, so `invoke` is the default and `mantle`
+is opt-in. With `AWS_USE_FIPS_ENDPOINT=true` and `mantle`, the host starts and
+its startup warning names Claude's Anthropic Messages traffic among the Mantle
+calls that keep the standard hostname.
+
+#### Mantle
+
+The caller's body and its `anthropic-version` and `anthropic-beta` headers are
+sent unchanged, except `model`, which becomes the foundation-model ID: Mantle
+answers "model does not exist" for system inference profile IDs. No other caller
+header is sent, because the request is signed with every header it carries.
+Replies, streams and errors are Mantle's own Anthropic responses, relayed
+unchanged. Mantle refuses an unsupported beta with an error that names it, and the
+gateway returns that error unchanged.
+
+#### InvokeModel
+
+The gateway changes the body only where Bedrock differs from the Messages API:
+
+- `model` and `stream` are removed; `anthropic_version` is `bedrock-2023-05-31`.
+- Betas from the `anthropic-beta` header and any `anthropic_beta` body field are
+  merged into the body's `anthropic_beta`, which is where InvokeModel reads them.
+  InvokeModel refuses an unknown beta with an error that does not name it, so a
+  client cannot recover by itself: only betas on the gateway's Bedrock list are
+  kept (`packages/gateway/src/llm-gateway/bedrock.ts`).
+- A dropped beta takes the fields it enables with it, because Bedrock refuses
+  them without the beta: `fast-mode` with `speed`, `dangerous-tool-use` with
+  `safeguards`, and `inline-tools` with `tool_addition` and `tool_removal`
+  message content blocks.
+- Top-level automatic caching (`cache_control`) is not offered on Bedrock. Its
+  breakpoint is placed on the last message's last block instead, as automatic
+  caching would, unless the request already has four breakpoints.
+- Server tools (web search, web fetch, code execution, advisor, MCP toolsets)
+  and the top-level fields for features Bedrock does not offer (`fallbacks`,
+  `inference_geo`, `mcp_servers`, `container`, `service_tier`) are removed. If
+  no tools remain, `tool_choice` is removed too.
+
+Anything removed is named in the `x-bymorning-dropped-fields` reply header
+(`fallbacks`, `tools.web_search`, `messages.tool_addition`,
+`anthropic-beta.claude-code-20250219`), and the request is sent without it; the
+gateway does not refuse the request. Bedrock's event-stream frames become
+Anthropic server-sent events, without Bedrock's
+`amazon-bedrock-invocationMetrics` field. Bedrock errors, before or during a
+stream, become Anthropic `error` bodies or events with the matching error type.
 
 ## Inputs, outputs, and typed failures
 

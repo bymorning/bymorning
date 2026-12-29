@@ -3665,10 +3665,34 @@
                                                   }
                                                 ]
                                               },
+                                              "client": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "enum": ["workspace"]
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
                                               "scope": {
                                                 "anyOf": [
                                                   {
                                                     "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "authorization_params": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                      "type": "string"
+                                                    }
                                                   },
                                                   {
                                                     "type": "null"
@@ -4640,10 +4664,34 @@
                                                   }
                                                 ]
                                               },
+                                              "client": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "enum": ["workspace"]
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
                                               "scope": {
                                                 "anyOf": [
                                                   {
                                                     "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "authorization_params": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                      "type": "string"
+                                                    }
                                                   },
                                                   {
                                                     "type": "null"
@@ -5505,8 +5553,18 @@
                                     "client_id": {
                                       "type": "string"
                                     },
+                                    "client": {
+                                      "type": "string",
+                                      "enum": ["workspace"]
+                                    },
                                     "scope": {
                                       "type": "string"
+                                    },
+                                    "authorization_params": {
+                                      "type": "object",
+                                      "additionalProperties": {
+                                        "type": "string"
+                                      }
                                     }
                                   },
                                   "additionalProperties": false
@@ -6225,10 +6283,34 @@
                                                   }
                                                 ]
                                               },
+                                              "client": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "enum": ["workspace"]
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
                                               "scope": {
                                                 "anyOf": [
                                                   {
                                                     "type": "string"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "authorization_params": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "additionalProperties": {
+                                                      "type": "string"
+                                                    }
                                                   },
                                                   {
                                                     "type": "null"

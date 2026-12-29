@@ -2,7 +2,7 @@ export * as LLMGateway from "./llm-gateway.js"
 export * as Lease from "./llm-gateway/lease.js"
 export { StreamError, UnavailableError } from "./llm-gateway/failure.js"
 
-import type { Provider as ProviderSchema } from "@bymorning/schema/provider"
+import { Provider as ProviderSchema } from "@bymorning/schema/provider"
 import type { Model as ModelSchema } from "@bymorning/schema/model"
 import type { Principal } from "@bymorning/schema/usage"
 import { Message } from "@opencode/ai"
@@ -227,21 +227,33 @@ export const layer = Layer.effect(
             if (request.model.startsWith(`${Routing.auto}/`)) return yield* new NotFoundError({ model: request.model })
             const resolver = yield* ModelResolver.Service
             const resolved = yield* catalog.resolve(request.model, request.protocol)
+            const prepared = () =>
+              resolver
+                .prepare({ execution: resolved.execution, headers: {} })
+                .pipe(Effect.mapError(() => new UnavailableError({ reason: "Provider execution unavailable" })))
             const target =
-              resolved.execution.routing.type !== "fixed"
+              resolved.execution.routing.type === "aws-bedrock" &&
+              // Claude takes Anthropic Messages bodies through Mantle or InvokeModel; anything else is translated.
+              request.protocol === "anthropic-messages" &&
+              resolved.execution.selection.info.apiID.includes("anthropic.claude-")
                 ? {
-                    type: "translated" as const,
-                    canonical: yield* Translation.parse(request),
-                    destination: yield* resolver
-                      .prepare({ execution: resolved.execution, headers: {} })
-                      .pipe(Effect.mapError(() => new UnavailableError({ reason: "Provider execution unavailable" }))),
+                    type: "bedrock" as const,
+                    destination: yield* prepared(),
+                    transport: ModelResolver.claudeTransport(),
+                    mantle: ProviderSchema.bedrockMantleAPI(resolved.execution.routing.region),
                   }
-                : {
-                    type: "native" as const,
-                    destination: yield* resolver
-                      .native(resolved.execution)
-                      .pipe(Effect.mapError(() => new NotFoundError({ model: request.model }))),
-                  }
+                : resolved.execution.routing.type !== "fixed"
+                  ? {
+                      type: "translated" as const,
+                      canonical: yield* Translation.parse(request),
+                      destination: yield* prepared(),
+                    }
+                  : {
+                      type: "native" as const,
+                      destination: yield* resolver
+                        .native(resolved.execution)
+                        .pipe(Effect.mapError(() => new NotFoundError({ model: request.model }))),
+                    }
             if (target.type === "native" && !compatible(request.protocol, target.destination.format))
               return yield* new NotFoundError({ model: request.model })
             const requestID = yield* crypto.uuidV4().pipe(
@@ -277,7 +289,14 @@ export const layer = Layer.effect(
             const exchangeCall =
               target.type === "native"
                 ? exchange.invoke({ ...exchangeInput, destination: target.destination })
-                : exchange.translate({ ...exchangeInput, canonical: target.canonical, destination: target.destination })
+                : target.type === "bedrock"
+                  ? exchange.bedrock({
+                      ...exchangeInput,
+                      destination: target.destination,
+                      transport: target.transport,
+                      mantle: target.mantle,
+                    })
+                  : exchange.translate({ ...exchangeInput, canonical: target.canonical, destination: target.destination })
             const exchanged = yield* exchangeCall
             const reply =
               decision === undefined || decision.route.cause === "none"

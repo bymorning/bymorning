@@ -37,7 +37,7 @@ describe("Bedrock authentication", () => {
         connection: { type: "credential", id, authKind: "bearer" },
         canonicalOrigin: canonical,
         plannedOrigin: canonical,
-        apiID: "amazon.nova-lite-v1:0",
+        paths: [path],
       })
       const authorization = yield* Ref.make<string | undefined>(undefined)
       const observe = (request: HttpClientRequest.HttpClientRequest) =>
@@ -78,7 +78,7 @@ describe("Bedrock authentication", () => {
         connection: { type: "credential", id, authKind: "bearer" },
         canonicalOrigin: canonical,
         plannedOrigin: "https://router.example",
-        apiID: "amazon.nova-lite-v1:0",
+        paths: [path],
       })(request(`${canonical}${path}`), (unchanged) => Effect.succeed(response(unchanged)))
       expect(yield* Ref.get(resolutions)).toBe(2)
     })
@@ -102,7 +102,7 @@ describe("Bedrock authentication", () => {
         connection: { type: "credential", id, authKind: "sigv4" },
         canonicalOrigin: canonical,
         plannedOrigin: canonical,
-        apiID: "amazon.nova-lite-v1:0",
+        paths: [path],
       })
       const observed = yield* Ref.make<HttpClientRequest.HttpClientRequest | undefined>(undefined)
       yield* auth(
@@ -145,7 +145,7 @@ describe("Bedrock authentication", () => {
         connection: { type: "credential", id, authKind: "sigv4" },
         canonicalOrigin: fips,
         plannedOrigin: fips,
-        apiID: "amazon.nova-lite-v1:0",
+        paths: [path],
       })
       const observed = yield* Ref.make<HttpClientRequest.HttpClientRequest | undefined>(undefined)
       yield* auth(request(`${fips}${path}`), (signed) => Ref.set(observed, signed).pipe(Effect.as(response(signed))))
@@ -157,6 +157,47 @@ describe("Bedrock authentication", () => {
       expect(authorization).toContain("/us-east-1/bedrock/aws4_request")
       expect(signed.url).toBe(`${fips}${path}`)
     }),
+  )
+
+  it.effect(
+    "signs Mantle's Anthropic Messages path on Mantle's origin with the bedrock-mantle scope, and nothing else there",
+    () =>
+      Effect.gen(function* () {
+        const mantle = "https://bedrock-mantle.us-east-1.api.aws"
+        const auth = middleware({
+          integrations: integration({
+            credential: Effect.succeed({
+              type: "aws-sigv4",
+              region,
+              accessKeyId: "AKIDEXAMPLE",
+              secretAccessKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",
+              sessionToken: "session-token",
+            }),
+            authKind: "sigv4",
+          }),
+          integration: integrationID,
+          region,
+          connection: { type: "credential", id, authKind: "sigv4" },
+          canonicalOrigin: canonical,
+          plannedOrigin: canonical,
+          paths: [path],
+          mantle: { origin: mantle, paths: ["/anthropic/v1/messages"] },
+        })
+        const observed = yield* Ref.make<ReadonlyArray<HttpClientRequest.HttpClientRequest>>([])
+        const keep = (sent: HttpClientRequest.HttpClientRequest) =>
+          Ref.update(observed, (all) => [...all, sent]).pipe(Effect.as(response(sent)))
+        yield* auth(request(`${mantle}/anthropic/v1/messages`), keep)
+        // Another Mantle path, and the Runtime path on Mantle's origin, pass through unsigned.
+        yield* auth(request(`${mantle}/v1/responses`), keep)
+        yield* auth(request(`${mantle}${path}`), keep)
+        const [messages, responses, runtime] = yield* Ref.get(observed)
+        const authorization = (sent: HttpClientRequest.HttpClientRequest | undefined) =>
+          sent === undefined ? undefined : Option.getOrUndefined(Headers.get(sent.headers, "authorization"))
+        expect(authorization(messages)).toContain("/us-east-1/bedrock-mantle/aws4_request")
+        // Passed through untouched: still the caller's own header, never a signature.
+        expect(authorization(responses)).toBe("Plugin secret")
+        expect(authorization(runtime)).toBe("Plugin secret")
+      }),
   )
 
   it.effect("rejects unsupported bodies and active region changes before physical execution", () =>
@@ -172,7 +213,7 @@ describe("Bedrock authentication", () => {
         connection: { type: "credential", id, authKind: "bearer" },
         canonicalOrigin: canonical,
         plannedOrigin: canonical,
-        apiID: "amazon.nova-lite-v1:0",
+        paths: [path],
       })
       const handler = (value: HttpClientRequest.HttpClientRequest) =>
         Ref.update(physical, (count) => count + 1).pipe(Effect.as(response(value)))

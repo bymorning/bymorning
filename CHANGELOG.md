@@ -10,22 +10,21 @@ application carries the version from the root `package.json`
 ### Added
 
 - Gemini on Google Vertex AI as the `google-vertex` Provider (#70). The deployment sets one Google Cloud project and
-  location with `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION`, and every Workspace uses them; without
-  them Vertex is not offered, and a partial or invalid set refuses startup. A Workspace admin (or a member, for their
-  own Connection) can upload a service-account JSON key, exchanged only at `oauth2.googleapis.com`. With
+  location with `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION`, and every Workspace uses them; without them
+  Vertex is not offered, and a partial or invalid set refuses startup. A Workspace admin (or a member, for their own
+  Connection) can upload a service-account JSON key, exchanged only at `oauth2.googleapis.com`. With
   `BYMORNING_VERTEX_AUDIENCE` (and optionally `BYMORNING_VERTEX_SERVICE_ACCOUNT`), the deployment's AWS identity can
-  also federate through Google workload identity federation; `BYMORNING_VERTEX_STS_LOCATION` exchanges at a regional
-  STS endpoint, which an Assured Workloads ITAR data boundary requires. Federation is used once a Workspace admin
-  enables the Provider (Provider Activation `enabled`); federation then needs `AWS_REGION` or `AWS_DEFAULT_REGION`, or
-  the server refuses to start.
-  Keys and federation can be offered together. The access token is added only to `streamGenerateContent` requests
-  for the Installation's project and location. Model Garden partner Models, such as Claude on Vertex AI, are not
-  listed. The Installation Policy's `google: { keys: "off" }` hides stored keys and never uses them, and leaves
-  federation working; the Console's Installation Policy page sets it with the Allow stored Google service-account
-  keys switch. The AWS installer takes `vertex` and outputs the pool provider's `vertex_attribute_condition`. Google
-  publishes no FIPS hostnames for these endpoints (POA&M-41), and federation from AWS GovCloud is verified from an
-  assumed-role session but not yet from an ECS task role (POA&M-42). New security checks `SEC-VERTEX-01` to
-  `SEC-VERTEX-10`.
+  also federate through Google workload identity federation; `BYMORNING_VERTEX_STS_LOCATION` exchanges at a regional STS
+  endpoint, which an Assured Workloads ITAR data boundary requires. Federation is used once a Workspace admin enables
+  the Provider (Provider Activation `enabled`); federation then needs `AWS_REGION` or `AWS_DEFAULT_REGION`, or the
+  server refuses to start. Keys and federation can be offered together. The access token is added only to
+  `streamGenerateContent` requests for the Installation's project and location. Model Garden partner Models, such as
+  Claude on Vertex AI, are not listed. The Installation Policy's `google: { keys: "off" }` hides stored keys and never
+  uses them, and leaves federation working; the Console's Installation Policy page sets it with the Allow stored Google
+  service-account keys switch. The AWS installer takes `vertex` and outputs the pool provider's
+  `vertex_attribute_condition`. Google publishes no FIPS hostnames for these endpoints (POA&M-41), and federation from
+  AWS GovCloud is verified from an assumed-role session but not yet from an ECS task role (POA&M-42). New security
+  checks `SEC-VERTEX-01` to `SEC-VERTEX-10`.
 
   **Rolling back.** Earlier images cannot decode a stored Vertex key Credential. Once one is saved, an earlier image
   fails every read of all the Credentials it is visible to, such as listing Integrations: for the whole Workspace when
@@ -33,6 +32,15 @@ application carries the version from the root `package.json`
   Vertex key from the Google Vertex AI Provider's Connections in each Workspace. Stored keys are hidden while the
   Installation Policy turns keys off, so permit keys first.
 
+- A remote MCP server can authenticate as a confidential OAuth client that a Workspace administrator saves (#104),
+  for an authorization server without Dynamic Client Registration, such as Google's. Set
+  `oauth: { client: "workspace" }`: the server's Integration then asks for `client_id` and `client_secret`, and
+  every token and refresh request authenticates with them. The secret stays in the client configuration and is
+  never stored with a member's connection. `oauth.authorization_params` adds non-secret authorization request
+  parameters, for example `{ "access_type": "offline", "prompt": "consent" }` so Google returns a refresh token.
+  It accepts only `access_type`, `prompt`, `login_hint`, `hd`, `include_granted_scopes`, and
+  `enable_granular_consent`; any other parameter is refused, as is setting both `client` and `client_id`. A
+  configured public `client_id` is no longer copied into a member's stored connection.
 - The Installation Policy can deny Models in every Workspace by upstream model name (#98). Set
   `models: { "deny": ["*fable*"] }`, or use **Denied Models** on the Installation Policy page: `*` matches any
   characters and matching ignores case. A denied Model is left out of the Models page's usable Models and the LLM
@@ -81,6 +89,19 @@ application carries the version from the root `package.json`
 
 ### Changed
 
+- LLM Gateway Anthropic Messages requests for Claude on Amazon Bedrock are no longer translated to Converse (#79).
+  Prompt-cache breakpoints, thinking and effort settings, signed thinking blocks, and context management now reach
+  the model, and replies carry thinking signatures and cache token usage, so Claude Code works through the gateway.
+  The new `BEDROCK_CLAUDE_TRANSPORT` setting picks the endpoint: `invoke` (InvokeModel) is the default, and `mantle`
+  (Bedrock Mantle's Anthropic Messages API, request and reply unchanged apart from the model ID) is opt-in, because
+  Bedrock model invocation logging does not capture Mantle calls. Mantle has no FIPS endpoint, so with
+  `AWS_USE_FIPS_ENDPOINT=true` and `mantle` these requests leave the FIPS boundary, as the startup warning says. On
+  `invoke`, fields InvokeModel does not accept (server tools, unsupported betas and the fields they enable,
+  `fallbacks`, and similar) are removed rather than refused, the `x-bymorning-dropped-fields` reply header names them,
+  and top-level automatic caching becomes an explicit breakpoint on the last block. Other caller formats and
+  non-Claude Bedrock models still use the translation. Adds `@smithy/eventstream-codec`. Azure installations that
+  attached the documented Bedrock web-identity policy need `bedrock:InvokeModel` added beside
+  `bedrock:InvokeModelWithResponseStream` for non-streamed Claude requests; the bundled AWS stacks already grant it.
 - The bundled model catalog moves to the models.dev body observed 2026-12-28 (was 2026-09-03). New Models include
   GPT-6, Claude Sonnet 5.5 and 5.6, Claude Opus 5.5 and 5.6, Claude Haiku 5.5, and Gemini 4, with their Bedrock and
   OpenCode Zen rows. Prices follow the source (for example GPT-5.6). Visible differences:

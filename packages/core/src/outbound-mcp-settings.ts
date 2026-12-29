@@ -75,7 +75,7 @@ export const put = Effect.fn("OutboundMCPSettings.put")(function* (
   if (url === null || (url.protocol !== "http:" && url.protocol !== "https:")) {
     return yield* new InvalidInputError({ message: "MCP server URL must be an absolute HTTP(S) URL" })
   }
-  const problem = headersProblem(input.headers, input.oauth)
+  const problem = headersProblem(input.headers, input.oauth) ?? ConfigMCP.oauthProblem(input.oauth)
   if (problem !== undefined) return yield* new InvalidInputError({ message: problem })
   const server = {
     type: "remote",

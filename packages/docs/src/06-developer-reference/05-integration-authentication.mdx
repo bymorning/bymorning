@@ -261,6 +261,33 @@ MCP OAuth is inherently member-only; there is no MCP configuration policy field 
 
 Public MCP servers and configured static authentication headers keep their existing behavior. A shared static token represents a shared remote identity. Dynamically registered OAuth client information stays with its account connection.
 
+ByMorning registers itself with an MCP server's authorization server when that server supports Dynamic Client Registration. For an authorization server that does not, name the client in the server's `oauth` settings:
+
+- `client_id` is a public client. ByMorning authenticates with PKCE and no secret.
+- `client: "workspace"` is a confidential client. The server's Integration asks a Workspace administrator for `client_id` and `client_secret`, saved with `client.integration.oauth.client.put` like any other OAuth method's client. Members cannot connect until it is saved. ByMorning authenticates every token and refresh request with it; the secret stays in the client configuration and is never stored with a member's connection, put in the authorization URL, or returned by the API. A member's connection reads the saved client each time it opens. After the client is removed, refreshes fail rather than register another client; after it is replaced, members reconnect, because tokens issued to the old client do not refresh with the new one.
+
+Register `${APP_ORIGIN}/auth/integration/callback` as the client's redirect URI. Each MCP server is its own Integration, so a client used by several servers is saved on each.
+
+Some authorization servers return a refresh token only for extra parameters. Google, for example, needs `access_type=offline`, and `prompt=consent` to return one again on re-consent. `authorization_params` accepts only `access_type`, `prompt`, `login_hint`, `hd`, `include_granted_scopes`, and `enable_granular_consent`; any other parameter, including the ones the flow sets itself and request objects such as `request` and `request_uri`, makes the server's configuration invalid:
+
+```jsonc title="Workspace configuration"
+{
+  "mcp": {
+    "servers": {
+      "gmail": {
+        "type": "remote",
+        "url": "https://gmailmcp.googleapis.com/mcp/v1",
+        "oauth": {
+          "client": "workspace",
+          "scope": "https://www.googleapis.com/auth/gmail.readonly",
+          "authorization_params": { "access_type": "offline", "prompt": "consent" }
+        }
+      }
+    }
+  }
+}
+```
+
 After upgrading from shared MCP OAuth credentials, each member reconnects. Legacy tokens remain stored but cannot act as a personal connection.
 
 ## HTTP
