@@ -1,3 +1,4 @@
+import { ConfigMCP } from "@bymorning/schema/config/mcp"
 import { describe, expect, it } from "vitest"
 import { enableKey, resolveScope, resolveServers, resolveURL, scopesKey, servers, urlKey } from "../src/google-mcp.js"
 
@@ -78,6 +79,8 @@ describe("google workspace mcp servers", () => {
         url: expect.stringMatching(/^https:\/\/[a-z]+\.googleapis\.com\/mcp\/v1$/),
         oauth: { client: "workspace", authorization_params: { access_type: "offline", prompt: "consent" } },
       })
+    // The host would otherwise mark every server's configuration invalid.
+    for (const server of servers) expect(ConfigMCP.oauthProblem(server.config.oauth)).toBeUndefined()
     expect(servers.find((server) => server.name === "google.workspace-mcp.gmail")?.config.oauth).toMatchObject({
       scope: [
         "https://www.googleapis.com/auth/gmail.readonly",
