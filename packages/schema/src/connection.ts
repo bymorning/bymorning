@@ -48,14 +48,14 @@ export const Deployment = Schema.Struct({
 export interface Deployment extends Schema.Schema.Type<typeof Deployment> {}
 
 /** A stored Google service-account key Connection; the Installation owns its project and location. */
-export interface GoogleKeyInfo extends Schema.Schema.Type<typeof GoogleKeyInfo> {}
-export const GoogleKeyInfo = Schema.Struct({
+export interface GoogleKey extends Schema.Schema.Type<typeof GoogleKey> {}
+export const GoogleKey = Schema.Struct({
   type: Schema.Literal("google-key"),
   id: Credential.ID,
   label: Schema.String,
   scope: Schema.optionalKey(Credential.Scope),
   active: Schema.optionalKey(Schema.Boolean),
-}).annotate({ identifier: "Connection.GoogleKeyInfo" })
+}).annotate({ identifier: "Connection.GoogleKey" })
 
 /** Secret-free deployment Connection federated to Google through the Installation's workload identity pool. */
 export const GoogleDeployment = Schema.Struct({
@@ -73,7 +73,7 @@ export const Info = Schema.Union([
   RegionalCredentialInfo,
   RegionalEnvInfo,
   Deployment,
-  GoogleKeyInfo,
+  GoogleKey,
   GoogleDeployment,
 ])
   .pipe(Schema.toTaggedUnion("type"))

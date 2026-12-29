@@ -50,7 +50,7 @@ export interface IntegrationEnvGroupMethod {
 }
 
 /** The built-in Vertex key method is visible to plugins but cannot be registered by them. */
-export interface IntegrationGoogleKeyMethod {
+export interface IntegrationGoogleMethod {
   readonly id: string
   readonly type: "google-key"
   readonly label: string
@@ -67,7 +67,7 @@ export type IntegrationMethod =
   | IntegrationEnvMethod
   | IntegrationAwsSigV4Method
   | IntegrationEnvGroupMethod
-  | IntegrationGoogleKeyMethod
+  | IntegrationGoogleMethod
 
 export type IntegrationOAuthAuthorization = {
   readonly url: string

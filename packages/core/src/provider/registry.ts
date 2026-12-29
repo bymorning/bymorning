@@ -135,7 +135,7 @@ export const registry = [
     integration: {
       key: false,
       environment: [],
-      methods: [{ id: Integration.VertexKeyMethodID, type: "google-key", label: "Service-account key" }],
+      methods: [{ id: Integration.VertexMethod, type: "google-key", label: "Service-account key" }],
     },
   },
 ] as const satisfies ReadonlyArray<Definition>

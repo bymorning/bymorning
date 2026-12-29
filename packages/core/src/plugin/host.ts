@@ -34,7 +34,7 @@ import { Mcp } from "../mcp.js"
 import { Form } from "../form.js"
 import {
   AwsSigV4MethodDefinition,
-  GoogleKeyMethodDefinition,
+  GoogleMethodDefinition,
   CommandMethodDefinition,
   EnvMethodDefinition,
   EnvGroupMethodDefinition,
@@ -619,7 +619,7 @@ function methodImplementation(
     | IntegrationMethodRegistration
     | {
         readonly integrationID: string
-        readonly method: Integration.AwsSigV4Method | Integration.EnvGroupMethod | Integration.GoogleKeyMethod
+        readonly method: Integration.AwsSigV4Method | Integration.EnvGroupMethod | Integration.GoogleMethod
       },
   pluginID: string,
   allowHostOwned = false,
@@ -641,7 +641,7 @@ function methodImplementation(
       if (type === "aws-sigv4")
         return { integrationID, method: admit(pluginID, method("AWS SigV4"), AwsSigV4MethodDefinition, input.method) }
       if (type === "google-key")
-        return { integrationID, method: admit(pluginID, method("Google key"), GoogleKeyMethodDefinition, input.method) }
+        return { integrationID, method: admit(pluginID, method("Google key"), GoogleMethodDefinition, input.method) }
       return { integrationID, method: admit(pluginID, method("Environment group"), EnvGroupMethodDefinition, input.method) }
     }
     case "oauth": {

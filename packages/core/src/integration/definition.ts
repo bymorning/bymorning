@@ -25,8 +25,8 @@ export const EnvGroupMethodDefinition = Integration.EnvGroupMethod
 export type EnvGroupMethodDefinition = Integration.EnvGroupMethod
 export const ValuesMethodDefinition = Integration.ValuesMethod
 export type ValuesMethodDefinition = Integration.ValuesMethod
-export const GoogleKeyMethodDefinition = Integration.GoogleKeyMethod
-export type GoogleKeyMethodDefinition = Integration.GoogleKeyMethod
+export const GoogleMethodDefinition = Integration.GoogleMethod
+export type GoogleMethodDefinition = Integration.GoogleMethod
 
 export const MethodDefinition = Schema.Union([
   OAuthMethodDefinition,
@@ -36,7 +36,7 @@ export const MethodDefinition = Schema.Union([
   AwsSigV4MethodDefinition,
   EnvGroupMethodDefinition,
   ValuesMethodDefinition,
-  GoogleKeyMethodDefinition,
+  GoogleMethodDefinition,
 ]).pipe(Schema.toTaggedUnion("type"))
 export type MethodDefinition = typeof MethodDefinition.Type
 
@@ -99,9 +99,9 @@ export interface ValuesImplementation {
   readonly integrationID: Integration.ID
   readonly method: ValuesMethodDefinition
 }
-export interface GoogleKeyImplementation {
+export interface GoogleImplementation {
   readonly integrationID: Integration.ID
-  readonly method: GoogleKeyMethodDefinition
+  readonly method: GoogleMethodDefinition
 }
 export type Implementation =
   | OAuthImplementation
@@ -111,4 +111,4 @@ export type Implementation =
   | AwsSigV4Implementation
   | EnvGroupImplementation
   | ValuesImplementation
-  | GoogleKeyImplementation
+  | GoogleImplementation

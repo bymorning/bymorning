@@ -25128,7 +25128,7 @@
         "required": ["type", "project", "location"],
         "additionalProperties": false
       },
-      "Connection.GoogleKeyInfo": {
+      "Connection.GoogleKey": {
         "type": "object",
         "properties": {
           "type": {
@@ -25169,7 +25169,7 @@
             "$ref": "#/components/schemas/Connection.Deployment"
           },
           {
-            "$ref": "#/components/schemas/Connection.GoogleKeyInfo"
+            "$ref": "#/components/schemas/Connection.GoogleKey"
           },
           {
             "$ref": "#/components/schemas/Connection.GoogleDeployment"
@@ -26754,7 +26754,7 @@
         "required": ["type", "names"],
         "additionalProperties": false
       },
-      "Integration.GoogleKeyMethodInfo": {
+      "Integration.GoogleAvailability": {
         "type": "object",
         "properties": {
           "id": {
@@ -26939,7 +26939,7 @@
             "$ref": "#/components/schemas/Integration.ValuesMethodInfo"
           },
           {
-            "$ref": "#/components/schemas/Integration.GoogleKeyMethodInfo"
+            "$ref": "#/components/schemas/Integration.GoogleAvailability"
           }
         ]
       },

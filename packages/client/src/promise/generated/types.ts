@@ -85,7 +85,7 @@ export type IntegrationValuesMethodInfo = {
   saved: Array<string>
 }
 
-export type IntegrationGoogleKeyMethodInfo = {
+export type IntegrationGoogleAvailability = {
   id: string & Brand.Brand<"Integration.MethodID">
   type: "google-key"
   label: string
@@ -419,7 +419,7 @@ export type ConnectionRegionalCredentialInfo = {
   region: string & Brand.Brand<"AwsRegion">
 }
 
-export type ConnectionGoogleKeyInfo = {
+export type ConnectionGoogleKey = {
   type: "google-key"
   id: string & Brand.Brand<"Credential.ID">
   label: string
@@ -1034,7 +1034,7 @@ export type ConnectionInfo =
   | ConnectionRegionalCredentialInfo
   | ConnectionRegionalEnvInfo
   | ConnectionDeployment
-  | ConnectionGoogleKeyInfo
+  | ConnectionGoogleKey
   | ConnectionGoogleDeployment
 
 export type PermissionRuleset = Array<PermissionRule>
@@ -2546,7 +2546,7 @@ export type IntegrationMethodInfo =
     }
   | IntegrationEnvGroupMethodInfo
   | IntegrationValuesMethodInfo
-  | IntegrationGoogleKeyMethodInfo
+  | IntegrationGoogleAvailability
 
 export type IntegrationInfo = {
   id: string & Brand.Brand<"Integration.ID">

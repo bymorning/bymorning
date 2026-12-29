@@ -74,9 +74,9 @@ export type EnvGroupMethod = Integration.EnvGroupMethod
 export const ValuesMethod = Integration.ValuesMethod
 export type ValuesMethod = Integration.ValuesMethod
 
-export const GoogleKeyMethod = Integration.GoogleKeyMethod
-export type GoogleKeyMethod = Integration.GoogleKeyMethod
-export const VertexKeyMethodID = Integration.VertexKeyMethodID
+export const GoogleMethod = Integration.GoogleMethod
+export type GoogleMethod = Integration.GoogleMethod
+export const VertexMethod = Integration.VertexMethod
 
 export const BedrockAwsSigV4MethodID = Integration.BedrockAwsSigV4MethodID
 export const BedrockBearerEnvMethodID = Integration.BedrockBearerEnvMethodID
