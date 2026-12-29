@@ -362,7 +362,7 @@ test("a Bedrock token quota reaches the Session as a rate limit with the provide
   expect(error).toBeInstanceOf(Provider.FailureError)
   if (!(error instanceof Provider.FailureError)) throw error
   expect(error.category).toBe("rate-limit")
-  expect(providerSessionError(error).message).toBe(`Deepseek: rate limit exceeded: ${bedrockQuota}`)
+  expect(providerSessionError(error).message).toBe(`DeepSeek: rate limit exceeded: ${bedrockQuota}`)
 })
 
 test("preserves redacted HTTP provider failure details with a local body cap", async () => {
