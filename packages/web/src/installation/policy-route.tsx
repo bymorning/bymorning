@@ -32,6 +32,7 @@ interface State {
   readonly websearchMode: Mode
   readonly websearchAllow: string
   readonly providersAllow: string
+  readonly modelsDeny: string
   readonly pluginsMode: Mode
   readonly pluginsAllow: string
   readonly invitationDomains: string
@@ -48,6 +49,7 @@ const snapshot = (state: State) =>
     state.websearchMode,
     state.websearchMode === "allowlist" ? (list(state.websearchAllow) ?? []) : [],
     list(state.providersAllow) ?? [],
+    list(state.modelsDeny) ?? [],
     state.pluginsMode,
     state.pluginsMode === "allowlist" ? (list(state.pluginsAllow) ?? []) : [],
     list(state.invitationDomains) ?? [],
@@ -90,6 +92,7 @@ export function InstallationPolicyPage(props: {
     websearchMode: "unrestricted",
     websearchAllow: "",
     providersAllow: "",
+    modelsDeny: "",
     pluginsMode: "unrestricted",
     pluginsAllow: "",
     invitationDomains: "",
@@ -130,6 +133,7 @@ export function InstallationPolicyPage(props: {
         websearchAllow:
           policy.websearch === undefined || policy.websearch === "off" ? "" : policy.websearch.allow.join(", "),
         providersAllow: (policy.providers?.allow ?? []).join(", "),
+        modelsDeny: (policy.models?.deny ?? []).join(", "),
         pluginsMode: policy.plugins === undefined ? "unrestricted" : policy.plugins === "off" ? "off" : "allowlist",
         pluginsAllow: policy.plugins === undefined || policy.plugins === "off" ? "" : policy.plugins.allow.join(", "),
         invitationDomains: (policy.invitations?.domains ?? []).join(", "),
@@ -150,6 +154,7 @@ export function InstallationPolicyPage(props: {
     const sent = snapshot(state)
     setState({ pending: true })
     const providersAllow = list(state.providersAllow)
+    const modelsDeny = list(state.modelsDeny)
     const pluginsAllow = list(state.pluginsAllow)
     const websearchAllow = list(state.websearchAllow)
     const invitationDomains = list(state.invitationDomains)
@@ -163,6 +168,7 @@ export function InstallationPolicyPage(props: {
           ? { websearch: "off" as const }
           : { websearch: { allow: (websearchAllow ?? []) as ReadonlyArray<WebSearch.ID> } }),
       ...(providersAllow === undefined ? {} : { providers: { allow: providersAllow as ReadonlyArray<Provider.Name> } }),
+      ...(modelsDeny === undefined ? {} : { models: { deny: modelsDeny } }),
       ...(state.pluginsMode === "unrestricted"
         ? {}
         : state.pluginsMode === "off"
@@ -283,6 +289,20 @@ export function InstallationPolicyPage(props: {
                   onInput={(event) => setState({ providersAllow: event.currentTarget.value })}
                 />
                 <p data-slot="policy-hint">Comma-separated Provider names. Workspaces cannot exceed this list.</p>
+              </div>
+              <div data-slot="policy-field">
+                <label for="policy-models-deny">Denied Models</label>
+                <TextInput
+                  id="policy-models-deny"
+                  placeholder="No Model is denied"
+                  aria-describedby="policy-models-deny-hint"
+                  value={state.modelsDeny}
+                  onInput={(event) => setState({ modelsDeny: event.currentTarget.value })}
+                />
+                <p id="policy-models-deny-hint" data-slot="policy-hint">
+                  Comma-separated upstream model names, such as *fable*. * matches any characters and case is ignored.
+                  No Workspace may offer or run a matching Model, however it was added.
+                </p>
               </div>
               <RadioGroup
                 label="Plugins"

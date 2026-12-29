@@ -9,6 +9,15 @@ application carries the version from the root `package.json`
 
 ### Added
 
+- The Installation Policy can deny Models in every Workspace by upstream model name (#98). Set
+  `models: { "deny": ["*fable*"] }`, or use **Denied Models** on the Installation Policy page: `*` matches any
+  characters and matching ignores case. A denied Model is left out of the Models page's usable Models and the LLM
+  Gateway's Model list, shows as blocked by the Installation Policy (`unavailableReason` `installation-denied`), and
+  cannot be enabled, disabled or made the default. Sessions and Gateway requests refuse it before any Provider call.
+  The match is on the name sent upstream, so it also covers custom and Plugin Models, Routing targets, and every
+  Provider's spelling. A Workspace cannot undo it. It matches names, not the model a name reaches: a Bedrock
+  application inference profile ARN or an alias behind an OpenAI-compatible endpoint is not denied, so use IAM or an
+  SCP where a Model must be unreachable.
 - The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
   `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
   section. The effective allowlist is the intersection of both. Providers outside it are hidden from

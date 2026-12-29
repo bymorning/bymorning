@@ -1,9 +1,10 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Credential } from "@bymorning/schema/credential"
 import { ConfigSchema } from "@bymorning/schema/config"
+import { InstallationSchema } from "@bymorning/schema/installation"
 import { Model as ModelSchema } from "@bymorning/schema/model"
 import { Provider as ProviderSchema } from "@bymorning/schema/provider"
-import { Effect, Exit, Layer, PubSub, Ref, Scope, Stream } from "effect"
+import { Effect, Exit, Layer, PubSub, Ref, Schema, Scope, Stream } from "effect"
 import type { Actor } from "../src/actor.js"
 import { Catalog } from "../src/catalog.js"
 import { Model } from "../src/model.js"
@@ -471,6 +472,44 @@ describe("Catalog", () => {
   )
 })
 
+describe("Catalog Model Denial", () => {
+  const fable = Schema.decodeUnknownSync(InstallationSchema.ModelPattern)("*fable*")
+
+  it.effect("refuses every Provider spelling of a denied upstream name and leaves other Models alone", () =>
+    Effect.gen(function* () {
+      const catalog = yield* Catalog.Service
+      const visible = yield* catalog.model.visible()
+      // Every Bedrock spelling of the name is denied, ahead of the Region check, and nothing else is.
+      for (const { info, unavailableReason } of visible)
+        expect(unavailableReason === "installation-denied", info.id).toBe(info.apiID.includes("fable"))
+      expect(
+        visible
+          .filter(({ unavailableReason }) => unavailableReason === "installation-denied")
+          .map(({ info }) => info.id),
+      ).toEqual(
+        expect.arrayContaining([
+          "anthropic.claude-fable-5-1",
+          "us.anthropic.claude-fable-5-1",
+          "global.anthropic.claude-fable-5-1",
+          "us-gov.anthropic.claude-fable-5-1",
+        ]),
+      )
+      expect(visible.find(({ info }) => info.id === `us.${sonnet}`)?.unavailableReason).toBeUndefined()
+      expect((yield* catalog.model.available()).some(({ apiID }) => apiID.includes("fable"))).toBe(false)
+      expect(() => visible.map((row) => ModelSchema.Management.make(row))).not.toThrow()
+
+      const model = { provider: ProviderSchema.AmazonBedrock, id: "us.anthropic.claude-fable-5-1" }
+      expect((yield* catalog.model.requireExecution(model).pipe(Effect.flip)).reason).toBe("installation-denied")
+      // The fake Config dies on any write, so these refusals come before the Workspace policy changes.
+      for (const change of [
+        catalog.model.toggle({ ...model, enabled: false }, {} as Actor.Info),
+        catalog.model.setDefault(model, {} as Actor.Info),
+      ])
+        expect(yield* change.pipe(Effect.flip)).toMatchObject({ reason: "installation-denied" })
+    }).pipe(Effect.provide(bedrockCatalogLayer(AwsRegion.make("us-east-1"), true, "enabled", [], [fable]))),
+  )
+})
+
 const sonnet = "anthropic.claude-sonnet-5-5"
 /** Bundled `us-gov.` rows: the documented GovCloud profiles, and the source's own `us-gov.` rows. */
 const govCloudProfiles = 9
@@ -487,6 +526,7 @@ function bedrockCatalogLayer(
   connected: boolean,
   status: "auto" | "enabled" | "disabled" = "enabled",
   disabled: ReadonlyArray<ModelSchema.Identity> = [],
+  denied: ReadonlyArray<InstallationSchema.ModelPattern> = [],
 ) {
   const base = registry.find(({ info }) => info.name === ProviderSchema.AmazonBedrock)!.info
   const info = {
@@ -525,7 +565,7 @@ function bedrockCatalogLayer(
           Config.Service,
           Config.Service.of({
             provider: { update: () => Effect.die("unused") },
-            get: Effect.succeed({ model_policy: { disabled, seen: [], initialized: [] } }),
+            get: Effect.succeed({ model_policy: { disabled, seen: [], initialized: [], denied } }),
             changes: () => Stream.never,
             modelPolicy: {
               reconcile: () => Effect.die("unused"),

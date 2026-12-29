@@ -164,6 +164,7 @@ export const Management = Schema.Struct({
   custom: Schema.optionalKey(Schema.Boolean),
   unavailableReason: Schema.optionalKey(
     Schema.Literals([
+      "installation-denied",
       "provider-inactive",
       "provider-disabled",
       "region-unsupported",

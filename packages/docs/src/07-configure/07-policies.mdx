@@ -130,6 +130,7 @@ The judge is its own inference: Budget reserves and settles it against the same 
 | Effect | Configuration | Behavior |
 | --- | --- | --- |
 | Provider admission | `providers.allow` | Session and Gateway refuse a Provider that is not on the allowlist. |
+| Model Denial | Installation Policy `models.deny` | Session and Gateway refuse a Model whose upstream name matches a pattern, in every Workspace. See [Installation denial](/configure/models#installation-denial). |
 | Model routing | `routing[].to` | Chooses which Catalog Model a request uses, directly or through judged Tiers. |
 
 Routing chooses Models; it is not a general policy language. Budget, Limiter, and Permission remain separate decisions. Any of them may refuse independently.
