@@ -41,7 +41,15 @@ export const make = Effect.gen(function* () {
       "x-bymorning-upstream-model-id": input.destination.selection.info.apiID,
     })
     const canonical = yield* Effect.try({
-      try: () => ai.request({ ...input.canonical, model: input.destination.runtimeModel }),
+      try: () =>
+        ai.request({
+          ...input.canonical,
+          model: input.destination.runtimeModel,
+          // Converse carries Bedrock request metadata in the body; no other translated route takes it.
+          ...(input.destination.runtimeModel.route.protocol === "bedrock-converse"
+            ? { providerOptions: { ...input.canonical.providerOptions, requestMetadata: input.metadata } }
+            : {}),
+        }),
       catch: () => new InputError({ reason: "Request cannot be represented by the selected provider" }),
     })
     if (

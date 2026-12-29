@@ -265,12 +265,13 @@ for Mantle), so credentials are unchanged. The task role needs
 `bedrock:InvokeModelWithResponseStream` for `invoke`, which the AWS installer
 already grants.
 
-Bedrock model invocation logging does not capture calls to `bedrock-mantle`;
-they appear only as CloudTrail data events. Many deployments treat the
-invocation log as their audit record, so `invoke` is the default and `mantle`
-is opt-in. With `AWS_USE_FIPS_ENDPOINT=true` and `mantle`, the host starts and
-its startup warning names Claude's Anthropic Messages traffic among the Mantle
-calls that keep the standard hostname.
+Bedrock model invocation logging does not capture calls to `bedrock-mantle`,
+and Mantle takes no request metadata; they appear only as CloudTrail data
+events. Many deployments treat the invocation log as their audit record, so
+`invoke` is the default and `mantle` is opt-in (see "Request metadata" below).
+With `AWS_USE_FIPS_ENDPOINT=true` and `mantle`, the host starts and its startup
+warning names Claude's Anthropic Messages traffic among the Mantle calls that
+keep the standard hostname.
 
 #### Mantle
 
@@ -311,6 +312,34 @@ gateway does not refuse the request. Bedrock's event-stream frames become
 Anthropic server-sent events, without Bedrock's
 `amazon-bedrock-invocationMetrics` field. Bedrock errors, before or during a
 stream, become Anthropic `error` bodies or events with the matching error type.
+
+### Request metadata
+
+Bedrock's model invocation log names the task role as the caller of every
+request. So that each record names the member or Service Account it was for,
+every request ByMorning sends to `bedrock-runtime` carries Bedrock request
+metadata, which Bedrock writes to the record's top-level `requestMetadata`
+field (`packages/core/src/provider/bedrock-metadata.ts`):
+
+| Key | Value |
+| :- | :- |
+| `bymorning_request_id` | The request ID the Usage record keeps |
+| `bymorning_workspace` | The Workspace ID |
+| `bymorning_principal` | `user:<User ID>` or `service_account:<Service Account ID>` |
+| `bymorning_email` | The member's account email (members only) |
+| `bymorning_session` | The Session ID (Session steps only) |
+
+- Converse and ConverseStream take it in the `requestMetadata` body field:
+  Session steps (`Usage.sessionProviderLayer`), translated Gateway requests and
+  Gateway Routing judges.
+- InvokeModel and InvokeModelWithResponseStream take it in the
+  `X-Amzn-Bedrock-Request-Metadata` header as a JSON object. The Bedrock SigV4
+  middleware signs every header, as Bedrock requires.
+- Bedrock limits values to 256 characters from alphanumerics, whitespace and
+  `:_@$#=/+,-.`. A value outside that set, such as an email with an apostrophe,
+  is left out rather than altered, and the request still goes. A failed email
+  lookup is also left out.
+- `bedrock-mantle` and CountTokens take none.
 
 ## Inputs, outputs, and typed failures
 

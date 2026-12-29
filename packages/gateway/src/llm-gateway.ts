@@ -14,6 +14,7 @@ import { SecureRandom } from "effect/crypto"
 import { Headers, HttpClient, HttpServerRequest } from "effect/http"
 import { Plugin } from "@bymorning/core/plugin"
 import { ModelResolver } from "@bymorning/core/model-resolver"
+import { BedrockMetadata } from "@bymorning/core/provider/bedrock-metadata"
 import { KV } from "@bymorning/core/kv"
 import { Routing } from "@bymorning/core/routing"
 import { Catalog } from "./llm-gateway/catalog.js"
@@ -40,6 +41,8 @@ export interface InvokeInput extends ListInput {
   readonly request: HttpServerRequest.HttpServerRequest
   /** The caller principal authenticated at the edge; Gateway usage rows are attributed to it. */
   readonly principal: Principal
+  /** The member's email, for Amazon Bedrock request metadata. Service Accounts have none. */
+  readonly email?: string | undefined
   /** Report the priced cost once usage is observed. Supplied by the edge; the Gateway does not know Budget. */
   readonly settle: (amount: number) => Effect.Effect<void>
   /**
@@ -193,6 +196,7 @@ export const layer = Layer.effect(
                                 hooks,
                                 workspaceID: input.workspaceID,
                                 principal: input.principal,
+                                email: input.email,
                                 protocol: original.protocol,
                                 requestID: () => crypto.uuidV4().pipe(Effect.orDie),
                                 reserve,
@@ -284,6 +288,12 @@ export const layer = Layer.effect(
               requestID,
               invocation,
               settle: input.settle,
+              metadata: BedrockMetadata.make({
+                requestID,
+                workspaceID: input.workspaceID,
+                principal: input.principal,
+                email: input.email,
+              }),
             }
             const exchangeCall =
               target.type === "native"

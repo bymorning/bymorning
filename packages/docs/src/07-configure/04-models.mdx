@@ -188,6 +188,18 @@ Anthropic Messages requests for Claude are not translated. They go to Bedrock in
 
 Bedrock model invocation logging records InvokeModel and Converse calls but not Mantle calls, so `invoke` is the default. Choose `mantle` only if you do not rely on that log.
 
+Each log record names the ByMorning task role as the caller. So that the record says who the call was for, ByMorning sends Bedrock request metadata with every InvokeModel and Converse call, which Bedrock writes to the record's `requestMetadata` field:
+
+| Key | Value |
+| --- | --- |
+| `bymorning_request_id` | The request ID of the matching ByMorning Usage record |
+| `bymorning_workspace` | The Workspace ID |
+| `bymorning_principal` | `user:<User ID>` or `service_account:<Service Account ID>` |
+| `bymorning_email` | The member's account email; absent for Service Accounts, and for an email Bedrock cannot store |
+| `bymorning_session` | The Session ID, for Session steps |
+
+Mantle takes no request metadata. If the invocation log is your audit record, keep Claude on `invoke` and do not enable Models that ByMorning serves through Mantle.
+
 The rest of this section applies to translated requests: every other request format, and Models other than Claude.
 
 - Unsupported request features return an explicit error.

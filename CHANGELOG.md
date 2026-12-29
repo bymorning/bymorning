@@ -27,6 +27,11 @@ application carries the version from the root `package.json`
   Provider's spelling. A Workspace cannot undo it. It matches names, not the model a name reaches: a Bedrock
   application inference profile ARN or an alias behind an OpenAI-compatible endpoint is not denied, so use IAM or an
   SCP where a Model must be unreachable.
+- Amazon Bedrock model invocation log records now say who each call was for (#99). Every InvokeModel and Converse
+  call carries Bedrock request metadata: the request ID of the matching Usage record, the Workspace, the member or
+  Service Account, the member's account email, and the Session for Session steps. Bedrock writes it to the record's
+  `requestMetadata` field. A value Bedrock cannot store, such as an email with an apostrophe, is left out. Bedrock
+  Mantle takes no request metadata and is not in the invocation log.
 - The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
   `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
   section. The effective allowlist is the intersection of both. Providers outside it are hidden from
