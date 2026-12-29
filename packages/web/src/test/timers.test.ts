@@ -53,11 +53,11 @@ describe("trackTimers", () => {
     const cancelled: unknown[] = []
     const timers = {
       ...target(),
-      clearTimeout: (handle?: ReturnType<typeof setTimeout>) => {
+      clearTimeout: (handle?: Parameters<typeof clearTimeout>[0]) => {
         cancelled.push(handle)
         globalThis.clearTimeout(handle)
       },
-      clearInterval: (handle?: ReturnType<typeof setInterval>) => {
+      clearInterval: (handle?: Parameters<typeof clearInterval>[0]) => {
         cancelled.push(handle)
         globalThis.clearInterval(handle)
       },
