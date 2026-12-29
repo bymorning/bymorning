@@ -3187,6 +3187,7 @@ export type InstallationPolicyUpdateInput = {
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
   }["models"]
   readonly plugins?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3256,6 +3257,7 @@ export type InstallationPolicyUpdateInput = {
   }["deployment"]
   readonly google?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
     readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
     readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
     readonly share?: "off"
