@@ -359,9 +359,12 @@ describe("Bedrock Mantle exchange", () => {
       expect(reply.headers["content-type"]).toBe("text/event-stream")
       expect(reply.headers["x-bymorning-upstream-model-id"]).toBe("anthropic.claude-sonnet-5-5")
       expect(text).toBe(events)
-      expect((yield* Ref.get(records)).map((record) => record.tokens)).toEqual([
+      const recorded = yield* Ref.get(records)
+      expect(recorded.map((record) => record.tokens)).toEqual([
         { input: 3, output: 5, reasoning: 0, cacheRead: 40, cacheWrite: 0 },
       ])
+      // The Usage row names the model Mantle was sent, like the reply header.
+      expect(recorded[0]?.upstreamModel).toBe("anthropic.claude-sonnet-5-5")
     }).pipe(
       Effect.provide(layer(bedrock(seen, 200, new TextEncoder().encode(events), "text/event-stream", 7), records)),
     )

@@ -144,7 +144,7 @@ export const layer = Layer.effect(
             stream: input.request.stream,
             headers: responseHeaders(upstream.headers, input.endpointID, upstreamModel, input.requestID),
             credentials: [],
-            record: recorder(usage, input, model),
+            record: recorder(usage, input, model, upstreamModel),
             runtime,
           })
         }
@@ -348,11 +348,13 @@ const relay = Effect.fn("LLMGateway.Exchange.relay")(function* (
 /**
  * Record one invocation's observed usage once: price it, settle the cost, and report it to plugins.
  * Usage outside the Tokens schema is untrusted Provider data and is treated as unobserved.
+ * `upstream` is the model ID sent to the Provider, when it differs from the selection's.
  */
 const recorder = (
   usage: Usage.Interface,
   input: Omit<Input, "destination">,
   selection: ModelResolver.Native["model"],
+  upstream: string = selection.apiID,
 ) => {
   let recorded = false
   return Effect.fn("LLMGateway.Exchange.record")(function* (observed: Tokens | undefined) {
@@ -365,7 +367,7 @@ const recorder = (
         requestID: input.requestID,
         model: input.publicModel,
         endpointID: input.endpointID,
-        upstreamModel: selection.apiID,
+        upstreamModel: upstream,
         selection,
         tokens,
         occurredAt: new Date(yield* Effect.sync(Date.now)),
