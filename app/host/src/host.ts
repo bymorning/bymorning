@@ -208,6 +208,19 @@ const checkFIPS = (fips: Option.Option<string>, region: Option.Option<string>) =
   })
 
 /**
+ * BEDROCK_CLAUDE_TRANSPORT picks the Bedrock endpoint for Anthropic Messages requests to Claude:
+ * `mantle` or `invoke`. Unset, Core uses `invoke` under AWS_USE_FIPS_ENDPOINT and `mantle`
+ * otherwise. Any other value is refused here, so Core never falls back silently.
+ */
+const checkClaudeTransport = (transport: Option.Option<string>, fips: string) =>
+  Effect.gen(function* () {
+    if (Option.isNone(transport)) return fips === "true" ? "invoke" : "mantle"
+    if (transport.value !== "mantle" && transport.value !== "invoke")
+      return yield* new ConfigError({ setting: "BEDROCK_CLAUDE_TRANSPORT", reason: 'must be "mantle" or "invoke"' })
+    return transport.value
+  })
+
+/**
  * Optional listener certificate. When both TLS_CERT and TLS_KEY are set the
  * gateway serves HTTPS so the load balancer hop is encrypted; setting one
  * without the other is a startup error. Absent, the listener is plain HTTP.
@@ -319,6 +332,7 @@ export const resolve = <R = never>(selection: Selection<R>) =>
         // own clients; the Azure selections set it only for Bedrock.
         region: Config.option(Config.schema(Schema.NonEmptyString, "AWS_REGION")),
         fips: Config.option(Config.String("AWS_USE_FIPS_ENDPOINT")),
+        claudeTransport: Config.option(Config.String("BEDROCK_CLAUDE_TRANSPORT")),
         dataDirectory: Config.option(Config.schema(Schema.NonEmptyString, "BYMORNING_DATA_DIR")),
         // BYMORNING_CONFIG selects the installation document; the image ships
         // bymorning.jsonc, bymorning.cui.jsonc, and bymorning.azure.jsonc beside
@@ -340,6 +354,7 @@ export const resolve = <R = never>(selection: Selection<R>) =>
           reason: local ? "must be an https origin unless loopback" : "must be an https origin",
         })
       const fips = yield* checkFIPS(common.fips, common.region)
+      const claudeTransport = yield* checkClaudeTransport(common.claudeTransport, fips)
       if (seed !== undefined) yield* checkIssuer(seed, common.cloud)
       const file = Option.isSome(common.configFile)
         ? common.configFile.value
@@ -371,8 +386,11 @@ export const resolve = <R = never>(selection: Selection<R>) =>
       // (bedrock-mantle-fips.* does not resolve) and keeps the standard hostname.
       if (fips === "true") {
         yield* Effect.logWarning(
-          "AWS_USE_FIPS_ENDPOINT=true: Bedrock Converse model traffic uses bedrock-runtime-fips.<region>.amazonaws.com; " +
-            "Bedrock Mantle has no FIPS-designated endpoint and continues to use bedrock-mantle.<region>.api.aws",
+          "AWS_USE_FIPS_ENDPOINT=true: Bedrock Converse and InvokeModel traffic uses bedrock-runtime-fips.<region>.amazonaws.com; " +
+            "Bedrock Mantle has no FIPS-designated endpoint and continues to use bedrock-mantle.<region>.api.aws" +
+            (claudeTransport === "mantle"
+              ? ", including Anthropic Messages requests to Claude (BEDROCK_CLAUDE_TRANSPORT=mantle)"
+              : ""),
         )
       }
       if (evaluation)
@@ -390,6 +408,7 @@ export const resolve = <R = never>(selection: Selection<R>) =>
         cloud: Option.getOrElse(common.cloud, () => "-"),
         region: Option.getOrElse(common.region, () => "-"),
         fips,
+        claudeTransport,
         ...(evaluation ? { mode: "evaluation" } : {}),
       })
       const settings: Application.Settings = {

@@ -367,6 +367,77 @@ test("Gateway uses workspace credentials over a member identity and refreshes th
   )
 })
 
+for (const transport of [undefined, "invoke"] as const)
+  test(`Anthropic Messages callers reach Claude ${transport === undefined ? "through Mantle by default" : "through InvokeModel when BEDROCK_CLAUDE_TRANSPORT=invoke"}`, async ({
+    signal,
+  }) => {
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const profile = "eu.anthropic.claude-sonnet-5"
+        const foundation = "anthropic.claude-sonnet-5"
+        const { app, upstream, headers } = yield* Bedrock.make({
+          models: [profile],
+          ...(transport === undefined ? {} : { claudeTransport: transport }),
+        })
+        const caller = {
+          model: profile,
+          stream: true,
+          max_tokens: 100,
+          thinking: { type: "adaptive" },
+          context_management: { edits: [{ type: "clear_thinking_20251015" }] },
+          system: [{ type: "text", text: "Be concise", cache_control: { type: "ephemeral", ttl: "1h" } }],
+          messages: [{ role: "user", content: "Weather?" }],
+        }
+        const step = yield* upstream.expect({
+          transport: transport === undefined ? "messages" : "invoke",
+          response: "text",
+          expect: (request) => {
+            if (transport === undefined) {
+              expect(request.url).toBe("https://bedrock-mantle.eu-west-1.api.aws/anthropic/v1/messages")
+              expect(request.headers.authorization).toContain("/eu-west-1/bedrock-mantle/aws4_request")
+              expect(request.headers["anthropic-beta"]).toBe("claude-code-20250219,interleaved-thinking-2025-05-14")
+              expect(request.body).toEqual({ ...caller, model: foundation })
+            } else {
+              expect(request.url).toBe(
+                `https://bedrock-runtime.eu-west-1.amazonaws.com/model/${encodeURIComponent(profile)}/invoke-with-response-stream`,
+              )
+              expect(request.headers.authorization).toContain("/eu-west-1/bedrock/aws4_request")
+              const { model: _model, stream: _stream, ...rest } = caller
+              expect(request.body).toEqual({
+                anthropic_version: "bedrock-2023-05-31",
+                anthropic_beta: ["interleaved-thinking-2025-05-14"],
+                ...rest,
+              })
+            }
+            expect(request.headers.authorization).toContain("Credential=fixture-workspace/")
+          },
+        })
+        const reply = yield* Effect.promise(() =>
+          fetch(new URL(path("anthropic", profile, true), app.origin), {
+            method: "POST",
+            headers: {
+              ...headers,
+              "anthropic-version": "2023-06-01",
+              "anthropic-beta": "claude-code-20250219,interleaved-thinking-2025-05-14",
+            },
+            body: JSON.stringify(caller),
+          }),
+        )
+        const events = yield* Effect.promise(() => reply.text())
+        expect(reply.status, events).toBe(200)
+        expect(reply.headers.get("content-type")).toContain("text/event-stream")
+        expect(events).toContain('"signature":"fixture-signature"')
+        expect(events).toContain("Hello 世界")
+        expect(events).not.toContain("amazon-bedrock-invocationMetrics")
+        yield* step.settled
+        const records = yield* Effect.tryPromise(() => app.client.usage.records({ limit: 10 }))
+        expect(records.data[0]?.usage.tokens).toMatchObject({ input: 10, output: 5, cache: { read: 2, write: 1 } })
+        yield* upstream.verify
+      }).pipe(Effect.scoped),
+      { signal },
+    )
+  })
+
 test("GovCloud deployment offers us-gov. profiles over FIPS and hides IDs the Region cannot invoke", async ({
   signal,
 }) => {
@@ -414,6 +485,51 @@ test("GovCloud deployment offers us-gov. profiles over FIPS and hides IDs the Re
       expect(text).toContain("Hello 世界")
       yield* step.settled
 
+      // Under FIPS, Anthropic Messages callers reach Claude through InvokeModel, with caching, thinking and
+      // signatures intact: Mantle has no FIPS-designated endpoint.
+      const invoked = yield* upstream.expect({
+        transport: "invoke",
+        response: "text",
+        expect: (request) => {
+          expect(request.url).toBe(
+            `https://bedrock-runtime-fips.us-gov-west-1.amazonaws.com/model/${encodeURIComponent(gov)}/invoke-with-response-stream`,
+          )
+          expect(request.headers.authorization).toContain("/us-gov-west-1/bedrock/aws4_request")
+          expect(request.body).toEqual({
+            anthropic_version: "bedrock-2023-05-31",
+            anthropic_beta: ["interleaved-thinking-2025-05-14"],
+            max_tokens: 100,
+            thinking: { type: "enabled", budget_tokens: 1024 },
+            system: [{ type: "text", text: "Be concise", cache_control: { type: "ephemeral" } }],
+            messages: [{ role: "user", content: "Weather?" }],
+          })
+        },
+      })
+      const messages = yield* Effect.promise(() =>
+        fetch(new URL(path("anthropic", gov, true), app.origin), {
+          method: "POST",
+          headers: { ...headers, "anthropic-beta": "claude-code-20250219,interleaved-thinking-2025-05-14" },
+          body: JSON.stringify({
+            model: gov,
+            stream: true,
+            max_tokens: 100,
+            thinking: { type: "enabled", budget_tokens: 1024 },
+            system: [{ type: "text", text: "Be concise", cache_control: { type: "ephemeral" } }],
+            messages: [{ role: "user", content: "Weather?" }],
+          }),
+        }),
+      )
+      const events = yield* Effect.promise(() => messages.text())
+      expect(messages.status, events).toBe(200)
+      expect(messages.headers.get("x-bymorning-dropped-fields")).toBe("anthropic-beta.claude-code-20250219")
+      expect(events).toContain('"signature":"fixture-signature"')
+      expect(events).toContain("Hello 世界")
+      expect(events).toContain("event: message_stop")
+      expect(events).not.toContain("amazon-bedrock-invocationMetrics")
+      yield* invoked.settled
+      const records = yield* Effect.tryPromise(() => app.client.usage.records({ limit: 10 }))
+      expect(records.data[0]?.usage.tokens).toMatchObject({ input: 10, output: 5, cache: { read: 2, write: 1 } })
+
       const denied = yield* Effect.promise(() =>
         fetch(new URL(path("chat", `us.${sonnet}`, false), app.origin), {
           method: "POST",
@@ -423,7 +539,7 @@ test("GovCloud deployment offers us-gov. profiles over FIPS and hides IDs the Re
       )
       expect(denied.ok).toBe(false)
       yield* Effect.promise(() => denied.text())
-      expect(yield* upstream.count).toBe(1)
+      expect(yield* upstream.count).toBe(2)
       yield* upstream.verify
     }).pipe(Effect.scoped),
     { signal },

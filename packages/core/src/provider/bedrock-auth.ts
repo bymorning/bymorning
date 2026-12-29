@@ -14,9 +14,11 @@ export interface Input {
   readonly connection: BedrockConnection
   readonly canonicalOrigin: string
   readonly plannedOrigin: string
-  readonly apiID: string
-  readonly path?: string
+  /** Request paths this middleware signs; any other request passes through unsigned. */
+  readonly paths: ReadonlyArray<string>
   readonly service?: "bedrock" | "bedrock-mantle"
+  /** Bedrock Mantle paths this middleware also signs, on Mantle's own origin, with service `bedrock-mantle`. */
+  readonly mantle?: { readonly origin: string; readonly paths: ReadonlyArray<string> }
 }
 
 const staleHeaders = ["authorization", "x-amz-date", "x-amz-security-token", "x-amz-content-sha256"] as const
@@ -28,11 +30,18 @@ export const middleware =
     const physical = HttpClientRequest.toUrl(request)
     if (Option.isNone(physical))
       return Effect.fail(new Provider.FailureError({ cause: "Provider request URL is invalid" }))
+    const target =
+      physical.value.origin === input.canonicalOrigin && input.paths.includes(physical.value.pathname)
+        ? (input.service ?? "bedrock")
+        : input.mantle !== undefined &&
+            physical.value.origin === input.mantle.origin &&
+            input.mantle.paths.includes(physical.value.pathname)
+          ? "bedrock-mantle"
+          : undefined
     if (
       input.plannedOrigin !== input.canonicalOrigin ||
-      physical.value.origin !== input.canonicalOrigin ||
+      target === undefined ||
       request.method !== "POST" ||
-      physical.value.pathname !== (input.path ?? `/model/${encodeURIComponent(input.apiID)}/converse-stream`) ||
       physical.value.search !== ""
     )
       return handler(request)
@@ -88,7 +97,7 @@ export const middleware =
         url: physical.value.toString(),
         headers: { ...unsigned.headers, "content-type": "application/json" },
         body,
-        service: input.service ?? "bedrock",
+        service: target,
         region: credential.region,
         credential,
       }).pipe(Effect.mapError(() => new Provider.FailureError({ cause: "Provider request signing failed" })))

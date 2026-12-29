@@ -230,7 +230,7 @@ const answer = await gemini.models.generateContent({
 
 Point Claude Code at `POST /inference/anthropic/v1/messages` so `claude` uses your Workspace key and available Anthropic Models. Give teammates the `bm_…` key. Do not share the upstream Anthropic API key.
 
-Connect the [Anthropic Provider](/gateway/models-and-providers) and enable the Claude Models you want before you configure Claude Code. Do not set `CLAUDE_CODE_USE_BEDROCK=1`. That sends Amazon Bedrock InvokeModel, which the Inference API does not expose.
+Connect the [Anthropic or Amazon Bedrock Provider](/gateway/models-and-providers) and enable the Claude Models you want before you configure Claude Code. Claude on Bedrock receives Claude Code's requests in Anthropic's format, without translation (see [Bedrock](/configure/models#bedrock)). Do not set `CLAUDE_CODE_USE_BEDROCK=1`. That makes Claude Code call Bedrock's own API, which the Inference API does not expose.
 
 1. Create a Service Account key.
 

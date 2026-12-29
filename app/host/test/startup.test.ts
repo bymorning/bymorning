@@ -440,6 +440,17 @@ describe("the production selection", () => {
     }),
   )
 
+  it.effect("BEDROCK_CLAUDE_TRANSPORT accepts mantle or invoke and refuses anything else", () =>
+    Effect.gen(function* () {
+      const fips = { ...govcloud, AWS_USE_FIPS_ENDPOINT: "true" }
+      expect(yield* refuse({ ...fips, BEDROCK_CLAUDE_TRANSPORT: "converse" })).toMatchObject({
+        _tag: "Host.ConfigError",
+        setting: "BEDROCK_CLAUDE_TRANSPORT",
+      })
+      for (const transport of ["mantle", "invoke"]) yield* resolve({ ...fips, BEDROCK_CLAUDE_TRANSPORT: transport })
+    }),
+  )
+
   it.effect("the GovCloud FIPS rule applies to any selection with a us-gov-* AWS_REGION (Bedrock from Azure)", () =>
     Effect.gen(function* () {
       const error = yield* refuse({ ...azure, AWS_REGION: "us-gov-west-1" })
@@ -506,6 +517,7 @@ describe("the production selection", () => {
         cloud: "-",
         region: "us-gov-west-1",
         fips: "true",
+        claudeTransport: "invoke",
       })
       const azureLogs = captureLogs()
       yield* resolve(azure).pipe(Effect.provide(azureLogs.layer))
@@ -515,6 +527,7 @@ describe("the production selection", () => {
         cloud: "AzureCloud",
         region: "-",
         fips: "false",
+        claudeTransport: "mantle",
       })
       // No secret reaches the line: the cookie key and database URL are absent from every entry.
       for (const entry of [...logs.entries, ...azureLogs.entries]) {

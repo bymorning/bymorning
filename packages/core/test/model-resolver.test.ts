@@ -491,6 +491,24 @@ describe("Bedrock FIPS endpoint selection", () => {
       return prepared.request.url
     })
 
+  it.effect("Claude's Anthropic Messages transport is invoke under FIPS, Mantle otherwise, and the setting wins", () =>
+    Effect.gen(function* () {
+      const previous = process.env.BEDROCK_CLAUDE_TRANSPORT
+      try {
+        delete process.env.BEDROCK_CLAUDE_TRANSPORT
+        expect(yield* withFips(undefined, Effect.sync(ModelResolver.bedrockClaudeTransport))).toBe("mantle")
+        expect(yield* withFips("true", Effect.sync(ModelResolver.bedrockClaudeTransport))).toBe("invoke")
+        process.env.BEDROCK_CLAUDE_TRANSPORT = "mantle"
+        expect(yield* withFips("true", Effect.sync(ModelResolver.bedrockClaudeTransport))).toBe("mantle")
+        process.env.BEDROCK_CLAUDE_TRANSPORT = "invoke"
+        expect(yield* withFips(undefined, Effect.sync(ModelResolver.bedrockClaudeTransport))).toBe("invoke")
+      } finally {
+        if (previous === undefined) delete process.env.BEDROCK_CLAUDE_TRANSPORT
+        else process.env.BEDROCK_CLAUDE_TRANSPORT = previous
+      }
+    }),
+  )
+
   it.effect("[SEC-FIPSEP-01] Converse uses the standard endpoint when AWS_USE_FIPS_ENDPOINT is unset", () =>
     withFips(undefined, Effect.gen(function* () {
       const resolver = yield* ModelResolver.Service

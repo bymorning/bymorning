@@ -159,9 +159,20 @@ ByMorning discovers complete environment groups automatically. Set Bedrock activ
 - When both environment groups are complete, the bearer group wins.
 - A failed selected identity never falls back to another identity.
 - Deployment credentials are resolved afresh for each signed request. Set `AWS_REGION` or `AWS_DEFAULT_REGION` to choose their region; the default is `us-east-1`.
-- The task role needs `bedrock:InvokeModelWithResponseStream` for Converse (the Gateway calls `ConverseStream`; `Converse` and `ConverseStream` are not IAM action names) and `bedrock-mantle:CreateInference` for Mantle. The bundled AWS stacks also grant `bedrock:InvokeModel`, which the Gateway does not call.
+- The task role needs `bedrock:InvokeModelWithResponseStream` for Converse (the Gateway calls `ConverseStream`; `Converse` and `ConverseStream` are not IAM action names), `bedrock-mantle:CreateInference` for Mantle, and `bedrock:InvokeModel` for Claude through InvokeModel. The bundled AWS stacks grant all three.
 
 LLM Gateway accepts OpenAI Chat, OpenAI Responses, Anthropic Messages, and Google Generate requests for these Models. It preserves supported messages, tool calls and results, streaming, and usage.
+
+Anthropic Messages requests for Claude are not translated. They go to Bedrock in Anthropic's own format, so prompt-cache breakpoints, thinking and effort settings, signed thinking blocks, and context management reach the model, and Claude Code works through the Gateway. `BEDROCK_CLAUDE_TRANSPORT` selects the Bedrock endpoint:
+
+| Value | Endpoint | Default |
+| --- | --- | --- |
+| `mantle` | Bedrock Mantle's Anthropic Messages API. The request and reply are passed through unchanged. | When `AWS_USE_FIPS_ENDPOINT` is not `true` |
+| `invoke` | Bedrock InvokeModel. Fields that InvokeModel does not accept (server tools, unsupported betas, `fallbacks`, and similar) are removed, and the `x-bymorning-dropped-fields` reply header names them. | When `AWS_USE_FIPS_ENDPOINT=true`, because Mantle has no FIPS endpoint |
+
+Bedrock model invocation logging records InvokeModel and Converse calls but not Mantle calls. Use `invoke` if you rely on that log.
+
+The rest of this section applies to translated requests: every other request format, and Models other than Claude.
 
 - Unsupported request features return an explicit error.
 - Stateful response references, server-side tools, strict tool validation, and provider-specific request controls are not supported by translation.

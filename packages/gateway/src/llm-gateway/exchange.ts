@@ -5,8 +5,9 @@ import type { Principal } from "@bymorning/schema/usage"
 import type { Workspace } from "@bymorning/schema/workspace"
 import { Context, Effect, Layer, Option, Redacted, Schema, type Scope, Stream } from "effect"
 import { Sse } from "./sse.js"
-import { Headers, HttpClient, HttpClientRequest } from "effect/http"
-import type { ModelResolver } from "@bymorning/core/model-resolver"
+import { Headers, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http"
+import { bedrockMantleMessagesPath, type ModelResolver } from "@bymorning/core/model-resolver"
+import { bedrockFoundation } from "@bymorning/core/catalog/region"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../llm-gateway.js"
 import {
@@ -20,6 +21,7 @@ import {
 import { adapters } from "./protocol.js"
 import type { Plugin } from "@bymorning/core/plugin"
 import { RequestExecutor } from "@opencode/ai/route"
+import { Bedrock } from "./bedrock.js"
 import { Translation } from "./translation/exchange.js"
 import { Output } from "./translation/output.js"
 import { Message } from "@opencode/ai"
@@ -45,6 +47,17 @@ export interface Input {
   readonly settle: (amount: number) => Effect.Effect<void>
 }
 
+/**
+ * An Anthropic Messages request for Claude on Amazon Bedrock, sent unchanged to Bedrock Mantle's
+ * Anthropic Messages API, or through InvokeModel on Bedrock Runtime.
+ */
+export interface BedrockInput extends Omit<Input, "destination"> {
+  readonly destination: ModelResolver.Resolved
+  readonly transport: ModelResolver.BedrockClaudeTransport
+  /** Bedrock Mantle origin in the destination's Region. */
+  readonly mantle: string
+}
+
 /** One Routing judge inference: a short, tool-free, non-streamed completion. */
 export interface JudgeInput {
   readonly destination: ModelResolver.Resolved
@@ -63,6 +76,9 @@ export interface Interface {
   ) => Effect.Effect<Reply, UpstreamError | InputError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
   readonly invoke: (
     input: Input,
+  ) => Effect.Effect<Reply, UpstreamError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
+  readonly bedrock: (
+    input: BedrockInput,
   ) => Effect.Effect<Reply, UpstreamError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
 }
 
@@ -106,6 +122,102 @@ export const layer = Layer.effect(
         return tokens === undefined ? { text } : { text, tokens }
       }),
       translate,
+      bedrock: Effect.fn("LLMGateway.Exchange.bedrock")(function* (input) {
+        const usage = yield* Usage.Service
+        const runtime = yield* Effect.context<Usage.Service>()
+        const model = input.destination.selection.info
+        if (input.transport === "mantle") {
+          // Mantle answers "model does not exist" for system inference profile IDs; it takes the foundation model.
+          const upstreamModel = bedrockFoundation(model.apiID)
+          const request = HttpClientRequest.post(`${input.mantle.replace(/\/$/, "")}${bedrockMantleMessagesPath}`).pipe(
+            HttpClientRequest.setHeaders(mantleHeaders(input.headers)),
+            HttpClientRequest.bodyUint8Array(
+              new TextEncoder().encode(JSON.stringify({ ...input.request.body, model: upstreamModel })),
+              "application/json",
+            ),
+          )
+          const upstream = yield* input.destination
+            .authentication(request, (signed) => http.execute(signed))
+            .pipe(Effect.mapError((cause) => new UpstreamError({ phase: "connect", cause })))
+          return yield* relay(upstream, {
+            protocol: "anthropic-messages",
+            stream: input.request.stream,
+            headers: responseHeaders(upstream.headers, input.endpointID, upstreamModel, input.requestID),
+            credentials: [],
+            record: recorder(usage, input, model),
+            runtime,
+          })
+        }
+        const baseURL = input.destination.runtimeModel.route.endpoint.baseURL
+        if (baseURL === undefined) return yield* new UnavailableError({ reason: "Provider execution unavailable" })
+        const prepared = Bedrock.prepare(input.request.body, input.headers["anthropic-beta"])
+        const request = HttpClientRequest.post(Bedrock.url(baseURL, model.apiID, input.request.stream)).pipe(
+          HttpClientRequest.setHeader(
+            "accept",
+            input.request.stream ? "application/vnd.amazon.eventstream" : "application/json",
+          ),
+          HttpClientRequest.bodyUint8Array(new TextEncoder().encode(JSON.stringify(prepared.body)), "application/json"),
+        )
+        const upstream = yield* input.destination
+          .authentication(request, (signed) => http.execute(signed))
+          .pipe(Effect.mapError((cause) => new UpstreamError({ phase: "connect", cause })))
+        const status = upstream.status
+        const headers = Headers.fromInput({
+          "content-type":
+            input.request.stream && status >= 200 && status < 300 ? "text/event-stream" : "application/json",
+          "cache-control": "no-store",
+          "x-bymorning-endpoint-id": input.endpointID,
+          "x-bymorning-upstream-model-id": model.apiID,
+          "x-bymorning-request-id": input.requestID,
+          ...(prepared.dropped.length > 0 ? { [Bedrock.droppedHeader]: prepared.dropped.join(", ") } : {}),
+        })
+        const text = (bytes: string) => new TextEncoder().encode(bytes)
+        if (status < 200 || status >= 300) {
+          const reply = yield* upstream.text.pipe(
+            Effect.mapError((cause) => new UpstreamError({ phase: "read", cause })),
+          )
+          return { status, headers, body: Stream.make(text(JSON.stringify(Bedrock.error(status, reply)))) }
+        }
+        const record = recorder(usage, input, model)
+        const adapter = adapters["anthropic-messages"]
+        if (!input.request.stream) {
+          const reply = yield* upstream.text.pipe(
+            Effect.mapError((cause) => new UpstreamError({ phase: "read", cause })),
+          )
+          const json = Option.getOrUndefined(Option.liftThrowable((value: string): unknown => JSON.parse(value))(reply))
+          yield* record(json === undefined ? undefined : adapter.usage(json))
+          return { status, headers, body: Stream.make(text(reply)) }
+        }
+        const decoder = Bedrock.decoder()
+        const observed = adapter.parser()
+        const frames = (events: ReadonlyArray<Bedrock.Event>) =>
+          events.map((event) => {
+            observed.parse(event)
+            return text(`event: ${event.event}\ndata: ${event.data}\n\n`)
+          })
+        const completion = Effect.gen(function* () {
+          yield* Effect.try({ try: () => decoder.end(), catch: (cause) => new StreamError({ cause }) })
+          yield* record(observed.retrieve())
+        })
+        return {
+          status,
+          headers,
+          body: upstream.stream.pipe(
+            Stream.mapError((cause) => new StreamError({ cause })),
+            Stream.mapEffect((bytes) =>
+              Effect.try({ try: () => frames(decoder.push(bytes)), catch: (cause) => new StreamError({ cause }) }),
+            ),
+            Stream.flatMap(Stream.fromIterable),
+            Stream.concat(
+              Stream.fromEffect(completion).pipe(
+                Stream.drain,
+                Stream.mapError((cause) => (cause instanceof StreamError ? cause : new StreamError({ cause }))),
+              ),
+            ),
+            Stream.provideContext(runtime),
+          ),
+        }
+      }),
       invoke: Effect.fn("LLMGateway.Exchange.invoke")(function* (input) {
         const usage = yield* Usage.Service
         const runtime = yield* Effect.context<Usage.Service>()
@@ -115,19 +227,7 @@ export const layer = Layer.effect(
           input.destination.model.apiID,
           input.request.stream,
         )
-        let headers = Headers.removeMany(input.headers, [
-          "host",
-          "content-length",
-          "authorization",
-          "proxy-authorization",
-          "x-api-key",
-          "x-goog-api-key",
-          "cookie",
-        ])
-        for (const [name, value] of Object.entries(Redacted.value(input.destination.headers)))
-          headers = Headers.set(headers, name, value)
-        if (input.request.protocol === "anthropic-messages" && headers["anthropic-version"] === undefined)
-          headers = Headers.set(headers, "anthropic-version", "2023-06-01")
+        const headers = nativeHeaders(input.headers, input.destination, input.request.protocol)
         const request = yield* HttpClientRequest.bodyJson(
           HttpClientRequest.setHeaders(HttpClientRequest.post(url), headers),
           adapter.rewrite(
@@ -139,115 +239,143 @@ export const layer = Layer.effect(
         const upstream = yield* http
           .execute(request)
           .pipe(Effect.mapError((cause) => new UpstreamError({ phase: "connect", cause })))
-        const requestID = input.requestID
-        const credentials = Object.values(Redacted.value(input.destination.headers))
-        const status = upstream.status
-        const replyHeaders = responseHeaders(
-          upstream.headers,
-          input.endpointID,
-          input.destination.model.apiID,
-          requestID,
-        )
-        if (status < 200 || status >= 300) {
-          // Reflected Provider error bodies are untrusted caller text and must
-          // not disclose the injected destination credentials.
-          const text = yield* upstream.text.pipe(
-            Effect.mapError((cause) => new UpstreamError({ phase: "read", cause })),
-          )
-          return {
-            status,
-            headers: replyHeaders,
-            body: Stream.make(new TextEncoder().encode(redact(text, credentials))),
-          }
-        }
-
-        let recorded = false
-        const record = Effect.fn("LLMGateway.Exchange.record")(function* (observed: Tokens | undefined) {
-          if (recorded) return
-          recorded = true
-          const tokens = observed !== undefined && isTokens(observed) ? observed : undefined
-          if (tokens === undefined) return
-          const { cost } = yield* usage
-            .record({
-              requestID,
-              model: input.publicModel,
-              endpointID: input.endpointID,
-              upstreamModel: input.destination.model.apiID,
-              selection: input.destination.model,
-              tokens,
-              occurredAt: new Date(yield* Effect.sync(Date.now)),
-              principal: input.principal,
-            })
-            .pipe(Effect.mapError(() => new UnavailableError({ reason: "Usage persistence unavailable" })))
-          yield* input.settle(cost)
-          yield* input.invocation.usage(Object.freeze({ ...tokens })).pipe(Effect.mapError(modelFailure))
+        return yield* relay(upstream, {
+          protocol: input.request.protocol,
+          stream: input.request.stream,
+          headers: responseHeaders(upstream.headers, input.endpointID, input.destination.model.apiID, input.requestID),
+          credentials: Object.values(Redacted.value(input.destination.headers)),
+          record: recorder(usage, input, input.destination.model),
+          runtime,
         })
-
-        if (!input.request.stream) {
-          const text = yield* upstream.text.pipe(
-            Effect.mapError((cause) => new UpstreamError({ phase: "read", cause })),
-          )
-          const json = Option.getOrUndefined(Option.liftThrowable((value: string): unknown => JSON.parse(value))(text))
-          yield* record(json === undefined ? undefined : adapter.usage(json))
-          return {
-            status,
-            headers: replyHeaders,
-            body: Stream.make(new TextEncoder().encode(redact(text, credentials))),
-          }
-        }
-
-        const adapterUsage = adapter.parser()
-        const parser = Sse.makeParser((event) => {
-          if (event._tag === "Event") adapterUsage.parse(event)
-        })
-        const decoder = new TextDecoder()
-        const encoder = new TextEncoder()
-        let buffer = ""
-        const forwarded = upstream.stream.pipe(
-          Stream.tap((bytes) =>
-            Effect.suspend(() => {
-              const text = decoder.decode(bytes, { stream: true })
-              buffer += text
-              const parts = buffer.split(/\r\n\r\n|\n\n|\r\r/)
-              buffer = parts.pop() ?? ""
-              // Sse.makeParser buffers decoded UTF-16 code units. Bound that buffer as
-              // well as the original byte contract; the code-unit check is conservative
-              // for UTF-8 and prevents an unbounded parser buffer for ASCII input.
-              if (encoder.encode(buffer).byteLength > maximumEventBytes || buffer.length > maximumEventBytes)
-                return Effect.fail(new StreamError({ cause: new Error("Provider SSE event exceeded the size limit") }))
-              parser.feed(text)
-              return Effect.void
-            }),
-          ),
-          Stream.mapError((cause) => (cause instanceof StreamError ? cause : new StreamError({ cause }))),
-        )
-        const completion = Effect.gen(function* () {
-          const tail = decoder.decode()
-          buffer += tail
-          parser.feed(tail)
-          if (encoder.encode(buffer).byteLength > maximumEventBytes || buffer.length > maximumEventBytes)
-            return yield* new StreamError({ cause: new Error("Provider SSE event exceeded the size limit") })
-          // Complete a final unterminated event for usage observation without changing forwarded bytes.
-          if (buffer.length > 0) parser.feed("\n\n")
-          yield* record(adapterUsage.retrieve())
-        })
-        return {
-          status,
-          headers: replyHeaders,
-          body: forwarded.pipe(
-            Stream.concat(
-              Stream.fromEffect(completion).pipe(
-                Stream.drain,
-                Stream.mapError((cause) => (cause instanceof StreamError ? cause : new StreamError({ cause }))),
-              ),
-            ),
-            Stream.provideContext(runtime),
-          ),
-        }
       }),
     })
   }),
 ).pipe(Layer.provide(Layer.fresh(AI.layer.pipe(Layer.provide(RequestExecutor.layer)))))
+
+/** How one Provider reply that speaks the caller's own protocol is relayed. */
+interface Relay {
+  readonly protocol: LLMGateway.Protocol
+  readonly stream: boolean
+  readonly headers: Headers.Headers
+  /** Injected credentials that a reflected Provider body must not disclose. */
+  readonly credentials: ReadonlyArray<string>
+  readonly record: (observed: Tokens | undefined) => Effect.Effect<void, UnavailableError | DeniedError>
+  readonly runtime: Context.Context<Usage.Service>
+}
+
+/**
+ * Relay a Provider reply in the caller's protocol: error bodies redacted, JSON replies and SSE
+ * streams forwarded unchanged, and the observed usage recorded once.
+ */
+const relay = Effect.fn("LLMGateway.Exchange.relay")(function* (
+  upstream: HttpClientResponse.HttpClientResponse,
+  options: Relay,
+) {
+  const adapter = adapters[options.protocol]
+  const status = upstream.status
+  if (status < 200 || status >= 300) {
+    // Reflected Provider error bodies are untrusted caller text and must
+    // not disclose the injected destination credentials.
+    const text = yield* upstream.text.pipe(Effect.mapError((cause) => new UpstreamError({ phase: "read", cause })))
+    return {
+      status,
+      headers: options.headers,
+      body: Stream.make(new TextEncoder().encode(redact(text, options.credentials))),
+    }
+  }
+
+  if (!options.stream) {
+    const text = yield* upstream.text.pipe(Effect.mapError((cause) => new UpstreamError({ phase: "read", cause })))
+    const json = Option.getOrUndefined(Option.liftThrowable((value: string): unknown => JSON.parse(value))(text))
+    yield* options.record(json === undefined ? undefined : adapter.usage(json))
+    return {
+      status,
+      headers: options.headers,
+      body: Stream.make(new TextEncoder().encode(redact(text, options.credentials))),
+    }
+  }
+
+  const adapterUsage = adapter.parser()
+  const parser = Sse.makeParser((event) => {
+    if (event._tag === "Event") adapterUsage.parse(event)
+  })
+  const decoder = new TextDecoder()
+  const encoder = new TextEncoder()
+  let buffer = ""
+  const forwarded = upstream.stream.pipe(
+    Stream.tap((bytes) =>
+      Effect.suspend(() => {
+        const text = decoder.decode(bytes, { stream: true })
+        buffer += text
+        const parts = buffer.split(/\r\n\r\n|\n\n|\r\r/)
+        buffer = parts.pop() ?? ""
+        // Sse.makeParser buffers decoded UTF-16 code units. Bound that buffer as
+        // well as the original byte contract; the code-unit check is conservative
+        // for UTF-8 and prevents an unbounded parser buffer for ASCII input.
+        if (encoder.encode(buffer).byteLength > maximumEventBytes || buffer.length > maximumEventBytes)
+          return Effect.fail(new StreamError({ cause: new Error("Provider SSE event exceeded the size limit") }))
+        parser.feed(text)
+        return Effect.void
+      }),
+    ),
+    Stream.mapError((cause) => (cause instanceof StreamError ? cause : new StreamError({ cause }))),
+  )
+  const completion = Effect.gen(function* () {
+    const tail = decoder.decode()
+    buffer += tail
+    parser.feed(tail)
+    if (encoder.encode(buffer).byteLength > maximumEventBytes || buffer.length > maximumEventBytes)
+      return yield* new StreamError({ cause: new Error("Provider SSE event exceeded the size limit") })
+    // Complete a final unterminated event for usage observation without changing forwarded bytes.
+    if (buffer.length > 0) parser.feed("\n\n")
+    yield* options.record(adapterUsage.retrieve())
+  })
+  return {
+    status,
+    headers: options.headers,
+    body: forwarded.pipe(
+      Stream.concat(
+        Stream.fromEffect(completion).pipe(
+          Stream.drain,
+          Stream.mapError((cause) => (cause instanceof StreamError ? cause : new StreamError({ cause }))),
+        ),
+      ),
+      Stream.provideContext(options.runtime),
+    ),
+  }
+})
+
+/**
+ * Record one invocation's observed usage once: price it, settle the cost, and report it to plugins.
+ * Usage outside the Tokens schema is untrusted Provider data and is treated as unobserved.
+ */
+const recorder = (
+  usage: Usage.Interface,
+  input: Omit<Input, "destination">,
+  selection: ModelResolver.Native["model"],
+) => {
+  let recorded = false
+  return Effect.fn("LLMGateway.Exchange.record")(function* (observed: Tokens | undefined) {
+    if (recorded) return
+    recorded = true
+    const tokens = observed !== undefined && isTokens(observed) ? observed : undefined
+    if (tokens === undefined) return
+    const { cost } = yield* usage
+      .record({
+        requestID: input.requestID,
+        model: input.publicModel,
+        endpointID: input.endpointID,
+        upstreamModel: selection.apiID,
+        selection,
+        tokens,
+        occurredAt: new Date(yield* Effect.sync(Date.now)),
+        principal: input.principal,
+      })
+      .pipe(Effect.mapError(() => new UnavailableError({ reason: "Usage persistence unavailable" })))
+    yield* input.settle(cost)
+    yield* input.invocation.usage(Object.freeze({ ...tokens })).pipe(Effect.mapError(modelFailure))
+  })
+}
 
 const responseHeaders = (upstream: Headers.Headers, endpointID: string, model: string, requestID: string) => {
   let headers = Headers.empty
@@ -261,6 +389,37 @@ const responseHeaders = (upstream: Headers.Headers, endpointID: string, model: s
     "x-bymorning-upstream-model-id": model,
     "x-bymorning-request-id": requestID,
   })
+}
+
+/**
+ * The caller headers Bedrock Mantle reads for Anthropic Messages. Only these are sent, because the
+ * request is signed with every header it carries.
+ */
+const mantleHeaders = (caller: Headers.Headers) => {
+  let headers = Headers.fromInput({ "anthropic-version": caller["anthropic-version"] ?? "2023-06-01" })
+  for (const name of ["anthropic-beta", "accept"]) {
+    const value = caller[name]
+    if (value !== undefined) headers = Headers.set(headers, name, value)
+  }
+  return headers
+}
+
+/** Caller headers for a native Provider request: caller credentials removed, the destination's injected. */
+const nativeHeaders = (caller: Headers.Headers, destination: ModelResolver.Native, protocol: LLMGateway.Protocol) => {
+  let headers = Headers.removeMany(caller, [
+    "host",
+    "content-length",
+    "authorization",
+    "proxy-authorization",
+    "x-api-key",
+    "x-goog-api-key",
+    "cookie",
+  ])
+  for (const [name, value] of Object.entries(Redacted.value(destination.headers)))
+    headers = Headers.set(headers, name, value)
+  if (protocol === "anthropic-messages" && headers["anthropic-version"] === undefined)
+    headers = Headers.set(headers, "anthropic-version", "2023-06-01")
+  return headers
 }
 
 export * as Exchange from "./exchange.js"
