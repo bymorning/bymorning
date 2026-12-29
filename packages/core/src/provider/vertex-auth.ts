@@ -18,6 +18,13 @@ export interface Input {
   readonly path: string
 }
 
+/** A credential or connection failure, which the Session shows as a Google Vertex AI authentication failure. */
+const unauthenticated = (message: string) => new Provider.FailureError({ cause: message, message, category: "auth" })
+
+/** A request this middleware cannot authenticate as built. */
+const invalidRequest = (message: string) =>
+  new Provider.FailureError({ cause: message, message, category: "invalid-request" })
+
 const staleHeaders = ["authorization", "x-goog-api-key", "x-goog-user-project"] as const
 
 /**
@@ -28,8 +35,7 @@ export const vertexMiddleware =
   (input: Input): HttpMiddleware =>
   (request, handler) => {
     const physical = HttpClientRequest.toUrl(request)
-    if (Option.isNone(physical))
-      return Effect.fail(new Provider.FailureError({ cause: "Provider request URL is invalid" }))
+    if (Option.isNone(physical)) return Effect.fail(invalidRequest("Google Vertex AI request URL is invalid"))
     if (
       input.plannedOrigin !== input.canonicalOrigin ||
       physical.value.origin !== input.canonicalOrigin ||
@@ -43,26 +49,26 @@ export const vertexMiddleware =
       const deployment = input.connection.type === "deployment" ? "allow" : "omit"
       const integration = yield* input.integrations
         .get(input.integration, { deployment })
-        .pipe(Effect.mapError(() => new Provider.FailureError({ cause: "Provider integration could not be read" })))
-      if (!integration) return yield* new Provider.FailureError({ cause: "Provider integration is unavailable" })
+        .pipe(Effect.mapError(() => unauthenticated("Google Vertex AI integration could not be read")))
+      if (!integration) return yield* unauthenticated("Google Vertex AI integration is unavailable")
       const active = yield* input.integrations.connection.active(input.integration, { deployment })
       if (!active || (active.type !== "google-key" && active.type !== "google-deployment"))
-        return yield* new Provider.FailureError({ cause: "Provider connection is unavailable" })
+        return yield* unauthenticated("Google Vertex AI connection is unavailable")
       const sameConnection =
         input.connection.type === "key"
           ? active.type === "google-key" && active.id === input.connection.id
           : active.type === "google-deployment"
-      if (!sameConnection) return yield* new Provider.FailureError({ cause: "Provider connection changed" })
+      if (!sameConnection) return yield* unauthenticated("Google Vertex AI connection changed")
 
       const credential = yield* input.integrations.connection
         .resolve(active)
-        .pipe(Effect.mapError(() => new Provider.FailureError({ cause: "Provider credential could not be resolved" })))
+        .pipe(Effect.mapError(() => unauthenticated("Google Vertex AI credentials could not be resolved")))
       if (
         credential?.type !== "google-token" ||
         credential.project !== input.project ||
         credential.location !== input.location
       )
-        return yield* new Provider.FailureError({ cause: "Provider credential is unavailable" })
+        return yield* unauthenticated("Google Vertex AI credentials are unavailable")
       const unsigned = staleHeaders.reduce((current, name) => HttpClientRequest.removeHeader(current, name), request)
       return yield* handler(HttpClientRequest.bearerToken(unsigned, Redacted.value(credential.token)))
     })

@@ -98,6 +98,12 @@ const store = (initial: ReadonlyArray<Credential.Value> = []) => {
   return { rows, layer }
 }
 
+/** The deployment's AWS identity. */
+const deploymentAWS: AwsCredential.Source = {
+  resolve: () =>
+    Effect.succeed({ accessKeyId: "AKIAFIXTURE", secretAccessKey: "fixture-secret", sessionToken: "fixture-session" }),
+}
+
 /** A token source that records every request it is asked to mint. */
 const recorder = () => {
   const requests: GoogleCredential.Request[] = []
@@ -148,13 +154,16 @@ const run = <A, E>(config: Record<string, string>, effect: Effect.Effect<A, E, S
     effect.pipe(Effect.scoped, Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(config)))),
   )
 
-const resolverFor = (service: Integration.Interface) =>
+/** Workspace Config whose Provider Activation enables Vertex, as a Workspace admin does. */
+const enabled = { ...minimalConfig, providers: { activation: { [ProviderSchema.GoogleVertex]: "enabled" as const } } }
+
+const resolverFor = (service: Integration.Interface, config = minimalConfig) =>
   Effect.gen(function* () {
     const dependencies = Layer.mergeAll(
       Layer.succeed(Integration.Service, service),
       Provider.layer,
       Model.layer,
-      Layer.succeed(Config.Service, configService(minimalConfig)),
+      Layer.succeed(Config.Service, configService(config)),
     )
     const catalog = Catalog.layer.pipe(Layer.provide(dependencies))
     return yield* Effect.all({
@@ -168,6 +177,32 @@ const resolverFor = (service: Integration.Interface) =>
         ),
       ),
     )
+  })
+
+const canonicalURL = `${canonicalBase}/models/${ref.id}:streamGenerateContent?alt=sse`
+
+/** Send one request through a prepared execution's authentication and return the headers that left. */
+const sendThrough = (
+  prepared: Effect.Success<ReturnType<ModelResolver.Interface["prepare"]>>,
+  url: string,
+  headers: Record<string, string> = {},
+) =>
+  Effect.gen(function* () {
+    const body = yield* prepared.runtimeModel.route.body.from(
+      ai.request({ model: prepared.runtimeModel, prompt: "hello" }),
+    )
+    const request = yield* HttpClientRequest.bodyJson(
+      HttpClientRequest.post(url).pipe(HttpClientRequest.setHeaders(headers)),
+      body,
+    )
+    let seen: Readonly<Record<string, string>> = {}
+    yield* prepared.authentication(request, (sent) =>
+      Effect.sync(() => {
+        seen = sent.headers
+        return HttpClientResponse.fromWeb(sent, new Response(null))
+      }),
+    )
+    return seen
   })
 
 describe("Vertex AI", () => {
@@ -206,27 +241,9 @@ describe("Vertex AI", () => {
         })
         const prepared = yield* resolver.prepare({ execution, headers: {} })
         expect(prepared.runtimeModel.route.endpoint.baseURL).toBe(canonicalBase)
+        const send = (url: string) => sendThrough(prepared, url, { "x-goog-api-key": "plugin-key" })
 
-        const body = yield* prepared.runtimeModel.route.body.from(
-          ai.request({ model: prepared.runtimeModel, prompt: "hello" }),
-        )
-        const send = (url: string) =>
-          Effect.gen(function* () {
-            const request = yield* HttpClientRequest.bodyJson(
-              HttpClientRequest.post(url).pipe(HttpClientRequest.setHeader("x-goog-api-key", "plugin-key")),
-              body,
-            )
-            let seen: Readonly<Record<string, string>> = {}
-            yield* prepared.authentication(request, (sent) =>
-              Effect.sync(() => {
-                seen = sent.headers
-                return HttpClientResponse.fromWeb(sent, new Response(null))
-              }),
-            )
-            return seen
-          })
-
-        const canonical = yield* send(`${canonicalBase}/models/${ref.id}:streamGenerateContent?alt=sse`)
+        const canonical = yield* send(canonicalURL)
         expect(canonical.authorization).toBe("Bearer ya29.fixture-1")
         expect(canonical["x-goog-api-key"]).toBeUndefined()
         expect(google.requests).toHaveLength(1)
@@ -248,14 +265,50 @@ describe("Vertex AI", () => {
     )
   })
 
-  test("[SEC-VERTEX-02] the Installation Policy turns stored keys off without deleting them", async () => {
+  test("fails as a Vertex authentication error when the planned key is no longer usable, and an unreadable URL as invalid", async () => {
     const credentials = store([Credential.GoogleKey.make({ type: "google-key", key })])
     const google = recorder()
-    const policy: { value: Installation.Policy } = { value: { ...Installation.empty, google: { keys: "off" } } }
+    const policy: { value: Installation.Policy } = { value: Installation.empty }
     await run(
       installed,
       Effect.gen(function* () {
         const service = yield* integrations({ credentials: credentials.layer, google: google.source, policy })
+        const { catalog, resolver } = yield* resolverFor(service)
+        const prepared = yield* resolver.prepare({ execution: yield* catalog.model.requireExecution(ref), headers: {} })
+        // A URL the middleware cannot read is the request's fault, not an authentication failure.
+        const unreadable = yield* prepared
+          .authentication(HttpClientRequest.post("http://[invalid"), () => Effect.die("must not send"))
+          .pipe(Effect.flip)
+        expect(unreadable).toMatchObject({
+          message: "Google Vertex AI request URL is invalid",
+          category: "invalid-request",
+        })
+        policy.value = { ...Installation.empty, google: { keys: "off" } }
+        expect(yield* sendThrough(prepared, canonicalURL).pipe(Effect.flip)).toEqual(
+          new Provider.FailureError({
+            cause: "Google Vertex AI connection is unavailable",
+            message: "Google Vertex AI connection is unavailable",
+            category: "auth",
+          }),
+        )
+        expect(google.requests).toEqual([])
+      }),
+    )
+  })
+
+  test("[SEC-VERTEX-02] the Installation Policy turns stored keys off without deleting them, and federation still works", async () => {
+    const credentials = store([Credential.GoogleKey.make({ type: "google-key", key })])
+    const google = recorder()
+    const policy: { value: Installation.Policy } = { value: { ...Installation.empty, google: { keys: "off" } } }
+    await run(
+      { ...installed, BYMORNING_VERTEX_AUDIENCE: audience, AWS_REGION: "us-gov-west-1" },
+      Effect.gen(function* () {
+        const service = yield* integrations({
+          credentials: credentials.layer,
+          google: google.source,
+          policy,
+          aws: deploymentAWS,
+        })
         expect(yield* service.connection.active(integrationID)).toBeUndefined()
         expect((yield* service.get(integrationID))?.connections).toEqual([])
         const stored = { type: "google-key" as const, id: credentials.rows[0]!.id, label: "Vertex" }
@@ -268,6 +321,19 @@ describe("Vertex AI", () => {
         const { catalog } = yield* resolverFor(service)
         const unavailable = yield* catalog.model.requireExecution(ref).pipe(Effect.flip)
         expect(unavailable.reason).toBe("provider-inactive")
+
+        // Once a Workspace admin enables the Provider, the deployment federates; the stored key is never minted.
+        expect(yield* service.connection.active(integrationID, { deployment: "allow" })).toEqual({
+          type: "google-deployment",
+          project,
+          location,
+        })
+        const federated = yield* resolverFor(service, enabled)
+        const execution = yield* federated.catalog.model.requireExecution(ref)
+        expect(execution.routing).toMatchObject({ type: "google-vertex", connection: { type: "deployment" } })
+        const prepared = yield* federated.resolver.prepare({ execution, headers: {} })
+        expect((yield* sendThrough(prepared, canonicalURL)).authorization).toBe("Bearer ya29.fixture-1")
+        expect(google.requests.map((request) => request.type)).toEqual(["federation"])
 
         // Permitting keys again restores the stored row.
         policy.value = Installation.empty
@@ -390,6 +456,17 @@ describe("Vertex Installation settings", () => {
     })
   })
 
+  test("sign a federation for the deployment's AWS Region", async () => {
+    const federated = { ...installed, BYMORNING_VERTEX_AUDIENCE: audience }
+    expect((await decoded({ ...federated, AWS_DEFAULT_REGION: "us-gov-west-1" }))?.federation?.region).toBe(
+      "us-gov-west-1",
+    )
+    expect(
+      (await decoded({ ...federated, AWS_REGION: "us-gov-east-1", AWS_DEFAULT_REGION: "us-east-1" }))?.federation
+        ?.region,
+    ).toBe("us-gov-east-1")
+  })
+
   test("[SEC-VERTEX-05] refuse a partial or invalid set", async () => {
     const cases: ReadonlyArray<readonly [Record<string, string>, string]> = [
       [{ BYMORNING_VERTEX_PROJECT: project }, "BYMORNING_VERTEX_LOCATION"],
@@ -403,6 +480,10 @@ describe("Vertex Installation settings", () => {
         { ...installed, BYMORNING_VERTEX_AUDIENCE: audience, BYMORNING_VERTEX_SERVICE_ACCOUNT: "someone@gmail.com" },
         "BYMORNING_VERTEX_SERVICE_ACCOUNT",
       ],
+      // A federation never signs for a default Region.
+      [{ ...installed, BYMORNING_VERTEX_AUDIENCE: audience }, "AWS_REGION"],
+      [{ ...installed, BYMORNING_VERTEX_AUDIENCE: audience, AWS_REGION: "cn-north-1" }, "AWS_REGION"],
+      [{ ...installed, BYMORNING_VERTEX_AUDIENCE: audience, AWS_DEFAULT_REGION: "nowhere" }, "AWS_DEFAULT_REGION"],
     ]
     for (const [config, setting] of cases) {
       const error = await read(config)
