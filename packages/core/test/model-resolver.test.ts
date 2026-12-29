@@ -630,7 +630,7 @@ describe("request authentication failures in a Session", () => {
       expect(yield* sessionError(refs[3]!)).toMatchObject({
         category: "auth",
         provider: "deepseek",
-        message: "DeepSeek: authentication failed: DeepSeek credentials are unavailable",
+        message: "DeepSeek: authentication failed: DeepSeek credential is unavailable",
       })
     }).pipe(Effect.provide(resolverLayer({ credential: Effect.succeed(undefined) }))),
   )

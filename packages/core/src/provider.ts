@@ -263,13 +263,17 @@ const ProviderErrorBody = Schema.fromJsonString(
 
 /**
  * Request authentication failed before the Provider was reached. It is an `auth` failure unless the middleware
- * classified it, and names the Provider when the middleware gave no message.
+ * classified it. When the middleware gave no message, its "Provider ..." cause becomes the message, naming the
+ * Provider.
  */
 function authenticationFailure(failure: FailureError, input: StreamInput) {
+  const name = displayName(input.selection.info.provider)
   return new FailureError({
     cause: failure.cause,
     // An unset message reads as the empty Error message.
-    message: failure.message || `${displayName(input.selection.info.provider)} credentials are unavailable`,
+    message: failure.message || (typeof failure.cause === "string"
+      ? failure.cause.replace(/^Provider\b/, name)
+      : `${name} credentials are unavailable`),
     category: failure.category ?? "auth",
   })
 }

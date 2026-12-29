@@ -448,17 +448,16 @@ function presentExecutionFailure(
         "context-overflow": "context window exceeded",
         unknown: "request failed",
       }[error.category] ?? "request failed"
-    const summary = `${error.provider === undefined ? "Provider" : providerName(error.provider, models)}: ${description}${error.status === undefined ? "" : ` (${error.status})`}`
-    // The server writes this summary ahead of the message. For a Provider not listed here, its name can differ in case.
-    const prefix = `${summary}: `
+    const outcome = `: ${description}${error.status === undefined ? "" : ` (${error.status})`}`
+    // The server writes "<Provider>: <description>: " ahead of the message. Title with its Provider name so the
+    // title and message agree, also for a custom label or a Provider with no listed Model.
+    const named = error.message.indexOf(`${outcome}: `)
+    const server = named > 0 && !error.message.slice(0, named).includes(": ") ? error.message.slice(0, named) : undefined
+    const summary = `${server ?? (error.provider === undefined ? "Provider" : providerName(error.provider, models))}${outcome}`
     return {
       type: "provider",
       summary,
-      message: parseError(
-        error.message.slice(0, prefix.length).toLowerCase() === prefix.toLowerCase()
-          ? error.message.slice(prefix.length)
-          : error.message,
-      ),
+      message: parseError(server === undefined ? error.message : error.message.slice(named + outcome.length + 2)),
       ...(error.requestID === undefined ? {} : { requestID: error.requestID }),
       ...(error.responseBody === undefined ? {} : { responseBody: error.responseBody }),
       ...(error.bodyTruncated === undefined ? {} : { bodyTruncated: error.bodyTruncated }),

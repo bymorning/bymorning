@@ -497,10 +497,11 @@ describe("parseTimeline", () => {
     })
   })
 
-  // The server names the Provider in the message; the summary title comes from the listed Models.
+  // The server names the Provider ahead of the message; the summary title uses that name.
   it.each([
     ["a listed Provider by its display name", "amazon-bedrock", "Amazon Bedrock", "Amazon Bedrock"],
-    ["a Provider with no listed Model by its id", "google-vertex", "Google Vertex", "Google vertex"],
+    ["a Provider with no listed Model by the server's name", "google-vertex", "Google Vertex AI", "Google Vertex AI"],
+    ["a Provider whose listed label differs by the server's name", "bymorning", "Corp Gateway", "Corp Gateway"],
   ] as const)("titles a provider failure for %s and keeps the message clear", (_name, provider, name, title) => {
     const value = assistant([], true)
     const failed = {
