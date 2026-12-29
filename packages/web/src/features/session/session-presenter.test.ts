@@ -14,7 +14,10 @@ const sessionID = Schema.decodeUnknownSync(Session.ID)("00000000-0000-4000-8000-
 const userID = Schema.decodeUnknownSync(ID)("00000000-0000-4000-8000-000000000002")
 const assistantID = Schema.decodeUnknownSync(ID)("00000000-0000-4000-8000-000000000003")
 const date = new Date("2026-01-01T00:00:00.000Z")
-const models = [{ id: "model", name: "Model", provider: Provider.Name.make("bymorning") }]
+const models = [
+  { id: "model", name: "Model", provider: Provider.Name.make("bymorning"), providerLabel: "ByMorning" },
+  { id: "nova", name: "Nova", provider: Provider.AmazonBedrock, providerLabel: "Amazon Bedrock" },
+]
 const entry = (message: TranscriptMessage, activity?: TranscriptEntry["activity"]): TranscriptEntry => ({
   message,
   ...(activity === undefined ? {} : { activity }),
@@ -490,6 +493,34 @@ describe("parseTimeline", () => {
         requestID: "req_123",
         responseBody: '{"error":{"message":"Invalid API key"}}',
         bodyTruncated: false,
+      },
+    })
+  })
+
+  // The server names the Provider ahead of the message; the summary title uses that name.
+  it.each([
+    ["a listed Provider by its display name", "amazon-bedrock", "Amazon Bedrock", "Amazon Bedrock"],
+    ["a Provider with no listed Model by the server's name", "google-vertex", "Google Vertex AI", "Google Vertex AI"],
+    ["a Provider whose listed label differs by the server's name", "bymorning", "Corp Gateway", "Corp Gateway"],
+  ] as const)("titles a provider failure for %s and keeps the message clear", (_name, provider, name, title) => {
+    const value = assistant([], true)
+    const failed = {
+      ...value,
+      message: {
+        ...value.message,
+        error: {
+          _tag: "SessionError.ProviderError",
+          message: `${name}: authentication failed: ${name} credentials are unavailable`,
+          category: "auth",
+          provider,
+        } as const,
+      },
+    }
+    expect(ready(parse([user, failed])).rows.find((row) => row.type === "error")).toMatchObject({
+      failure: {
+        type: "provider",
+        summary: `${title}: authentication failed`,
+        message: `${name} credentials are unavailable`,
       },
     })
   })
