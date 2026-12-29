@@ -268,7 +268,7 @@ ByMorning registers itself with an MCP server's authorization server when that s
 
 Register `${APP_ORIGIN}/auth/integration/callback` as the client's redirect URI. Each MCP server is its own Integration, so a client used by several servers is saved on each.
 
-Some authorization servers return a refresh token only for extra parameters. Google, for example, needs `access_type=offline`, and `prompt=consent` to return one again on re-consent:
+Some authorization servers return a refresh token only for extra parameters. Google, for example, needs `access_type=offline`, and `prompt=consent` to return one again on re-consent. `authorization_params` accepts only `access_type`, `prompt`, `login_hint`, `hd`, `include_granted_scopes`, and `enable_granular_consent`; any other parameter, including the ones the flow sets itself and request objects such as `request` and `request_uri`, makes the server's configuration invalid:
 
 ```jsonc title="Workspace configuration"
 {

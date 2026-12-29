@@ -29,23 +29,25 @@ export const OAuth = Schema.Union([
      */
     client: Schema.Literal("workspace").pipe(optional),
     scope: Schema.String.pipe(optional),
-    /** Non-secret parameters added to the authorization request, such as `access_type`. */
+    /** Non-secret parameters added to the authorization request, limited to `authorizationParams`. */
     authorization_params: Schema.Record(Schema.String, Schema.String).pipe(optional),
   }),
 ])
 export type OAuth = typeof OAuth.Type
 
-/** Authorization request parameters the OAuth flow sets itself. */
-export const authorizationReserved = [
-  "client_id",
-  "client_secret",
-  "redirect_uri",
-  "response_type",
-  "state",
-  "scope",
-  "code_challenge",
-  "code_challenge_method",
-  "resource",
+/**
+ * Authorization request parameters a server's OAuth settings may add: the
+ * optional ones Google documents for web server applications, plus OpenID
+ * Connect's `hd`. Anything else could replace a parameter the flow sets
+ * itself, directly or through a request object (`request`, `request_uri`).
+ */
+export const authorizationParams = [
+  "access_type",
+  "prompt",
+  "login_hint",
+  "hd",
+  "include_granted_scopes",
+  "enable_granular_consent",
 ] as const
 
 /** Why a server's OAuth settings cannot be used, if they cannot. */
@@ -53,10 +55,11 @@ export const oauthProblem = (oauth: OAuth | undefined): string | undefined => {
   if (oauth === undefined || oauth === false) return undefined
   if (oauth.client !== undefined && oauth.client_id !== undefined)
     return "Set either oauth.client_id or oauth.client, not both"
-  const reserved = Object.keys(oauth.authorization_params ?? {}).find((name) =>
-    (authorizationReserved as readonly string[]).includes(name.toLowerCase()),
+  const refused = Object.keys(oauth.authorization_params ?? {}).find(
+    (name) => !(authorizationParams as readonly string[]).includes(name),
   )
-  if (reserved !== undefined) return `OAuth sets ${reserved} itself; remove it from oauth.authorization_params`
+  if (refused !== undefined)
+    return `oauth.authorization_params cannot set ${refused}; allowed parameters are ${authorizationParams.join(", ")}`
   return undefined
 }
 

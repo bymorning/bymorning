@@ -15,8 +15,9 @@ application carries the version from the root `package.json`
   every token and refresh request authenticates with them. The secret stays in the client configuration and is
   never stored with a member's connection. `oauth.authorization_params` adds non-secret authorization request
   parameters, for example `{ "access_type": "offline", "prompt": "consent" }` so Google returns a refresh token.
-  Parameters the flow sets itself are refused, as is setting both `client` and `client_id`. A configured public
-  `client_id` is no longer copied into a member's stored connection.
+  It accepts only `access_type`, `prompt`, `login_hint`, `hd`, `include_granted_scopes`, and
+  `enable_granular_consent`; any other parameter is refused, as is setting both `client` and `client_id`. A
+  configured public `client_id` is no longer copied into a member's stored connection.
 - The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
   `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
   section. The effective allowlist is the intersection of both. Providers outside it are hidden from

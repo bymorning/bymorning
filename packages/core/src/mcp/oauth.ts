@@ -266,7 +266,7 @@ export function makeProvider(
       await persistState(state, persistence, runtime)
     },
     redirectToAuthorization: (url) => {
-      // Reserved parameters were refused when the configuration was read.
+      // Only allowlisted parameters reach here; others were refused when the configuration was read.
       for (const [name, value] of Object.entries(configured?.authorization_params ?? {}))
         url.searchParams.set(name, value)
       currentState().authorizationURL = url
