@@ -24,12 +24,12 @@ import * as Process from "../src/util/process.js"
 import * as InstallationFixture from "./fixture/installation.js"
 import { configService, minimalConfig } from "./service-fixtures.js"
 
-const project = "helogen-vertex"
+const project = "acme-vertex"
 const location = "us-east4"
 const installed = { BYMORNING_VERTEX_PROJECT: project, BYMORNING_VERTEX_LOCATION: location }
 const audience =
   "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-gov"
-const serviceAccount = "bymorning-vertex@helogen-vertex.iam.gserviceaccount.com"
+const serviceAccount = "bymorning-vertex@acme-vertex.iam.gserviceaccount.com"
 const integrationID = Integration.ID.make(ProviderSchema.GoogleVertex)
 const definition = registry.find((entry) => entry.info.name === ProviderSchema.GoogleVertex)!
 const ref = { provider: ProviderSchema.GoogleVertex, id: "gemini-3.5-flash" }

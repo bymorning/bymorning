@@ -460,12 +460,12 @@ describe("the production selection", () => {
 
   it.effect("[SEC-VERTEX-06] a partial or invalid Vertex configuration refuses to start", () =>
     Effect.gen(function* () {
-      const vertex = { BYMORNING_VERTEX_PROJECT: "helogen-vertex", BYMORNING_VERTEX_LOCATION: "us-east4" }
+      const vertex = { BYMORNING_VERTEX_PROJECT: "acme-vertex", BYMORNING_VERTEX_LOCATION: "us-east4" }
       for (const [environment, setting] of [
-        [{ BYMORNING_VERTEX_PROJECT: "helogen-vertex" }, "BYMORNING_VERTEX_LOCATION"],
+        [{ BYMORNING_VERTEX_PROJECT: "acme-vertex" }, "BYMORNING_VERTEX_LOCATION"],
         [{ ...vertex, BYMORNING_VERTEX_LOCATION: "us-east4.attacker.example" }, "BYMORNING_VERTEX_LOCATION"],
         [
-          { ...vertex, BYMORNING_VERTEX_SERVICE_ACCOUNT: "bymorning-vertex@helogen-vertex.iam.gserviceaccount.com" },
+          { ...vertex, BYMORNING_VERTEX_SERVICE_ACCOUNT: "bymorning-vertex@acme-vertex.iam.gserviceaccount.com" },
           "BYMORNING_VERTEX_AUDIENCE",
         ],
       ] as const) {

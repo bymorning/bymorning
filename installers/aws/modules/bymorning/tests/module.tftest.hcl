@@ -365,16 +365,16 @@ run "vertex" {
   command = apply
   variables {
     vertex = {
-      project         = "helogen-vertex"
+      project         = "acme-vertex"
       location        = "us-east4"
       audience        = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-gov"
       sts_location    = "us-west1"
-      service_account = "bymorning-vertex@helogen-vertex.iam.gserviceaccount.com"
+      service_account = "bymorning-vertex@acme-vertex.iam.gserviceaccount.com"
     }
   }
   assert {
     condition = alltrue([
-      local.environment.BYMORNING_VERTEX_PROJECT == "helogen-vertex",
+      local.environment.BYMORNING_VERTEX_PROJECT == "acme-vertex",
       local.environment.BYMORNING_VERTEX_LOCATION == "us-east4",
       local.environment.BYMORNING_VERTEX_AUDIENCE == var.vertex.audience,
       local.environment.BYMORNING_VERTEX_STS_LOCATION == "us-west1",
@@ -388,7 +388,7 @@ run "vertex" {
 run "vertex_keys_only" {
   command = apply
   variables {
-    vertex = { project = "helogen-vertex", location = "global" }
+    vertex = { project = "acme-vertex", location = "global" }
   }
   assert {
     condition = alltrue([
@@ -404,7 +404,7 @@ run "vertex_keys_only" {
 run "vertex_location_refused" {
   command = plan
   variables {
-    vertex = { project = "helogen-vertex", location = "us-east4.attacker.example" }
+    vertex = { project = "acme-vertex", location = "us-east4.attacker.example" }
   }
   expect_failures = [var.vertex]
 }
@@ -413,9 +413,9 @@ run "vertex_service_account_needs_audience" {
   command = plan
   variables {
     vertex = {
-      project         = "helogen-vertex"
+      project         = "acme-vertex"
       location        = "us-east4"
-      service_account = "bymorning-vertex@helogen-vertex.iam.gserviceaccount.com"
+      service_account = "bymorning-vertex@acme-vertex.iam.gserviceaccount.com"
     }
   }
   expect_failures = [var.vertex]
@@ -424,7 +424,7 @@ run "vertex_service_account_needs_audience" {
 run "vertex_sts_location_needs_audience" {
   command = plan
   variables {
-    vertex = { project = "helogen-vertex", location = "us", sts_location = "us-west1" }
+    vertex = { project = "acme-vertex", location = "us", sts_location = "us-west1" }
   }
   expect_failures = [var.vertex]
 }
@@ -433,7 +433,7 @@ run "vertex_sts_location_must_be_a_region" {
   command = plan
   variables {
     vertex = {
-      project      = "helogen-vertex"
+      project      = "acme-vertex"
       location     = "us"
       audience     = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-gov"
       sts_location = "us"
