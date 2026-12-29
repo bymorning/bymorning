@@ -84,14 +84,11 @@ export type BedrockClaudeTransport = "mantle" | "invoke"
 /**
  * BEDROCK_CLAUDE_TRANSPORT selects the Bedrock endpoint for Anthropic Messages requests to Claude:
  * `mantle` (the Anthropic Messages API on Bedrock Mantle) or `invoke` (InvokeModel on Bedrock
- * Runtime). Unset, it is `invoke` under AWS_USE_FIPS_ENDPOINT, because Mantle has no
- * FIPS-designated endpoint, and `mantle` otherwise. The host refuses any other value at startup.
+ * Runtime). Unset, it is `invoke`, because Bedrock model invocation logging does not capture Mantle
+ * calls. The host refuses any other value at startup.
  */
-export const bedrockClaudeTransport = (): BedrockClaudeTransport => {
-  const value = process.env.BEDROCK_CLAUDE_TRANSPORT
-  if (value === "mantle" || value === "invoke") return value
-  return useFipsEndpoint() ? "invoke" : "mantle"
-}
+export const bedrockClaudeTransport = (): BedrockClaudeTransport =>
+  process.env.BEDROCK_CLAUDE_TRANSPORT === "mantle" ? "mantle" : "invoke"
 
 /** Bedrock Mantle's Anthropic Messages path. */
 export const bedrockMantleMessagesPath = "/anthropic/v1/messages"

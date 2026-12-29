@@ -527,7 +527,7 @@ describe("the production selection", () => {
         cloud: "AzureCloud",
         region: "-",
         fips: "false",
-        claudeTransport: "mantle",
+        claudeTransport: "invoke",
       })
       // No secret reaches the line: the cookie key and database URL are absent from every entry.
       for (const entry of [...logs.entries, ...azureLogs.entries]) {

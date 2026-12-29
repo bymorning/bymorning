@@ -250,8 +250,8 @@ picks one:
 
 | `BEDROCK_CLAUDE_TRANSPORT` | Endpoint | Default |
 | :- | :- | :- |
-| `mantle` | Bedrock Mantle `POST /anthropic/v1/messages` on `bedrock-mantle.<region>.api.aws` | When `AWS_USE_FIPS_ENDPOINT` is not `true` |
-| `invoke` | Bedrock Runtime InvokeModel (`/model/{id}/invoke`, or `/invoke-with-response-stream` when streaming) | When `AWS_USE_FIPS_ENDPOINT=true`, because Mantle has no FIPS-designated endpoint |
+| `invoke` | Bedrock Runtime InvokeModel (`/model/{id}/invoke`, or `/invoke-with-response-stream` when streaming), on the FIPS hostname when `AWS_USE_FIPS_ENDPOINT=true` | Yes |
+| `mantle` | Bedrock Mantle `POST /anthropic/v1/messages` on `bedrock-mantle.<region>.api.aws`, which has no FIPS-designated hostname | No |
 
 The host refuses any other value at startup. Either way, caller fields that
 Converse cannot carry reach the model: cache breakpoints and their lifetimes,
@@ -266,8 +266,11 @@ for Mantle), so credentials are unchanged. The task role needs
 already grants.
 
 Bedrock model invocation logging does not capture calls to `bedrock-mantle`;
-they appear only as CloudTrail data events. A deployment that relies on the
-invocation log keeps Claude on `invoke`.
+they appear only as CloudTrail data events. Many deployments treat the
+invocation log as their audit record, so `invoke` is the default and `mantle`
+is opt-in. With `AWS_USE_FIPS_ENDPOINT=true` and `mantle`, the host starts and
+its startup warning names Claude's Anthropic Messages traffic among the Mantle
+calls that keep the standard hostname.
 
 #### Mantle
 

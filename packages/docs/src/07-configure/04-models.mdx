@@ -167,10 +167,10 @@ Anthropic Messages requests for Claude are not translated. They go to Bedrock in
 
 | Value | Endpoint | Default |
 | --- | --- | --- |
-| `mantle` | Bedrock Mantle's Anthropic Messages API. The request and reply are passed through unchanged. | When `AWS_USE_FIPS_ENDPOINT` is not `true` |
-| `invoke` | Bedrock InvokeModel. Fields that InvokeModel does not accept (server tools, unsupported betas, `fallbacks`, and similar) are removed, and the `x-bymorning-dropped-fields` reply header names them. | When `AWS_USE_FIPS_ENDPOINT=true`, because Mantle has no FIPS endpoint |
+| `invoke` | Bedrock InvokeModel, on the FIPS endpoint when `AWS_USE_FIPS_ENDPOINT=true`. Fields that InvokeModel does not accept (server tools, unsupported betas, `fallbacks`, and similar) are removed, and the `x-bymorning-dropped-fields` reply header names them. | Yes |
+| `mantle` | Bedrock Mantle's Anthropic Messages API. The request and reply are passed through unchanged. Mantle has no FIPS endpoint. | No |
 
-Bedrock model invocation logging records InvokeModel and Converse calls but not Mantle calls. Use `invoke` if you rely on that log.
+Bedrock model invocation logging records InvokeModel and Converse calls but not Mantle calls, so `invoke` is the default. Choose `mantle` only if you do not rely on that log.
 
 The rest of this section applies to translated requests: every other request format, and Models other than Claude.
 

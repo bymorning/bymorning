@@ -367,8 +367,8 @@ test("Gateway uses workspace credentials over a member identity and refreshes th
   )
 })
 
-for (const transport of [undefined, "invoke"] as const)
-  test(`Anthropic Messages callers reach Claude ${transport === undefined ? "through Mantle by default" : "through InvokeModel when BEDROCK_CLAUDE_TRANSPORT=invoke"}`, async ({
+for (const transport of [undefined, "mantle"] as const)
+  test(`Anthropic Messages callers reach Claude ${transport === undefined ? "through InvokeModel by default" : "through Mantle when BEDROCK_CLAUDE_TRANSPORT=mantle"}`, async ({
     signal,
   }) => {
     await Effect.runPromise(
@@ -389,10 +389,10 @@ for (const transport of [undefined, "invoke"] as const)
           messages: [{ role: "user", content: "Weather?" }],
         }
         const step = yield* upstream.expect({
-          transport: transport === undefined ? "messages" : "invoke",
+          transport: transport === "mantle" ? "messages" : "invoke",
           response: "text",
           expect: (request) => {
-            if (transport === undefined) {
+            if (transport === "mantle") {
               expect(request.url).toBe("https://bedrock-mantle.eu-west-1.api.aws/anthropic/v1/messages")
               expect(request.headers.authorization).toContain("/eu-west-1/bedrock-mantle/aws4_request")
               expect(request.headers["anthropic-beta"]).toBe("claude-code-20250219,interleaved-thinking-2025-05-14")
@@ -485,8 +485,8 @@ test("GovCloud deployment offers us-gov. profiles over FIPS and hides IDs the Re
       expect(text).toContain("Hello 世界")
       yield* step.settled
 
-      // Under FIPS, Anthropic Messages callers reach Claude through InvokeModel, with caching, thinking and
-      // signatures intact: Mantle has no FIPS-designated endpoint.
+      // Under FIPS, Anthropic Messages callers reach Claude through InvokeModel on the FIPS endpoint, with
+      // caching, thinking and signatures intact.
       const invoked = yield* upstream.expect({
         transport: "invoke",
         response: "text",

@@ -209,12 +209,12 @@ const checkFIPS = (fips: Option.Option<string>, region: Option.Option<string>) =
 
 /**
  * BEDROCK_CLAUDE_TRANSPORT picks the Bedrock endpoint for Anthropic Messages requests to Claude:
- * `mantle` or `invoke`. Unset, Core uses `invoke` under AWS_USE_FIPS_ENDPOINT and `mantle`
- * otherwise. Any other value is refused here, so Core never falls back silently.
+ * `mantle` or `invoke`. Unset, Core uses `invoke`, because Bedrock model invocation logging does
+ * not capture Mantle calls. Any other value is refused here, so Core never falls back silently.
  */
-const checkClaudeTransport = (transport: Option.Option<string>, fips: string) =>
+const checkClaudeTransport = (transport: Option.Option<string>) =>
   Effect.gen(function* () {
-    if (Option.isNone(transport)) return fips === "true" ? "invoke" : "mantle"
+    if (Option.isNone(transport)) return "invoke"
     if (transport.value !== "mantle" && transport.value !== "invoke")
       return yield* new ConfigError({ setting: "BEDROCK_CLAUDE_TRANSPORT", reason: 'must be "mantle" or "invoke"' })
     return transport.value
@@ -354,7 +354,7 @@ export const resolve = <R = never>(selection: Selection<R>) =>
           reason: local ? "must be an https origin unless loopback" : "must be an https origin",
         })
       const fips = yield* checkFIPS(common.fips, common.region)
-      const claudeTransport = yield* checkClaudeTransport(common.claudeTransport, fips)
+      const claudeTransport = yield* checkClaudeTransport(common.claudeTransport)
       if (seed !== undefined) yield* checkIssuer(seed, common.cloud)
       const file = Option.isSome(common.configFile)
         ? common.configFile.value
