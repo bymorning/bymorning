@@ -18,6 +18,7 @@ const MethodInfo = Schema.Union([
   AwsSigV4Method,
   Integration.EnvGroupMethodInfo,
   Integration.ValuesMethodInfo,
+  Integration.GoogleKeyMethodInfo,
 ]).annotate({ identifier: "Integration.MethodInfo" })
 
 /** Transport-safe projection of Integration discovery information. */

@@ -218,6 +218,34 @@ export const IntegrationHandler = HttpApiBuilder.group(Api, "api.integration", (
       }),
     )
     .handle(
+      "integration.connect.googleKey",
+      Effect.fn("IntegrationHandler.googleKey")(function* (ctx) {
+        yield* requireWorkspaceConnectionAdmin(ctx.params.integrationID, ctx.payload.scope)
+        const actor = yield* CurrentActor
+        const integrations = yield* Integration.Service
+        // Secret material is never recorded — the Integration identity only.
+        yield* audited(
+          authorize(
+            integrations.connection.googleKey({
+              integrationID: ctx.params.integrationID,
+              key: ctx.payload.key,
+              label: ctx.payload.label,
+              scope: ctx.payload.scope,
+            }),
+          ),
+          {
+            actor: Audit.principal(actor),
+            action: "credential.connect",
+            workspaceID: actor.properties.workspaceID,
+            target: ctx.params.integrationID,
+            detail: { scope: ctx.payload.scope ?? "workspace", method: "google-key" },
+            outcome: "success",
+          },
+        )
+        return HttpApiSchema.NoContent.make()
+      }),
+    )
+    .handle(
       "integration.oauth.connect",
       Effect.fn("IntegrationHandler.oauth.connect")(function* (ctx) {
         yield* requireWorkspaceConnectionAdmin(ctx.params.integrationID, ctx.payload.scope)

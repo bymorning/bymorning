@@ -49,6 +49,17 @@ export interface IntegrationEnvGroupMethod {
   readonly available: boolean
 }
 
+/** The built-in Vertex key method is visible to plugins but cannot be registered by them. */
+export interface IntegrationGoogleKeyMethod {
+  readonly id: string
+  readonly type: "google-key"
+  readonly label: string
+  /** Whether this Installation accepts Vertex keys. */
+  readonly keys: boolean
+  /** Whether this Installation federates the deployment's identity when the Provider is enabled. */
+  readonly federation: boolean
+}
+
 export type IntegrationMethod =
   | IntegrationOAuthMethod
   | IntegrationCommandMethod
@@ -56,6 +67,7 @@ export type IntegrationMethod =
   | IntegrationEnvMethod
   | IntegrationAwsSigV4Method
   | IntegrationEnvGroupMethod
+  | IntegrationGoogleKeyMethod
 
 export type IntegrationOAuthAuthorization = {
   readonly url: string
@@ -113,7 +125,7 @@ export interface IntegrationEditor {
 
 export interface IntegrationDomain extends Omit<IntegrationApi, "wellknown" | "oauth" | "connect"> {
   /** Member Values are entered only by the member through ByMorning, never by a plugin. */
-  readonly connect: Omit<IntegrationApi["connect"], "values">
+  readonly connect: Omit<IntegrationApi["connect"], "values" | "googleKey">
   readonly transform: Transform<IntegrationEditor>
   readonly reload: () => Promise<void>
   readonly connection: {

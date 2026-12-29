@@ -83,7 +83,7 @@ const fixture = Effect.gen(function* () {
   const integration: Integration.Interface = { ...unrelated.integration, connection: {
     active: () => Effect.sync(() => { reads.active++; return connection }),
     resolve: () => Effect.sync(() => { reads.resolve++; return { type: "key" as const, key, configuration: { login: username } } }),
-    key: forbidden, awsSigV4: forbidden, values: forbidden, activate: forbidden, update: forbidden, remove: forbidden,
+    key: forbidden, awsSigV4: forbidden, googleKey: forbidden, values: forbidden, activate: forbidden, update: forbidden, remove: forbidden,
   } }
   const services: PluginHost.HostServices = {
     app: { name: "ByMorning", version: "test", channel: "test" },

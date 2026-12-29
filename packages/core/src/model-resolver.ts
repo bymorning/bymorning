@@ -13,6 +13,7 @@ import { Integration } from "./integration.js"
 import { Model } from "./model.js"
 import { Provider } from "./provider.js"
 import { middleware } from "./provider/bedrock-auth.js"
+import { vertexMiddleware } from "./provider/vertex-auth.js"
 import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/app-node"
 export class ResolutionError extends Schema.TaggedError<ResolutionError>()("ModelResolver.ResolutionError", {
   model: ModelSchema.Ref,
@@ -92,6 +93,9 @@ const bedrockEndpoint = (plan: Catalog.Execution): { readonly baseURL?: string }
     ? { baseURL: ProviderSchema.bedrockRuntimeAPI(plan.routing.region, { fips: true }) }
     : {}
 
+/** Vertex settings the routing owns, so no Catalog or Plugin setting reaches the library. */
+const vertexOwnedSettings = new Set(["apiKey", "accessToken", "auth", "project", "location", "baseURL"])
+
 /** The generation settings (maxTokens, temperature, ...) a model's options carry. */
 const generation = (options: LanguageModel["options"]) =>
   Object.fromEntries(
@@ -161,14 +165,29 @@ export const layer = Layer.effect(
       // Routing owns endpoints. Regional adapters derive theirs from the selected
       // AWS region; a source template must never become a literal request URL.
       const { baseURL: _baseURL, ...settings } = plan.settings
+      // Vertex takes its project, location and host only from Installation
+      // settings; Workspace or Plugin settings never name another project or a
+      // key the library would read itself.
+      const vertex =
+        plan.routing.type === "google-vertex"
+          ? {
+              project: plan.routing.project,
+              location: plan.routing.location,
+              baseURL: ProviderSchema.vertexAPI(plan.routing.location, plan.routing.project),
+            }
+          : undefined
+      const routed = vertex
+        ? Object.fromEntries(Object.entries(settings).filter(([key]) => !vertexOwnedSettings.has(key)))
+        : settings
       const selected = yield* Effect.try({
         try: () =>
           implementation.model(selection.info.apiID, {
-            ...settings,
+            ...routed,
             ...(plan.routing.type === "fixed" && plan.routing.baseURL ? { baseURL: plan.routing.baseURL.toString().replace(/\/$/, "") } : {}),
             ...(plan.routing.type === "aws-bedrock"
               ? { region: plan.routing.region, auth: "sigv4", ...bedrockEndpoint(plan) }
               : {}),
+            ...vertex,
             provider: model.provider,
             providerOptions: selection.options,
           }),
@@ -213,6 +232,17 @@ export const layer = Layer.effect(
                   : "/v1/responses",
               service: selected.route.protocol === "bedrock-converse" ? "bedrock" : "bedrock-mantle",
             })
+          : plan.routing.type === "google-vertex"
+            ? vertexMiddleware({
+                integrations,
+                integration: plan.routing.integration,
+                project: plan.routing.project,
+                location: plan.routing.location,
+                connection: plan.routing.connection,
+                canonicalOrigin: urls.canonical.origin,
+                plannedOrigin: urls.planned.origin,
+                path: `${urls.canonical.pathname}/models/${selection.info.apiID}:streamGenerateContent`,
+              })
            : (request, handler) => {
               const auth = plan.authentication
               if (auth.type === "none") return handler(request)

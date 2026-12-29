@@ -115,6 +115,7 @@ The example's `terraform.tfvars.example` lists every setting. The ones you are m
 | `bedrock_model_arns`           | `[]`           | Models and inference profiles the task may invoke. No wildcards.                           |
 | `code_interpreter`             | `false`        | Adds an AgentCore Code Interpreter that opens no network connections (DNS still resolves). |
 | `web_search`                   | `false`        | AgentCore Web Search through an IAM-authorized Gateway; needs `code_interpreter`.          |
+| `vertex`                       | none           | Gemini on Google Vertex AI in one Google Cloud project and location; see below.            |
 | `cui_profile`                  | `false`        | The CUI profile: AgentCore only, no public Session links or Google plugin.                 |
 | `installation_config`          | none           | Your own installation document instead of the image's. Not with `cui_profile`.             |
 | `database.multi_az`            | `false`        | A standby in a second Availability Zone.                                                   |
@@ -183,6 +184,49 @@ With `installation_config`, add the plugin to your document as the image's docum
   "options": { "gateway": { "env": "WEB_SEARCH_GATEWAY_URL", "default": "off" } }
 }
 ```
+
+### Google Vertex AI
+
+`vertex` offers Gemini on Vertex AI as the Google Vertex AI Model Provider. Every Workspace uses the one Google Cloud
+project and location you set here; a Workspace cannot choose another.
+
+The Google Cloud console now calls Vertex AI the Gemini platform (earlier, Gemini Enterprise Agent Platform). ByMorning keeps
+the name Vertex AI to avoid confusion with the Gemini API (the separate Google Provider). The API, IAM roles, and
+organization policy constraints you set below still use the `aiplatform` and `vertexai` names.
+
+```hcl
+vertex = {
+  project         = "my-vertex-project"
+  location        = "us-east4"
+  audience        = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws"
+  service_account = "bymorning-vertex@my-vertex-project.iam.gserviceaccount.com"
+}
+```
+
+With `audience`, the task federates its own role through Google workload identity federation, so no Google key is
+stored. Create the pool and an AWS provider in Google Cloud, and set the provider's attribute condition to the
+module's `vertex_attribute_condition` output. The condition admits only sessions of this task role in this partition
+and account; without it, any AWS principal that the provider trusts can get a Google token.
+
+```bash
+gcloud iam workload-identity-pools providers create-aws aws --location=global --workload-identity-pool=bymorning --account-id=123456789012 --attribute-condition="$(terraform output -raw vertex_attribute_condition)"
+```
+
+Grant the Vertex AI User role (`roles/aiplatform.user`) on the project to the `service_account`, and the Workload
+Identity User role (`roles/iam.workloadIdentityUser`) on that service account to the task role's principal set. Without
+`service_account`, grant Vertex AI User to the principal set directly. With the provider's default attribute mapping,
+the principal set is
+`principalSet://iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/attribute.aws_role/arn:<partition>:sts::<account>:assumed-role/<task role>`.
+
+The Installation Admin then enables the Google Vertex AI Provider for the deployment in the Console. Without
+`audience`, Workspace Admins store service-account keys instead; the Installation Policy can turn stored keys off.
+
+The task reaches the Vertex endpoint (`<region>-aiplatform.googleapis.com`, `aiplatform.<us|eu>.rep.googleapis.com`
+for a multi-region, or `aiplatform.googleapis.com` for `global`), `sts.googleapis.com`, `iamcredentials.googleapis.com` and `oauth2.googleapis.com` over HTTPS. Google offers no FIPS
+hostnames for these. For regulated data, route them over a private connection to your Google Cloud network, and keep
+the project in an Assured Workloads folder; the security review package lists what that takes. In an ITAR folder, set
+`location = "us"` and leave `service_account` unset: the folder's service-usage allowlist excludes IAM Credentials, so
+grant Vertex AI User to the principal set instead.
 
 ## Upgrade
 

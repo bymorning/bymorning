@@ -3,6 +3,7 @@ export * as ProviderSchema from "./provider.js"
 
 import { Schema } from "effect"
 import { AwsPartition, AwsRegion } from "./aws-region.js"
+import { type GoogleLocation, type GoogleProject, vertexHost } from "./google-location.js"
 import { NonNegativeInt, optional } from "./schema.js"
 import { Integration } from "./integration.js"
 import { brand } from "./brand.js"
@@ -23,6 +24,7 @@ export const Google = Name.make("google")
 export const OpenCode = Name.make("opencode")
 export const Fireworks = Name.make("fireworks")
 export const AmazonBedrock = Name.make("amazon-bedrock")
+export const GoogleVertex = Name.make("google-vertex")
 
 /** Upstream source format implemented by a Provider. */
 export const Format = Schema.Literals(["anthropic", "bedrock-converse", "google", "openai", "oa-compat"])
@@ -39,14 +41,27 @@ export const API = APIValue.pipe(brand("Provider.API"))
 /** Provider API endpoint concatenated exactly by execution adapters. */
 export type API = typeof API.Type
 
-/** Code-owned endpoint selection. AWS endpoints are derived from the validated region, in any listed partition. */
+/**
+ * Code-owned endpoint selection. AWS endpoints are derived from the validated
+ * region, in any listed partition; Google endpoints from the Installation's
+ * Google Location and project.
+ */
 export const EndpointStrategy = Schema.Union([
   Schema.Struct({ _tag: Schema.Literal("fixed"), api: API }),
   Schema.Struct({ _tag: Schema.Literal("aws-regional"), partitions: Schema.NonEmptyArray(AwsPartition) }),
+  Schema.Struct({ _tag: Schema.Literal("google-location") }),
 ])
   .pipe(Schema.toTaggedUnion("_tag"))
   .annotate({ identifier: "Provider.EndpointStrategy" })
 export type EndpointStrategy = typeof EndpointStrategy.Type
+
+/**
+ * Vertex AI publisher base for Google's own Models in one project and location.
+ * The host follows the location alone (`vertexHost`); the project is a
+ * validated ID, so neither can change the host or the path.
+ */
+export const vertexAPI = (location: GoogleLocation, project: GoogleProject) =>
+  API.make(`https://${vertexHost(location)}/v1beta1/projects/${project}/locations/${location}/publishers/google`)
 
 /**
  * Canonical Bedrock Runtime origin; commercial and GovCloud regions share the

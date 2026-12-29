@@ -505,6 +505,57 @@ it("offers Bedrock connection methods and deployment activation directly", async
   expect(screen.queryByLabelText(/Label/)).not.toBeInTheDocument()
 })
 
+it.each([
+  { keys: true, description: "beside its key method" },
+  { keys: false, description: "alone when the Installation refuses keys" },
+])("offers Vertex deployment identity $description", async ({ keys }) => {
+  const base = ByMorning.make({ baseUrl: "http://localhost" })
+  const update = vi.fn().mockResolvedValue(undefined)
+  const vertexEntry: ProviderDirectoryEntry = {
+    info: { name: Provider.GoogleVertex, displayName: "Google Vertex AI", format: "google", status: "auto" },
+    integration: {
+      id: Integration.ID.make("google-vertex"),
+      name: "Google Vertex AI",
+      methods: [
+        {
+          id: Integration.MethodID.make("vertex-key"),
+          type: "google-key",
+          label: "Service-account key",
+          keys,
+          federation: true,
+        },
+      ],
+      connections: [],
+    },
+    connected: false,
+    active: false,
+    connectionCount: 0,
+    modelCount: 20,
+  }
+  vi.spyOn(ByMorning, "make").mockReturnValue({
+    ...base,
+    provider: { list: vi.fn().mockResolvedValue([vertexEntry]), update },
+    model: { ...base.model, list: vi.fn().mockResolvedValue([]) },
+    integration: {
+      ...base.integration,
+      get: vi.fn().mockResolvedValue(vertexEntry.integration),
+    },
+  } as unknown as ByMorningClient)
+  renderProviderCatalog()
+
+  await userEvent.click(screen.getByRole("button", { name: "Add provider" }))
+  await userEvent.click(await screen.findByRole("option", { name: "Google Vertex AI" }))
+
+  const deployment = await screen.findByRole("button", { name: "Use deployment identity" })
+  expect(screen.queryByRole("button", { name: "Service-account key" }) !== null).toBe(keys)
+  await userEvent.click(deployment)
+  expect(update).toHaveBeenCalledWith({
+    workspace: workspace.id,
+    provider: Provider.GoogleVertex,
+    status: "enabled",
+  })
+})
+
 function ProviderCatalogHarness(props: {
   readonly fixture?: ((catalog: ProviderCatalogResource) => JSX.Element) | undefined
 }): JSX.Element {

@@ -28,6 +28,7 @@
         "@azure/storage-blob": "^12.34.0",
         "@bymorning/backend-aws": "workspace:*",
         "@bymorning/backend-azure": "workspace:*",
+        "@bymorning/backend-google": "workspace:*",
         "@bymorning/core": "workspace:*",
         "@bymorning/plugin-atlassian": "workspace:*",
         "@bymorning/plugin-code-interpreter-agentcore": "workspace:*",
@@ -92,6 +93,21 @@
       "devDependencies": {
         "@azure/core-rest-pipeline": "^1.25.0",
         "@bymorning/testing": "workspace:*",
+        "@effect/vitest": "catalog:",
+        "@types/node": "catalog:",
+        "vitest": "catalog:",
+      },
+    },
+    "backends/google": {
+      "name": "@bymorning/backend-google",
+      "version": "0.0.0",
+      "dependencies": {
+        "@bymorning/core": "workspace:*",
+        "@bymorning/schema": "workspace:*",
+        "effect": "catalog:",
+        "google-auth-library": "10.9.1",
+      },
+      "devDependencies": {
         "@effect/vitest": "catalog:",
         "@types/node": "catalog:",
         "vitest": "catalog:",
@@ -1015,6 +1031,8 @@
     "@bymorning/backend-aws": ["@bymorning/backend-aws@workspace:backends/aws"],
 
     "@bymorning/backend-azure": ["@bymorning/backend-azure@workspace:backends/azure"],
+
+    "@bymorning/backend-google": ["@bymorning/backend-google@workspace:backends/google"],
 
     "@bymorning/client": ["@bymorning/client@workspace:packages/client"],
 

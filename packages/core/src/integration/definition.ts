@@ -25,6 +25,8 @@ export const EnvGroupMethodDefinition = Integration.EnvGroupMethod
 export type EnvGroupMethodDefinition = Integration.EnvGroupMethod
 export const ValuesMethodDefinition = Integration.ValuesMethod
 export type ValuesMethodDefinition = Integration.ValuesMethod
+export const GoogleKeyMethodDefinition = Integration.GoogleKeyMethod
+export type GoogleKeyMethodDefinition = Integration.GoogleKeyMethod
 
 export const MethodDefinition = Schema.Union([
   OAuthMethodDefinition,
@@ -34,6 +36,7 @@ export const MethodDefinition = Schema.Union([
   AwsSigV4MethodDefinition,
   EnvGroupMethodDefinition,
   ValuesMethodDefinition,
+  GoogleKeyMethodDefinition,
 ]).pipe(Schema.toTaggedUnion("type"))
 export type MethodDefinition = typeof MethodDefinition.Type
 
@@ -45,6 +48,7 @@ export const MethodSelector = Schema.Union([
   Schema.Struct({ type: Schema.Literal("aws-sigv4"), id: Integration.MethodID }),
   Schema.Struct({ type: Schema.Literal("env-group"), id: Integration.MethodID }),
   Schema.Struct({ type: Schema.Literal("values") }),
+  Schema.Struct({ type: Schema.Literal("google-key"), id: Integration.MethodID }),
 ])
 export type MethodSelector = typeof MethodSelector.Type
 
@@ -95,6 +99,10 @@ export interface ValuesImplementation {
   readonly integrationID: Integration.ID
   readonly method: ValuesMethodDefinition
 }
+export interface GoogleKeyImplementation {
+  readonly integrationID: Integration.ID
+  readonly method: GoogleKeyMethodDefinition
+}
 export type Implementation =
   | OAuthImplementation
   | CommandImplementation
@@ -103,3 +111,4 @@ export type Implementation =
   | AwsSigV4Implementation
   | EnvGroupImplementation
   | ValuesImplementation
+  | GoogleKeyImplementation

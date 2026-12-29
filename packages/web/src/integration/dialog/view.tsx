@@ -16,6 +16,7 @@ import type { IntegrationDialogController } from "./controller"
 import { FormFields } from "../../ui/components/form-fields"
 import { useDialogFocus, type DialogFocusRefs } from "./use-dialog-focus"
 import "./dialog.css"
+import { deploymentActivation } from "../providers/deployment"
 
 export function IntegrationDialogView(props: {
   readonly controller: IntegrationDialogController
@@ -52,13 +53,20 @@ export function IntegrationDialogView(props: {
       />
     ))
   const unverified = () =>
-    props.controller.store.methodType === "key" || props.controller.store.methodType === "aws-sigv4"
+    props.controller.store.methodType === "key" ||
+    props.controller.store.methodType === "aws-sigv4" ||
+    props.controller.store.methodType === "google-key"
   const nestedEscapes = new WeakSet<Event>()
   const [selectedCredentialID, setSelectedCredentialID] = createSignal<string>()
   const credentials = createMemo(() =>
     props.controller
       .displayConnections()
-      .filter((connection) => connection.type === "credential" || connection.type === "regional-credential"),
+      .filter(
+        (connection) =>
+          connection.type === "credential" ||
+          connection.type === "regional-credential" ||
+          connection.type === "google-key",
+      ),
   )
   const selectedCredential = createMemo(() => {
     const available = credentials()
@@ -73,11 +81,15 @@ export function IntegrationDialogView(props: {
     props.controller.catalog().map((item) => {
       const labels = item.connections
         .map((connection) =>
-          connection.type === "credential" || connection.type === "regional-credential"
+          connection.type === "credential" ||
+          connection.type === "regional-credential" ||
+          connection.type === "google-key"
             ? connection.label
             : connection.type === "env"
               ? connection.name
-              : `Environment · ${connection.region}`,
+              : connection.type === "google-deployment"
+                ? "Google deployment"
+                : `Environment · ${connection.region}`,
         )
         .join(", ")
       return {
@@ -112,6 +124,7 @@ export function IntegrationDialogView(props: {
     if (
       props.controller.store.view === "key" ||
       props.controller.store.view === "aws-sigv4" ||
+      props.controller.store.view === "google-key" ||
       props.controller.store.view === "oauth" ||
       props.controller.store.view === "command"
     ) {
@@ -308,7 +321,9 @@ export function IntegrationDialogView(props: {
                               <For each={props.controller.displayConnections()}>
                                 {(connection) => {
                                   const credential =
-                                    connection.type === "credential" || connection.type === "regional-credential"
+                                    connection.type === "credential" ||
+                                    connection.type === "regional-credential" ||
+                                    connection.type === "google-key"
                                       ? connection
                                       : undefined
                                   const selected = () =>
@@ -317,18 +332,23 @@ export function IntegrationDialogView(props: {
                                     <span data-slot="integration-dialog-connection-label">
                                       <span>
                                         <strong>
-                                          {connection.type === "credential" || connection.type === "regional-credential"
+                                          {connection.type === "credential" ||
+                                          connection.type === "regional-credential" ||
+                                          connection.type === "google-key"
                                             ? connection.label
                                             : connection.type === "env"
                                               ? connection.name
                                               : connection.type === "regional-deployment"
                                                 ? "AWS deployment"
-                                                : "Environment"}
+                                                : connection.type === "google-deployment"
+                                                  ? "Google deployment"
+                                                  : "Environment"}
                                         </strong>
                                         <Show
                                           when={
                                             (connection.type === "credential" ||
-                                              connection.type === "regional-credential") &&
+                                              connection.type === "regional-credential" ||
+                                              connection.type === "google-key") &&
                                             props.controller.isPrimary(connection)
                                           }
                                         >
@@ -355,6 +375,17 @@ export function IntegrationDialogView(props: {
                                               ? `${connection.type === "regional-deployment" ? "AWS credential chain" : connection.authKind === "sigv4" ? "AWS access keys" : "Bedrock API key"} · ${connection.region}`
                                               : ""}
                                           </small>
+                                        </Show>
+                                        <Show when={connection.type === "google-key"}>
+                                          <small>Service-account key</small>
+                                        </Show>
+                                        <Show when={connection.type === "google-deployment" ? connection : undefined}>
+                                          {(deployment) => (
+                                            <small>
+                                              Workload identity federation · {deployment().project} ·{" "}
+                                              {deployment().location}
+                                            </small>
+                                          )}
                                         </Show>
                                         <Show when={connection.type === "env" || connection.type === "regional-env"}>
                                           <small>Environment</small>
@@ -744,6 +775,76 @@ export function IntegrationDialogView(props: {
                     </Show>
                   </form>
                 </Match>
+                <Match when={props.controller.store.view === "google-key"}>
+                  <form
+                    id={props.controller.providerOnly ? "provider-connection-form" : undefined}
+                    data-slot="integration-dialog-google-key-form"
+                    onSubmit={(event) => void props.controller.submitGoogleKey(event)}
+                  >
+                    <p>
+                      Add a service-account key for {props.controller.selected()?.name}. The Installation sets the
+                      project and location.
+                    </p>
+                    <Show when={!props.controller.providerOnly}>
+                      <ConnectionScope controller={props.controller} />
+                    </Show>
+                    <div data-slot="integration-dialog-key-file">
+                      <label for="integration-dialog-google-key">Service-account key file</label>
+                      <input
+                        id="integration-dialog-google-key"
+                        aria-describedby="integration-dialog-google-key-help"
+                        ref={(element) => {
+                          refs.keyInput = element
+                          setTimeout(() => element.focus({ preventScroll: true }))
+                        }}
+                        name="googleKey"
+                        type="file"
+                        accept="application/json,.json"
+                        onChange={(event) => {
+                          const file = event.currentTarget.files?.[0]
+                          props.controller.setStore("validationMessage", undefined)
+                          if (!file) return props.controller.setStore("key", "")
+                          const reader = new FileReader()
+                          reader.onload = () => props.controller.setStore("key", String(reader.result ?? ""))
+                          reader.onerror = () =>
+                            props.controller.setStore("validationMessage", "The key file could not be read.")
+                          reader.readAsText(file)
+                        }}
+                      />
+                      <span id="integration-dialog-google-key-help">
+                        The JSON key downloaded from Google Cloud. It is stored encrypted and never shown again.
+                      </span>
+                    </div>
+                    <Show when={!props.controller.providerOnly}>
+                      <Field>
+                        <Field.Label>
+                          Label <span data-slot="integration-dialog-optional">(optional)</span>
+                        </Field.Label>
+                        <TextInput
+                          name="label"
+                          appearance="full-width"
+                          value={props.controller.store.label}
+                          onInput={(event) => props.controller.setStore("label", event.currentTarget.value)}
+                        />
+                      </Field>
+                    </Show>
+                    <Show when={props.controller.store.validationMessage}>
+                      {(message) => (
+                        <p role="alert" data-component="integration-dialog-error">
+                          {message()}
+                        </p>
+                      )}
+                    </Show>
+                    <Show when={props.controller.mutation().state === "error"}>
+                      <p role="alert" data-component="integration-dialog-error">
+                        {props.controller.mutationError()}
+                      </p>
+                    </Show>
+                    <Show when={!props.controller.providerOnly}>
+                      <FormActions controller={props.controller} />
+                    </Show>
+                  </form>
+                </Match>
                 <Match when={props.controller.store.view === "aws-sigv4"}>
                   <form
                     id={props.controller.providerOnly ? "provider-connection-form" : undefined}
@@ -953,7 +1054,9 @@ export function IntegrationDialogView(props: {
 }
 
 function FormActions(props: { readonly controller: IntegrationDialogController }) {
-  const keyMissing = () => props.controller.store.view === "key" && !props.controller.store.key.trim()
+  const keyMissing = () =>
+    (props.controller.store.view === "key" || props.controller.store.view === "google-key") &&
+    !props.controller.store.key.trim()
   const awsMissing = () =>
     props.controller.store.view === "aws-sigv4" &&
     (!props.controller.store.accessKeyId.trim() || !props.controller.store.secretAccessKey.trim())
@@ -977,8 +1080,11 @@ function ProviderFormActions(props: { readonly controller: IntegrationDialogCont
     (props.controller.store.view === "key" ||
       props.controller.store.view === "oauth" ||
       props.controller.store.view === "aws-sigv4" ||
+      props.controller.store.view === "google-key" ||
       props.controller.store.view === "command")
-  const keyMissing = () => props.controller.store.view === "key" && !props.controller.store.key.trim()
+  const keyMissing = () =>
+    (props.controller.store.view === "key" || props.controller.store.view === "google-key") &&
+    !props.controller.store.key.trim()
   const awsMissing = () =>
     props.controller.store.view === "aws-sigv4" &&
     (!props.controller.store.accessKeyId.trim() || !props.controller.store.secretAccessKey.trim())
@@ -1008,16 +1114,21 @@ function DeploymentActivation(props: {
   readonly enablePending?: boolean
 }) {
   return (
-    <Show when={props.controller.providerOnly && props.onEnable}>
-      <div data-slot="integration-dialog-deployment-activation">
-        <p>
-          Enable Bedrock using this deployment&apos;s AWS credential chain. Credentials are resolved when a model is
-          invoked.
-        </p>
-        <Button type="button" disabled={props.enablePending} onClick={() => void props.onEnable?.()}>
-          {props.enablePending ? "Enabling…" : "Use deployment AWS credentials"}
-        </Button>
-      </div>
+    <Show
+      when={
+        props.controller.providerOnly &&
+        props.onEnable &&
+        deploymentActivation(props.controller.selected()?.id ?? "", props.controller.selected()?.methods ?? [])
+      }
+    >
+      {(deployment) => (
+        <div data-slot="integration-dialog-deployment-activation">
+          <p>{deployment().description}</p>
+          <Button type="button" disabled={props.enablePending} onClick={() => void props.onEnable?.()}>
+            {props.enablePending ? "Enabling…" : deployment().action}
+          </Button>
+        </div>
+      )}
     </Show>
   )
 }

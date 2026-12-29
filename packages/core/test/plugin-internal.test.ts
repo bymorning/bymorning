@@ -334,6 +334,7 @@ describe("PluginInternal", () => {
         "opencode",
         "fireworks",
         "amazon-bedrock",
+        "google-vertex",
         "groq",
         "cerebras",
         "deepinfra",
@@ -363,6 +364,9 @@ describe("PluginInternal", () => {
           optional: ["AWS_SESSION_TOKEN"],
         },
       ])
+      expect(integrations.get().get("google-vertex")?.methods).toMatchObject([
+        { id: "vertex-key", type: "google-key" },
+      ])
 
       yield* plugins.activate(
         internal.pre
@@ -385,6 +389,7 @@ describe("PluginInternal", () => {
         "opencode",
         "fireworks",
         "amazon-bedrock",
+        "google-vertex",
         "groq",
         "cerebras",
         "deepinfra",

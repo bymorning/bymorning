@@ -53,3 +53,8 @@ output "fips_endpoints" {
   description = "Whether the task uses FIPS endpoints."
   value       = local.fips
 }
+
+output "vertex_attribute_condition" {
+  description = "CEL attribute condition for the Google workload identity pool provider that federates this task role: only sessions of this role, in this partition and account."
+  value       = "assertion.arn.startsWith('arn:${local.partition}:sts::${local.account}:assumed-role/${aws_iam_role.task.name}/')"
+}

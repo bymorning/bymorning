@@ -278,6 +278,14 @@ Code Interpreter owns implementation selection and execution admission. It exclu
 
 A region code in an AWS partition the Installation supports: commercial (`aws`) or GovCloud (`aws-us-gov`). The region alone determines its partition and the hostnames of regional AWS endpoints; a Provider with a regional endpoint declares the partitions it serves. China and ISO partitions are not supported. AWS, not the Installation, determines which services and Models a region offers.
 
+## Vertex AI
+
+Google's managed Gemini service on Google Cloud, offered as the Google Vertex AI Provider. Google has since renamed it Gemini Enterprise Agent Platform and then Gemini platform. ByMorning keeps the name Vertex AI in code, settings, and documentation: Google's API (`aiplatform.googleapis.com`), IAM roles, organization policy constraints, and SDK still use it, and the new names are easily confused with the Gemini API, which is the separate Google Provider. Say Vertex AI, not Gemini platform or Agent Platform; say Gemini only for a Model or for the Gemini API.
+
+## Google Location
+
+The Google Cloud location an Installation's Vertex AI requests go to: a region such as `us-east4`, a multi-region (`us` or `eu`), or `global`. The location alone determines the Vertex hostname. The Installation owns its one Google Cloud project and location; no Workspace, Connection, or Model can choose another. Google, not the Installation, determines which Models a location offers.
+
 ## Connection
 
 A secret-free projection of authentication currently available to one Integration. A Connection identifies a persisted Credential, an available environment source, or deployment authentication. It is not an independently persisted authorization aggregate and never exposes a secret value.

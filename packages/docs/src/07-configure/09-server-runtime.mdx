@@ -79,6 +79,23 @@ Partial groups do not create an environment Connection. When both groups are com
 
 Grant `bedrock:InvokeModelWithResponseStream` for Converse inference (the Gateway calls `ConverseStream`, which IAM authorizes under that action) and `bedrock-mantle:CreateInference` for Mantle. The bundled AWS task declaration includes these actions and also `bedrock:InvokeModel`, which the Gateway does not call.
 
+### Vertex
+
+These settings offer Google Vertex AI. The project and location bind every Workspace's Vertex Models; a Workspace cannot choose another. Without them, Vertex is not offered.
+
+| Variable | Value |
+| --- | --- |
+| `BYMORNING_VERTEX_PROJECT` | Google Cloud project ID. Required with any Vertex setting. |
+| `BYMORNING_VERTEX_LOCATION` | Vertex location, such as `us-east4`, `us`, `eu`, or `global`. Required with any Vertex setting. |
+| `BYMORNING_VERTEX_AUDIENCE` | Workload identity pool provider: `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`. Turns on federation of the deployment's AWS identity. |
+| `BYMORNING_VERTEX_SERVICE_ACCOUNT` | Service account email to impersonate after the exchange. Needs `BYMORNING_VERTEX_AUDIENCE`. |
+
+The server refuses to start with a partial or invalid set and names the variable, not its value.
+
+- Federation signs its proof with the deployment's AWS credential chain in `AWS_REGION` or `AWS_DEFAULT_REGION` (default `us-east-1`). Only AWS identities can federate.
+- In GovCloud, the pool provider's attribute condition must match `arn:aws-us-gov:sts::` ARNs. Limit it to the deployment's role.
+- Without `BYMORNING_VERTEX_AUDIENCE`, Workspace Admins upload service-account keys. The Installation Policy setting `"google": { "keys": "off" }` turns stored keys off.
+
 ## Deploy
 
 1. **Create dependencies.** Provision PostgreSQL and the public HTTPS origin. Register an OIDC client with your identity provider; its values are configured later in Setup, not as runtime variables. Provision SES and an OTLP collector only when you use them.

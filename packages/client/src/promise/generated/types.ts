@@ -85,6 +85,14 @@ export type IntegrationValuesMethodInfo = {
   saved: Array<string>
 }
 
+export type IntegrationGoogleKeyMethodInfo = {
+  id: string & Brand.Brand<"Integration.MethodID">
+  type: "google-key"
+  label: string
+  keys: boolean
+  federation: boolean
+}
+
 export type CredentialScope = "member" | "workspace"
 
 export type ConnectionEnvInfo = { type: "env"; name: string }
@@ -99,6 +107,13 @@ export type ConnectionDeployment = {
   type: "regional-deployment"
   authKind: "sigv4"
   region: string & Brand.Brand<"AwsRegion">
+}
+
+export type ConnectionGoogleDeployment = {
+  type: "google-deployment"
+  project: string & Brand.Brand<"GoogleProject">
+  location: string & Brand.Brand<"GoogleLocation">
+  serviceAccount?: string & Brand.Brand<"GoogleServiceAccount">
 }
 
 export type PermissionEffect = "allow" | "deny" | "ask"
@@ -317,6 +332,7 @@ export type PromptAgentAttachment = { name: string; mention?: PromptMention }
 export type ProviderEndpointStrategy =
   | { _tag: "fixed"; api: string & Brand.Brand<"Provider.API"> }
   | { _tag: "aws-regional"; partitions: [AwsPartition, ...Array<AwsPartition>] }
+  | { _tag: "google-location" }
 
 export type FormNumberField = {
   key: string
@@ -401,6 +417,14 @@ export type ConnectionRegionalCredentialInfo = {
   active?: boolean
   authKind: "bearer" | "sigv4"
   region: string & Brand.Brand<"AwsRegion">
+}
+
+export type ConnectionGoogleKeyInfo = {
+  type: "google-key"
+  id: string & Brand.Brand<"Credential.ID">
+  label: string
+  scope?: CredentialScope
+  active?: boolean
 }
 
 export type PermissionRule = {
@@ -1010,6 +1034,8 @@ export type ConnectionInfo =
   | ConnectionRegionalCredentialInfo
   | ConnectionRegionalEnvInfo
   | ConnectionDeployment
+  | ConnectionGoogleKeyInfo
+  | ConnectionGoogleDeployment
 
 export type PermissionRuleset = Array<PermissionRule>
 
@@ -2520,6 +2546,7 @@ export type IntegrationMethodInfo =
     }
   | IntegrationEnvGroupMethodInfo
   | IntegrationValuesMethodInfo
+  | IntegrationGoogleKeyMethodInfo
 
 export type IntegrationInfo = {
   id: string & Brand.Brand<"Integration.ID">
@@ -3134,6 +3161,7 @@ export type InstallationPolicyGetOutput = {
   provisioning?: "open" | "invite-only"
   invitations?: { domains?: Array<string> }
   deployment?: { hosts: Array<string & Brand.Brand<"HostPattern">> }
+  google?: { keys?: "off" }
 }
 
 export type InstallationPolicyUpdateInput = {
@@ -3145,6 +3173,7 @@ export type InstallationPolicyUpdateInput = {
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
   }["providers"]
   readonly plugins?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3154,6 +3183,7 @@ export type InstallationPolicyUpdateInput = {
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
   }["plugins"]
   readonly websearch?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3163,6 +3193,7 @@ export type InstallationPolicyUpdateInput = {
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
   }["websearch"]
   readonly share?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3172,6 +3203,7 @@ export type InstallationPolicyUpdateInput = {
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
   }["share"]
   readonly provisioning?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3181,6 +3213,7 @@ export type InstallationPolicyUpdateInput = {
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
   }["provisioning"]
   readonly invitations?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3190,6 +3223,7 @@ export type InstallationPolicyUpdateInput = {
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
   }["invitations"]
   readonly deployment?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3199,7 +3233,18 @@ export type InstallationPolicyUpdateInput = {
     readonly provisioning?: "open" | "invite-only"
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
   }["deployment"]
+  readonly google?: {
+    readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
+    readonly share?: "off"
+    readonly provisioning?: "open" | "invite-only"
+    readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
+  }["google"]
 }
 
 export type InstallationPolicyUpdateOutput = {
@@ -3210,6 +3255,7 @@ export type InstallationPolicyUpdateOutput = {
   provisioning?: "open" | "invite-only"
   invitations?: { domains?: Array<string> }
   deployment?: { hosts: Array<string & Brand.Brand<"HostPattern">> }
+  google?: { keys?: "off" }
 }
 
 export type ApiOauthRequestGetInput = {
@@ -6931,6 +6977,28 @@ export type IntegrationConnectAwsSigV4Input = {
 }
 
 export type IntegrationConnectAwsSigV4Output = void
+
+export type IntegrationConnectGoogleKeyInput = {
+  readonly integrationID: { readonly integrationID: string & Brand.Brand<"Integration.ID"> }["integrationID"]
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+  readonly key: {
+    readonly key: string
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["key"]
+  readonly label?: {
+    readonly key: string
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["label"]
+  readonly scope?: {
+    readonly key: string
+    readonly label?: string | undefined
+    readonly scope?: ("member" | "workspace") | undefined
+  }["scope"]
+}
+
+export type IntegrationConnectGoogleKeyOutput = void
 
 export type IntegrationOauthClientPutInput = {
   readonly integrationID: {

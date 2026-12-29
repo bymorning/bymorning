@@ -7,3 +7,4 @@ invalid:
   - import { AwsClient } from "@smithy/smithy-client"
   - import { SecretClient } from "@azure/keyvault-secrets"
   - import { Storage } from "@google-cloud/storage"
+  - import { JWT } from "google-auth-library"

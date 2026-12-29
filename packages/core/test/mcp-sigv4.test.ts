@@ -15,6 +15,7 @@ import { Actor } from "../src/actor.js"
 import { AwsCredential } from "../src/aws-credential.js"
 import * as Bus from "../src/bus.js"
 import * as Credential from "../src/credential.js"
+import { GoogleCredential } from "../src/google-credential.js"
 import type { Installation } from "../src/installation.js"
 import type { IntegrationOAuthCallback } from "../src/integration-oauth-callback.js"
 import * as Integration from "../src/integration.js"
@@ -90,6 +91,7 @@ const graph = (policy: { value: Installation.Policy } = { value: {} }) =>
     const context = yield* Layer.build(
       Integration.layer.pipe(
         Layer.provide(AwsCredential.layer(source)),
+        Layer.provide(GoogleCredential.layer(GoogleCredential.unavailable)),
         Layer.provideMerge(
           Layer.mergeAll(
             credentials(),

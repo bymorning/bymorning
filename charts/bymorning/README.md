@@ -77,6 +77,11 @@ For Azure (AKS with workload identity), set `STORAGE_PROVIDER: azure-blob`, `STO
 `azure.workload.identity/client-id` annotation and the pod the `azure.workload.identity/use: "true"` label
 (`podLabels`). [Environment reference](https://bymorning.ai/docs/deploy/environment) lists every variable and rule.
 
+To offer Google Vertex AI, add `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` to `config`. Add
+`BYMORNING_VERTEX_AUDIENCE` (and optionally `BYMORNING_VERTEX_SERVICE_ACCOUNT`) to federate the pod's AWS identity
+instead of storing keys; the [AWS installer](../../installers/aws#google-vertex-ai) describes the pool provider and its
+attribute condition.
+
 The IAM role or managed identity, the bucket or storage account, the key, and the database are yours to create. The
 [AWS](../../installers/aws) and [Azure](../../installers/azure) installers show what each needs. Then open the origin and
 follow [First sign-in](https://bymorning.ai/docs/deploy/first-run). The Setup token is written inside the pod; read it

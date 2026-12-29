@@ -7,9 +7,23 @@ import { definitions } from "../provider/registry.js"
 /** Preserve the existing Fireworks identity while ingesting the complete source. */
 const providerName = (id: string) => Provider.Name.make(id === "fireworks-ai" ? "fireworks" : id)
 
+type SourceProvider = (typeof catalog)[keyof typeof catalog]
+
+/**
+ * Vertex lists only the Gemini rows its own package serves: another package
+ * would reach another publisher and auth, and an ID with a path segment
+ * selects another Vertex resource route. Partner rows are not listed at all.
+ */
+const listedModels = (provider: SourceProvider) =>
+  Object.values(provider.models).filter(
+    (model) =>
+      definitions.get(providerName(provider.id))?.endpoint._tag !== "google-location" ||
+      ((model.provider?.npm ?? provider.npm) === provider.npm && !model.id.includes("/")),
+  )
+
 /** Full bundled discovery metadata, independent of installed execution adapters. */
 export const sourceModels = Object.values(catalog).flatMap((provider) =>
-  Object.values(provider.models).map((model): CatalogEntry => ({
+  listedModels(provider).map((model): CatalogEntry => ({
     id: model.id,
     provider: providerName(provider.id),
     apiID: model.id,

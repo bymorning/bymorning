@@ -35,8 +35,16 @@ export type AwsRegionConfiguration = Credential.AwsRegionConfiguration
 export const Values = Credential.Values
 export type Values = Credential.Values
 
+export const GoogleKey = Credential.GoogleKey
+export type GoogleKey = Credential.GoogleKey
+
 export const Value = Credential.Value
 export type Value = Credential.Value
+
+export const GoogleToken = Credential.GoogleToken
+export type GoogleToken = Credential.GoogleToken
+
+export type Resolved = Credential.Resolved
 
 export class Info extends Schema.Class<Info>("Credential.Info")({
   id: ID,

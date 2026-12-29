@@ -86,6 +86,20 @@ of these unusable with `providers.allow: ["amazon-bedrock"]` (§2.10, §6.2).
 Routing rules and Auto models resolve only to admitted Providers, and both
 configuration sections are admin-gated (SEC-AUTHZ).
 
+Google Vertex AI is Restricted. It is offered only when the deployment sets
+`BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` (the AWS
+installer's `vertex`), and every request goes to that project and location.
+Google publishes no FIPS-designated hostnames for these endpoints
+(POA&M-41). The federation proof is a signed AWS STS `GetCallerIdentity`
+request that Google sends, so the task opens no AWS STS connection for it.
+
+| Vertex endpoint | Used by | Purpose |
+| --------------- | ------- | ------- |
+| `<region>-aiplatform.googleapis.com`, `aiplatform.<us or eu>.rep.googleapis.com`, or `aiplatform.googleapis.com` for `global` | Task or pod | Gemini inference (`streamGenerateContent`) |
+| `oauth2.googleapis.com` | Task or pod | Token for a stored service-account key (JWT bearer grant); never the key's own `token_uri` |
+| `sts.googleapis.com` | Task or pod | Workload identity federation token exchange |
+| `iamcredentials.googleapis.com` | Task or pod | Service-account impersonation, when `BYMORNING_VERTEX_SERVICE_ACCOUNT` is set |
+
 The bundled plugins and web search providers ship in the image and are inert
 until configured; all are Restricted.
 

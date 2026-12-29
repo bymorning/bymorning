@@ -49,6 +49,10 @@ stops startup. A reference with a default, `{ "env": "NAME", "default": "value" 
 resolves to the default. The default is a string and is part of the document, so it is never a secret. Both AWS
 documents reference `WEB_SEARCH_GATEWAY_URL` this way, with the default `off`.
 
+`BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` offer Google Vertex AI in that project and location;
+`BYMORNING_VERTEX_AUDIENCE` (a workload identity pool provider) adds federation of the deployment's AWS identity, and
+`BYMORNING_VERTEX_SERVICE_ACCOUNT` a service account to impersonate. The AWS installer sets them from `vertex`.
+
 ### Image-owned; do not override
 
 `HOST=0.0.0.0`, `OPENSSL_CONF`, `HOME`, `BYMORNING_VERSION`.
@@ -78,11 +82,15 @@ Effect `ConfigError` naming the variable instead.
 - `PORT` is 1–65535 (default 3210).
 - `TLS_CERT` and `TLS_KEY` are set together or not at all.
 - `BYMORNING_DATA_DIR` is ignored in production: the Plugin cache lives under the system temporary directory.
+- The `BYMORNING_VERTEX_*` settings are all unset, or `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` are
+  both set. Each must be a Google Cloud project ID, a Vertex location, a workload identity pool provider audience, or a
+  user-managed service account email, and `BYMORNING_VERTEX_SERVICE_ACCOUNT` needs `BYMORNING_VERTEX_AUDIENCE`.
 - `BYMORNING_EVALUATION`, when set, is exactly `true` or `false`. Anything else refuses startup. See
   [Evaluation installations](#evaluation-installations).
 
 After the rules pass the host logs one `Host resolved` line naming the storage provider, the key identity (the KMS ARN,
-the versioned Key Vault URL, or `local`), `AZURE_CLOUD`, `AWS_REGION`, and the FIPS flag.
+the versioned Key Vault URL, or `local`), `AZURE_CLOUD`, `AWS_REGION`, the FIPS flag, and the Vertex location
+(`-` without Vertex).
 
 `AWS_USE_FIPS_ENDPOINT=true` routes S3, KMS, and Bedrock Converse to FIPS-designated endpoints; Bedrock Mantle has no
 FIPS endpoint and keeps its standard hostname, announced once at startup.

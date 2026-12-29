@@ -57,6 +57,7 @@ import { Form } from "../../src/form.js"
 import { CodeInterpreter } from "../../src/code-interpreter.js"
 import { AwsCredential } from "../../src/aws-credential.js"
 import { installationOf } from "../fixture/installation.js"
+import { GoogleCredential } from "../../src/google-credential.js"
 
 if (process.env.DATABASE_URL === undefined) throw new Error("DATABASE_URL is required for Core integration tests")
 
@@ -160,11 +161,13 @@ beforeAll(async () => {
   persistenceLayer = Layer.mergeAll(databaseLayer, cipherLayer)
   const integration = Integration.layer.pipe(
     Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
+    Layer.provide(GoogleCredential.layer(GoogleCredential.unavailable)),
     Layer.provide(Layer.mergeAll(Credential.layer(workspaceID), busLayer, LayerNode.compile(AppProcess.node))),
   )
   mcpIntegrationLayer = Layer.mergeAll(
     Integration.layer.pipe(
       Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
+      Layer.provide(GoogleCredential.layer(GoogleCredential.unavailable)),
       Layer.provideMerge(
         Layer.mergeAll(
           Credential.layer({ workspaceID, userID: User.ID.make("usr_oauth_test") }),
@@ -228,7 +231,9 @@ beforeAll(async () => {
                               authKind: method.authKind,
                               available: false,
                             }
-                          : method,
+                          : method.type === "google-key"
+                            ? { ...method, keys: false, federation: false }
+                            : method,
                       ),
                     update: (input) =>
                       editor.method.update({

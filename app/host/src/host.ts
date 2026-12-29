@@ -13,6 +13,7 @@ import { Storage } from "@bymorning/core/storage"
 import type { Auth } from "@bymorning/core/auth"
 import type { AwsCredential } from "@bymorning/core/aws-credential"
 import type { Cipher } from "@bymorning/core/cipher"
+import { GoogleCredential } from "@bymorning/core/google-credential"
 import type { AuthProvider } from "@bymorning/schema/auth-provider"
 import type { Config as Installation } from "@bymorning/schema/config"
 import { makeGlobalNode, type GlobalProvider } from "@bymorning/util/effect/app-node"
@@ -61,6 +62,8 @@ export interface Selection<R = never> {
   readonly cipher: Record<string, CipherFactory>
   /** The deployment's own AWS credentials (Bedrock deployment Connections), whatever the cloud. */
   readonly awsCredential: AwsCredential.Source
+  /** The deployment's Google token source (Vertex Connections), whatever the cloud. */
+  readonly googleCredential: GoogleCredential.Source
   /** Database supplier; omit for DATABASE_URL (required) with optional DATABASE_CA. */
   readonly database?: DatabaseFactory<R>
   /** Process identity dependency; production fails closed (`identity`). */
@@ -341,6 +344,11 @@ export const resolve = <R = never>(selection: Selection<R>) =>
         })
       const fips = yield* checkFIPS(common.fips, common.region)
       if (seed !== undefined) yield* checkIssuer(seed, common.cloud)
+      // A partial or invalid Vertex configuration refuses to start rather than
+      // leaving Vertex half-configured.
+      const vertex = yield* GoogleCredential.settings.pipe(
+        Effect.mapError((error) => new ConfigError({ setting: error.setting, reason: error.reason })),
+      )
       const file = Option.isSome(common.configFile)
         ? common.configFile.value
         : import.meta.bundled
@@ -390,6 +398,7 @@ export const resolve = <R = never>(selection: Selection<R>) =>
         cloud: Option.getOrElse(common.cloud, () => "-"),
         region: Option.getOrElse(common.region, () => "-"),
         fips,
+        vertex: vertex === undefined ? "-" : vertex.location,
         ...(evaluation ? { mode: "evaluation" } : {}),
       })
       const settings: Application.Settings = {
@@ -404,6 +413,7 @@ export const resolve = <R = never>(selection: Selection<R>) =>
         cookiePolicy: loopback ? WebCookie.local : WebCookie.secure,
         cipher: backend,
         awsCredential: selection.awsCredential,
+        googleCredential: selection.googleCredential,
         // The image root is read-only and not owned by the runtime user, and
         // the image ships no bun: cache Plugin materialization under the
         // writable temp directory and never install packages. Development keeps

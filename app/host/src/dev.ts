@@ -17,6 +17,7 @@ import { Application } from "../../../packages/server/src/application.js"
 import { LocalWebProvider } from "../../../packages/server/src/application/adapters/identity-local.js"
 import { credential, kms, s3 } from "./aws.js"
 import { blob, keyvault } from "./azure.js"
+import { credential as googleCredential } from "./google.js"
 import { Host } from "./host.js"
 import { cipher, decodeKey, directory, filesystem } from "./local.js"
 import { migrate as runMigrate } from "./migrate.js"
@@ -94,6 +95,7 @@ export const selection: Effect.Effect<Host.Selection<Scope.Scope>, Host.ConfigEr
       storage: { s3, "azure-blob": blob, filesystem },
       cipher: { kms, keyvault, local },
       awsCredential: credential,
+      googleCredential,
       database: database(data),
       // Local Login signs in on loopback origins only; the server refuses it
       // for any other origin, where sign-in runs through a registered Auth

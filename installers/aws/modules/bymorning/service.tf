@@ -42,6 +42,12 @@ locals {
     },
     var.code_interpreter ? { CODE_INTERPRETER_ID = aws_bedrockagentcore_code_interpreter.main[0].code_interpreter_id } : {},
     var.login_banner == "" ? {} : { LOGIN_BANNER = var.login_banner },
+    # The Installation's Vertex project, location and federation; Core refuses a partial set at startup.
+    var.vertex == null ? {} : merge(
+      { BYMORNING_VERTEX_PROJECT = var.vertex.project, BYMORNING_VERTEX_LOCATION = var.vertex.location },
+      var.vertex.audience == null ? {} : { BYMORNING_VERTEX_AUDIENCE = var.vertex.audience },
+      var.vertex.service_account == null ? {} : { BYMORNING_VERTEX_SERVICE_ACCOUNT = var.vertex.service_account },
+    ),
   )
   # installation_config travels as plain environment of `configure` alone: the document
   # holds no secrets, which it references with { env = "NAME" }. The image declares

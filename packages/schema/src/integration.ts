@@ -67,6 +67,26 @@ export const AwsSigV4Method = Schema.Struct({
   region: Form.StringField,
 }).annotate({ identifier: "Integration.AwsSigV4Method" })
 
+/** Stores a Google service-account key; the Installation supplies the project and location. */
+export interface GoogleKeyMethod extends Schema.Schema.Type<typeof GoogleKeyMethod> {}
+export const GoogleKeyMethod = Schema.Struct({
+  id: MethodID,
+  type: Schema.Literal("google-key"),
+  label: Schema.String,
+}).annotate({ identifier: "Integration.GoogleKeyMethod" })
+
+/**
+ * Public Vertex key projection: whether this Installation accepts keys (Vertex
+ * is configured and the Policy permits them), and whether it federates the
+ * deployment's own identity when the Provider is enabled.
+ */
+export const GoogleKeyMethodInfo = Schema.Struct({
+  ...GoogleKeyMethod.fields,
+  keys: Schema.Boolean,
+  federation: Schema.Boolean,
+}).annotate({ identifier: "Integration.GoogleKeyMethodInfo" })
+export interface GoogleKeyMethodInfo extends Schema.Schema.Type<typeof GoogleKeyMethodInfo> {}
+
 export interface EnvGroupMethod extends Schema.Schema.Type<typeof EnvGroupMethod> {}
 export const EnvGroupMethod = Schema.Struct({
   id: MethodID,
@@ -94,6 +114,7 @@ export const ValuesMethodInfo = Schema.Struct({
 export const BedrockAwsSigV4MethodID = MethodID.make("bedrock-sigv4")
 export const BedrockBearerEnvMethodID = MethodID.make("bedrock-bearer-env")
 export const BedrockSigV4EnvMethodID = MethodID.make("bedrock-sigv4-env")
+export const VertexKeyMethodID = MethodID.make("vertex-key")
 
 /** Declaration order is the deterministic environment fallback priority. */
 export const BedrockEnvMethods = [
@@ -121,6 +142,7 @@ export const Method = Schema.Union([
   AwsSigV4Method,
   EnvGroupMethod,
   ValuesMethod,
+  GoogleKeyMethod,
 ])
   .pipe(Schema.toTaggedUnion("type"))
   .annotate({ identifier: "Integration.Method" })
@@ -153,6 +175,7 @@ export const MethodInfo = Schema.Union([
   AwsSigV4Method,
   EnvGroupMethodInfo,
   ValuesMethodInfo,
+  GoogleKeyMethodInfo,
 ])
   .pipe(Schema.toTaggedUnion("type"))
   .annotate({ identifier: "Integration.MethodInfo" })

@@ -9,6 +9,18 @@ application carries the version from the root `package.json`
 
 ### Added
 
+- Gemini on Google Vertex AI as the `google-vertex` Provider (#70). The deployment sets one Google Cloud project and
+  location with `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION`, and every Workspace uses them; without
+  them Vertex is not offered, and a partial or invalid set refuses startup. Workspace Admins upload a service-account
+  JSON key, exchanged only at `oauth2.googleapis.com`. With `BYMORNING_VERTEX_AUDIENCE` (and optionally
+  `BYMORNING_VERTEX_SERVICE_ACCOUNT`), the deployment's AWS identity federates through Google workload identity
+  federation instead, once the Installation Admin enables the Provider. The access token is added only to
+  `streamGenerateContent` requests for the Installation's project and location. Model Garden partner Models, such
+  as Claude on Vertex AI, are not listed. The Installation Policy's
+  `google: { keys: "off" }` hides stored keys and never uses them; the Console's Installation Policy page sets it
+  with the Allow stored Google service-account keys switch. The AWS installer takes `vertex` and outputs the
+  pool provider's `vertex_attribute_condition`. Google publishes no FIPS hostnames for these endpoints (POA&M-41).
+  New security checks `SEC-VERTEX-01` to `SEC-VERTEX-09`.
 - The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
   `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
   section. The effective allowlist is the intersection of both. Providers outside it are hidden from

@@ -24,6 +24,14 @@ allowed_cidrs            = ["10.0.0.0/8"]
 # code_interpreter = true             # check AgentCore availability in your Region first
 # web_search       = true             # AgentCore Web Search; needs code_interpreter
 # cui_profile      = true             # the CUI profile; needs code_interpreter
+# Gemini on Vertex AI. With audience, the task role is federated to Google (see the README for the
+# pool provider and its attribute condition); without it, Workspaces store service-account keys.
+# vertex = {
+#   project         = "my-vertex-project"
+#   location        = "us-east4"
+#   audience        = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws"
+#   service_account = "bymorning-vertex@my-vertex-project.iam.gserviceaccount.com"
+# }
 # Your own installation document instead of the image's (not with cui_profile); see the README.
 # installation_config = <<-EOT
 #   { "plugins": ["@bymorning/plugin-google", "@bymorning/plugin-slack"] }

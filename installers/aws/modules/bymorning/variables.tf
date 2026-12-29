@@ -107,6 +107,33 @@ variable "web_search" {
   }
 }
 
+variable "vertex" {
+  description = "Offer Gemini on Google Vertex AI. project and location are the Google Cloud project and location every Workspace uses. Set audience (the workload identity pool provider) to federate the task role, and service_account to impersonate a service account; without audience, Workspaces store service-account keys. Null offers no Vertex."
+  type = object({
+    project         = string
+    location        = string
+    audience        = optional(string)
+    service_account = optional(string)
+  })
+  default = null
+  validation {
+    condition     = var.vertex == null || can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]$", var.vertex.project))
+    error_message = "vertex.project must be a Google Cloud project ID."
+  }
+  validation {
+    condition     = var.vertex == null || can(regex("^(global|us|eu|[a-z]+-[a-z]+[1-9][0-9]*)$", var.vertex.location))
+    error_message = "vertex.location must be a Google Cloud location such as us-east4, us, or global."
+  }
+  validation {
+    condition     = try(var.vertex.audience, null) == null || can(regex("^//iam\\.googleapis\\.com/projects/[0-9]+/locations/global/workloadIdentityPools/[a-z0-9-]{4,32}/providers/[a-z0-9-]{4,32}$", var.vertex.audience))
+    error_message = "vertex.audience must be a workload identity pool provider: //iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>."
+  }
+  validation {
+    condition     = try(var.vertex.service_account, null) == null || (try(var.vertex.audience, null) != null && can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$", var.vertex.service_account)))
+    error_message = "vertex.service_account must be a user-managed service account email, and needs vertex.audience."
+  }
+}
+
 variable "cui_profile" {
   description = "Load the CUI profile: only the AgentCore Code Interpreter, with no public Session links and no Google plugin. Requires code_interpreter. Pair it with an Installation Policy that admits only Amazon Bedrock."
   type        = bool

@@ -45,6 +45,7 @@
     [data-slot="integration-dialog-connections"],
     [data-slot="integration-dialog-methods"],
     [data-slot="integration-dialog-key-form"],
+    [data-slot="integration-dialog-google-key-form"],
     [data-slot="integration-dialog-client-form"],
     [data-slot="integration-dialog-aws-form"],
     [data-slot="integration-dialog-command-form"],
@@ -75,6 +76,7 @@
     [data-slot="integration-dialog-intro"],
     [data-slot="integration-dialog-note"],
     [data-slot="integration-dialog-key-form"] > p,
+    [data-slot="integration-dialog-google-key-form"] > p,
     [data-slot="integration-dialog-client-form"] > p,
     [data-slot="integration-dialog-aws-form"] > p,
     [data-slot="integration-dialog-command-form"] > p,
@@ -292,4 +294,27 @@
   color: var(--color-text-muted);
   font-size: 13px;
   line-height: 20px;
+}
+
+[data-component="integration-dialog"] [data-slot="integration-dialog-key-file"] {
+  display: grid;
+  gap: 8px;
+  color: var(--color-text-base);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+[data-component="integration-dialog"] [data-slot="integration-dialog-key-file"] label {
+  font-weight: 530;
+}
+
+[data-component="integration-dialog"] [data-slot="integration-dialog-key-file"] input {
+  min-width: 0;
+  color: var(--color-text-base);
+}
+
+[data-component="integration-dialog"] [data-slot="integration-dialog-key-file"] span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 16px;
 }

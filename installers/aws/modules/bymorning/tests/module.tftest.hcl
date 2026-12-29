@@ -85,8 +85,9 @@ run "govcloud" {
       !contains(keys(local.environment), "CODE_INTERPRETER_ID"),
       local.environment.WEB_SEARCH_GATEWAY_URL == "off",
       length(aws_bedrockagentcore_gateway.web_search) == 0,
+      length([for name in keys(local.environment) : name if startswith(name, "BYMORNING_VERTEX_")]) == 0,
     ])
-    error_message = "The task environment binds the image to S3 and KMS with FIPS endpoints, no Code Interpreter, and no web search gateway."
+    error_message = "The task environment binds the image to S3 and KMS with FIPS endpoints, no Code Interpreter, no web search gateway, and no Vertex settings."
   }
   assert {
     # Secrets travel only as container secrets, never as environment.
@@ -358,6 +359,63 @@ run "installation_config_cannot_be_blank" {
     installation_config = "  "
   }
   expect_failures = [var.installation_config]
+}
+
+run "vertex" {
+  command = apply
+  variables {
+    vertex = {
+      project         = "helogen-vertex"
+      location        = "us-east4"
+      audience        = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-gov"
+      service_account = "bymorning-vertex@helogen-vertex.iam.gserviceaccount.com"
+    }
+  }
+  assert {
+    condition = alltrue([
+      local.environment.BYMORNING_VERTEX_PROJECT == "helogen-vertex",
+      local.environment.BYMORNING_VERTEX_LOCATION == "us-east4",
+      local.environment.BYMORNING_VERTEX_AUDIENCE == var.vertex.audience,
+      local.environment.BYMORNING_VERTEX_SERVICE_ACCOUNT == var.vertex.service_account,
+      startswith(output.vertex_attribute_condition, "assertion.arn.startsWith('arn:aws-us-gov:sts::123456789012:assumed-role/"),
+    ])
+    error_message = "Vertex settings reach the task, and the attribute condition names this partition, account and task role."
+  }
+}
+
+run "vertex_keys_only" {
+  command = apply
+  variables {
+    vertex = { project = "helogen-vertex", location = "global" }
+  }
+  assert {
+    condition = alltrue([
+      local.environment.BYMORNING_VERTEX_LOCATION == "global",
+      !contains(keys(local.environment), "BYMORNING_VERTEX_AUDIENCE"),
+      !contains(keys(local.environment), "BYMORNING_VERTEX_SERVICE_ACCOUNT"),
+    ])
+    error_message = "Without an audience the task gets no federation settings."
+  }
+}
+
+run "vertex_location_refused" {
+  command = plan
+  variables {
+    vertex = { project = "helogen-vertex", location = "us-east4.attacker.example" }
+  }
+  expect_failures = [var.vertex]
+}
+
+run "vertex_service_account_needs_audience" {
+  command = plan
+  variables {
+    vertex = {
+      project         = "helogen-vertex"
+      location        = "us-east4"
+      service_account = "bymorning-vertex@helogen-vertex.iam.gserviceaccount.com"
+    }
+  }
+  expect_failures = [var.vertex]
 }
 
 run "tag_only_image_refused" {

@@ -44,6 +44,14 @@ export const Invitations = Schema.Struct({
 /** Invitation admission restriction replacing the default union of Auth Provider domains. */
 export interface Invitations extends Schema.Schema.Type<typeof Invitations> {}
 
+/** Installation-wide Google restriction: `keys: "off"` refuses Google service-account keys. */
+export const Google = Schema.Struct({
+  keys: Schema.optionalKey(Schema.Literal("off")),
+})
+
+/** Installation-wide Google restriction. */
+export interface Google extends Schema.Schema.Type<typeof Google> {}
+
 /**
  * Deployment Admission: the outbound hosts that may be authenticated with the
  * deployment's own cloud identity. A host outside it is never signed with that
@@ -71,6 +79,7 @@ export const Policy = Schema.Struct({
   provisioning: Schema.optionalKey(Schema.Literals(["open", "invite-only"])),
   invitations: Schema.optionalKey(Invitations),
   deployment: Schema.optionalKey(Deployment),
+  google: Schema.optionalKey(Google),
 })
 
 /** Installation Policy: the Installation-owned mandatory restriction document. */

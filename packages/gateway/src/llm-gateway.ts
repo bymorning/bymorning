@@ -228,7 +228,7 @@ export const layer = Layer.effect(
             const resolver = yield* ModelResolver.Service
             const resolved = yield* catalog.resolve(request.model, request.protocol)
             const target =
-              resolved.execution.routing.type === "aws-bedrock"
+              resolved.execution.routing.type !== "fixed"
                 ? {
                     type: "translated" as const,
                     canonical: yield* Translation.parse(request),

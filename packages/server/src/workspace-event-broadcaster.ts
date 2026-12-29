@@ -7,6 +7,7 @@ import { Workspace } from "@bymorning/schema/workspace"
 import { Context, Effect, Layer, Scope, SynchronizedRef } from "effect"
 import { WorkspaceMap } from "./workspace-map.js"
 import { AwsCredential } from "@bymorning/core/aws-credential"
+import { GoogleCredential } from "@bymorning/core/google-credential"
 import { Credential } from "@bymorning/core/credential"
 import { Actor } from "@bymorning/core/actor"
 import { AppProcess } from "@bymorning/core/util/process"
@@ -116,5 +117,5 @@ export const integrationPublisherNode = <E>(input: {
         })
       }),
     ),
-    deps: [input.credential ?? Credential.node, AwsCredential.node, Actor.binding, input.bus, AppProcess.node, input.broadcaster],
+    deps: [input.credential ?? Credential.node, AwsCredential.node, GoogleCredential.node, Actor.binding, input.bus, AppProcess.node, input.broadcaster],
   })

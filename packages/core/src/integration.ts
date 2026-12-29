@@ -13,6 +13,7 @@ import {
   Fiber,
   Layer,
   Option,
+  Redacted,
   Schedule,
   Schema,
   Scope,
@@ -24,6 +25,8 @@ import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/ap
 import { Workspace } from "@bymorning/schema/workspace"
 import { Integration } from "@bymorning/schema/integration"
 import { AwsCredential } from "./aws-credential.js"
+import { GoogleCredential } from "./google-credential.js"
+import { Installation } from "./installation.js"
 import { Credential } from "./credential.js"
 import { State } from "./state.js"
 import { Bus } from "./bus.js"
@@ -70,6 +73,10 @@ export type EnvGroupMethod = Integration.EnvGroupMethod
 
 export const ValuesMethod = Integration.ValuesMethod
 export type ValuesMethod = Integration.ValuesMethod
+
+export const GoogleKeyMethod = Integration.GoogleKeyMethod
+export type GoogleKeyMethod = Integration.GoogleKeyMethod
+export const VertexKeyMethodID = Integration.VertexKeyMethodID
 
 export const BedrockAwsSigV4MethodID = Integration.BedrockAwsSigV4MethodID
 export const BedrockBearerEnvMethodID = Integration.BedrockBearerEnvMethodID
@@ -180,7 +187,7 @@ export interface Interface extends State.Transformable<Editor> {
     /** Resolves a connection into usable credential material. */
     readonly resolve: (
       connection: IntegrationConnection.Info,
-    ) => Effect.Effect<Credential.Value | undefined, AuthorizationError>
+    ) => Effect.Effect<Credential.Resolved | undefined, AuthorizationError>
     /** Runs a key method and stores the resulting credential. */
     readonly key: (input: {
       /** Integration receiving the credential. */
@@ -189,6 +196,20 @@ export interface Interface extends State.Transformable<Editor> {
       readonly key: string
       /** Values collected from the method's form fields. */
       readonly answer?: Form.Answer
+      /** User-facing label for the stored credential. */
+      readonly label?: string
+      readonly scope?: "member" | "workspace"
+    }) => Effect.Effect<void, AuthorizationError | Actor.ForbiddenError>
+    /**
+     * Stores and activates a Google service-account key for Vertex AI. The
+     * Installation supplies the project and location; the key changes only who
+     * calls Vertex. Refused when the Installation Policy turns keys off.
+     */
+    readonly googleKey: (input: {
+      /** Integration receiving the credential. */
+      readonly integrationID: ID
+      /** The service-account key JSON. */
+      readonly key: string
       /** User-facing label for the stored credential. */
       readonly label?: string
       readonly scope?: "member" | "workspace"
@@ -279,6 +300,19 @@ export interface Interface extends State.Transformable<Editor> {
 // @effect-diagnostics-next-line lazyEffect:off
 export class Service extends Context.Service<Service, Interface>()("@opencode/Integration") {}
 
+/**
+ * The shape a stored Google service-account key must have: a JSON document of
+ * type `service_account` with an email and a private key. Its other fields
+ * (`project_id`, `token_uri`) are never used.
+ */
+const ServiceAccountKey = Schema.fromJsonString(
+  Schema.Struct({
+    type: Schema.Literal("service_account"),
+    client_email: Schema.NonEmptyString,
+    private_key: Schema.NonEmptyString,
+  }),
+)
+
 const attemptLifetime = Duration.toMillis(Duration.minutes(10))
 const terminalRetention = Duration.toMillis(Duration.minutes(1))
 const scrubInterval = Duration.seconds(30)
@@ -340,6 +374,11 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
     Effect.gen(function* () {
       const credentials = yield* Credential.Service
       const awsCredential = yield* AwsCredential.Service
+      const googleCredential = yield* GoogleCredential.Service
+      // The Installation Policy may turn Google service-account keys off. A
+      // construction without the Installation authority (tests, the event
+      // broadcaster) refuses keys rather than assuming they are permitted.
+      const installation = yield* Effect.serviceOption(Installation.Service)
       const clientConfigurations = credentials.client
       const bus = yield* Bus.Service
       // The bound member's Role authorizes Workspace-scope Connection writes and
@@ -476,6 +515,36 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
           Effect.map((value) => (value === undefined || value.length === 0 ? undefined : value)),
         )
 
+      /** The deployment's AWS Region, as Bedrock's deployment Connection and the Google federation both sign for it. */
+      const deploymentRegion = Effect.gen(function* () {
+        return Option.getOrUndefined(
+          Schema.decodeUnknownOption(AwsRegion)(
+            (yield* readConfig("AWS_REGION")) ?? (yield* readConfig("AWS_DEFAULT_REGION")) ?? "us-east-1",
+          ),
+        )
+      })
+
+      /**
+       * The Installation's Vertex settings. The host refuses to start with an
+       * invalid or partial set, so here an unreadable one means Vertex is not offered.
+       */
+      const vertex = GoogleCredential.settings.pipe(Effect.orElseSucceed(() => undefined))
+
+      /** Whether stored Google service-account keys may be used: Vertex is configured and the Policy permits keys. */
+      const googleKeys = Effect.gen(function* () {
+        if (Option.isNone(installation) || (yield* vertex) === undefined) return false
+        return (yield* installation.value.policy.get).google?.keys !== "off"
+      })
+
+      /** What the Vertex key method tells a client about this Installation; read only for entries that offer it. */
+      const googleMethod = (entries: ReadonlyArray<Entry>) =>
+        Effect.gen(function* () {
+          if (!entries.some((entry) => entry.definitions.some((method) => method.type === "google-key")))
+            return { keys: false, federation: false }
+          const settings = yield* vertex
+          return { keys: yield* googleKeys, federation: settings?.federation !== undefined }
+        })
+
       const readEnvGroup = Effect.fnUntraced(function* (method: Integration.EnvGroupMethod) {
         const values = new Map(
           yield* Effect.forEach([...method.required, ...method.optional], (name) =>
@@ -524,13 +593,25 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
         saved: readonly Credential.Info[],
         selection: Selection = {},
       ) {
-        const ordered = saved.toReversed()
+        // Keys the Policy turns off, or keys without a Vertex configuration, are
+        // never listed or active; the stored rows stay, so permitting keys again restores them.
+        const keys = saved.some((credential) => credential.value.type === "google-key") ? yield* googleKeys : true
+        const ordered = saved.filter((credential) => keys || credential.value.type !== "google-key").toReversed()
         const personal = ordered.filter((credential) => credential.scope === "member")
         const shared =
           entry?.ref.connectionPolicy === "member-only"
             ? []
             : ordered.filter((credential) => credential.scope !== "member")
         const credentials = [...personal, ...shared].map((credential): IntegrationConnection.Info => {
+          if (credential.value.type === "google-key") {
+            return {
+              type: "google-key",
+              id: credential.id,
+              label: credential.label,
+              scope: credential.scope ?? "workspace",
+              active: credential.id === (credential.scope === "member" ? personal[0]?.id : shared[0]?.id),
+            }
+          }
           if (credential.value.type === "aws-sigv4") {
             return {
               type: "regional-credential",
@@ -577,10 +658,20 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
         }
         const deployment: IntegrationConnection.Info[] = []
         if (selection.deployment === "allow" && entry?.definitions.some((method) => method.type === "aws-sigv4")) {
-          const region = Option.getOrUndefined(Schema.decodeUnknownOption(AwsRegion)(
-            (yield* readConfig("AWS_REGION")) ?? (yield* readConfig("AWS_DEFAULT_REGION")) ?? "us-east-1",
-          ))
+          const region = yield* deploymentRegion
           if (region !== undefined) deployment.push({ type: "regional-deployment", authKind: "sigv4", region })
+        }
+        if (selection.deployment === "allow" && entry?.definitions.some((method) => method.type === "google-key")) {
+          const settings = yield* vertex
+          if (settings?.federation !== undefined)
+            deployment.push({
+              type: "google-deployment",
+              project: settings.project,
+              location: settings.location,
+              ...(settings.federation.serviceAccount === undefined
+                ? {}
+                : { serviceAccount: settings.federation.serviceAccount }),
+            })
         }
         return [...credentials, ...env, ...deployment]
       })
@@ -591,6 +682,7 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
         connections: readonly IntegrationConnection.Info[],
         configured: ReadonlySet<string>,
         saved: readonly Credential.Info[],
+        google: { readonly keys: boolean; readonly federation: boolean },
       ) => {
         if (definition.type === "values") {
           // Only the member's own active values are projected, and only their names.
@@ -614,6 +706,7 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
             ),
           }
         }
+        if (definition.type === "google-key") return { ...definition, ...google }
         if (definition.type !== "oauth") return definition
         const { client, ...method } = definition
         if (!client) return method
@@ -628,13 +721,14 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
         connections: IntegrationConnection.Info[],
         configured: ReadonlySet<string>,
         saved: readonly Credential.Info[],
+        google: { readonly keys: boolean; readonly federation: boolean },
       ) => {
         return Info.make({
           id: entry.ref.id,
           name: entry.ref.name,
           ...(entry.ref.connectionPolicy === undefined ? {} : { connectionPolicy: entry.ref.connectionPolicy }),
           methods: entry.definitions.map((definition) =>
-            projectMethod(entry.ref.id, definition, connections, configured, saved),
+            projectMethod(entry.ref.id, definition, connections, configured, saved, google),
           ),
           connections,
         })
@@ -982,6 +1076,7 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
             yield* resolveConnections(entry, saved, selection),
             new Set(configured.map((key) => `${key.integrationID}\0${key.methodID}`)),
             saved,
+            yield* googleMethod([entry]),
           )
         }),
         list: Effect.fn("Integration.list")(function* () {
@@ -995,9 +1090,12 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
           )
           const configuredSet = new Set(configured.map((key) => `${key.integrationID}\0${key.methodID}`))
           const saved = Map.groupBy(yield* credentials.all(), (credential) => credential.integrationID)
+          const google = yield* googleMethod(entries)
           return (yield* Effect.forEach(entries, (entry) =>
             resolveConnections(entry, saved.get(entry.ref.id) ?? []).pipe(
-              Effect.map((connections) => project(entry, connections, configuredSet, saved.get(entry.ref.id) ?? [])),
+              Effect.map((connections) =>
+                project(entry, connections, configuredSet, saved.get(entry.ref.id) ?? [], google),
+              ),
             ),
           )).toSorted((a, b) => a.name.localeCompare(b.name))
         }),
@@ -1056,6 +1154,43 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
             return (yield* resolveConnections(entry, yield* credentials.list(id), selection))[0]
           }),
           resolve: Effect.fn("Integration.connection.resolve")(function* (connection) {
+            if (connection.type === "google-deployment") {
+              const settings = yield* vertex
+              const region = yield* deploymentRegion
+              if (settings?.federation === undefined || region === undefined)
+                return yield* new AuthorizationError({ cause: "Vertex federation is not configured" })
+              const minted = yield* googleCredential
+                .mint({
+                  type: "federation",
+                  audience: settings.federation.audience,
+                  ...(settings.federation.serviceAccount === undefined
+                    ? {}
+                    : { serviceAccount: settings.federation.serviceAccount }),
+                  subject: { type: "aws", region, credential: () => awsCredential.resolve(region) },
+                })
+                .pipe(Effect.mapError(() => new AuthorizationError({ cause: "Google federation unavailable" })))
+              return Credential.GoogleToken.make({
+                type: "google-token",
+                project: settings.project,
+                location: settings.location,
+                ...minted,
+              })
+            }
+            if (connection.type === "google-key") {
+              const settings = yield* vertex
+              const credential = yield* getCredential(connection.id)
+              if (settings === undefined || credential?.value.type !== "google-key" || !(yield* googleKeys))
+                return undefined
+              const minted = yield* googleCredential
+                .mint({ type: "key", key: Redacted.make(credential.value.key) })
+                .pipe(Effect.mapError(() => new AuthorizationError({ cause: "Google service-account key unavailable" })))
+              return Credential.GoogleToken.make({
+                type: "google-token",
+                project: settings.project,
+                location: settings.location,
+                ...minted,
+              })
+            }
             if (connection.type === "regional-deployment") {
               const value = yield* awsCredential
                 .resolve(connection.region)
@@ -1079,6 +1214,8 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
             }
             const credential = yield* getCredential(connection.id)
             if (!credential) return undefined
+            // A Google key resolves only through its own Connection, to a token; never as stored material.
+            if (credential.value.type === "google-key") return undefined
             if (connection.type === "regional-credential") {
               if (credential.value.type === "aws-sigv4") return credential.value
               return Option.getOrUndefined(Schema.decodeUnknownOption(Credential.AwsBearer)(credential.value))
@@ -1156,6 +1293,38 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
               scope: input.scope,
               label: input.label,
               value,
+            })
+            yield* publish(
+              Integration.Event.ConnectionUpdated,
+              { integrationID: input.integrationID },
+              connectionScope(input.integrationID, input.scope),
+            )
+            yield* publish(Integration.Event.Updated, {}, connectionScope(input.integrationID, input.scope))
+          }),
+          googleKey: Effect.fn("Integration.connection.googleKey")(function* (input) {
+            yield* requireWorkspaceAdmin(input.integrationID, input.scope)
+            const method = state
+              .get()
+              .integrations.get(input.integrationID)
+              ?.definitions.find((candidate) => candidate.type === "google-key")
+            if (method?.type !== "google-key") {
+              return yield* Effect.die(new Error(`Google key method not found: ${input.integrationID}`))
+            }
+            if ((yield* vertex) === undefined)
+              return yield* new AuthorizationError({ cause: new Error("Vertex is not configured for this Installation") })
+            if (!(yield* googleKeys))
+              return yield* new Actor.ForbiddenError({
+                message: "The Installation Policy turns Google service-account keys off",
+              })
+            const key = Option.getOrUndefined(Schema.decodeUnknownOption(ServiceAccountKey)(input.key))
+            if (key === undefined) {
+              return yield* new AuthorizationError({ cause: new Error("Invalid Google service-account key") })
+            }
+            yield* createCredential({
+              integrationID: input.integrationID,
+              scope: input.scope,
+              label: input.label,
+              value: Credential.GoogleKey.make({ type: "google-key", key: input.key }),
             })
             yield* publish(
               Integration.Event.ConnectionUpdated,
@@ -1395,7 +1564,16 @@ export const layer = layerWith()
 export const node = makeWorkspaceNode({
   service: Service,
   layer: Layer.unwrap(Effect.map(State.Service, (coordinator) => layerWith(undefined, coordinator))),
-  deps: [Credential.node, AwsCredential.node, Bus.node, AppProcess.node, State.node, Actor.binding],
+  deps: [
+    Credential.node,
+    AwsCredential.node,
+    GoogleCredential.node,
+    Installation.node,
+    Bus.node,
+    AppProcess.node,
+    State.node,
+    Actor.binding,
+  ],
 })
 
 /** @deprecated Compose the canonical `node`; retained while callers migrate. */
@@ -1407,5 +1585,5 @@ export const workspaceNodes = <E>(
   makeWorkspaceNode({
     service: Service,
     layer: layerWith(publisher),
-    deps: [Credential.workspaceNodes(workspaceID), AwsCredential.node, bus, AppProcess.node],
+    deps: [Credential.workspaceNodes(workspaceID), AwsCredential.node, GoogleCredential.node, bus, AppProcess.node],
   })

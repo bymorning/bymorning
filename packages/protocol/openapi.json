@@ -2211,6 +2211,16 @@
                       },
                       "required": ["hosts"],
                       "additionalProperties": false
+                    },
+                    "google": {
+                      "type": "object",
+                      "properties": {
+                        "keys": {
+                          "type": "string",
+                          "enum": ["off"]
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false
@@ -2366,6 +2376,16 @@
                         }
                       },
                       "required": ["hosts"],
+                      "additionalProperties": false
+                    },
+                    "google": {
+                      "type": "object",
+                      "properties": {
+                        "keys": {
+                          "type": "string",
+                          "enum": ["off"]
+                        }
+                      },
                       "additionalProperties": false
                     }
                   },
@@ -2526,6 +2546,16 @@
                       }
                     },
                     "required": ["hosts"],
+                    "additionalProperties": false
+                  },
+                  "google": {
+                    "type": "object",
+                    "properties": {
+                      "keys": {
+                        "type": "string",
+                        "enum": ["off"]
+                      }
+                    },
                     "additionalProperties": false
                   }
                 },
@@ -13560,6 +13590,130 @@
           "required": true
         },
         "summary": "Integration connect aws sig v4"
+      }
+    },
+    "/api/integration/{integrationID}/connect/google-key": {
+      "post": {
+        "tags": ["Integration"],
+        "operationId": "api.integration.integration.connect.googleKey",
+        "parameters": [
+          {
+            "name": "integrationID",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "name": "workspace",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^wrk_"
+            },
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "<No Content>"
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ForbiddenError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorEncoded"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Protocol.InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Protocol.InternalErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "scope": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Credential.Scope"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["key"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "summary": "Integration connect google key"
       }
     },
     "/api/integration/{integrationID}/oauth/{methodID}/client": {
@@ -24951,6 +25105,52 @@
         "required": ["type", "name"],
         "additionalProperties": false
       },
+      "Connection.GoogleDeployment": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["google-deployment"]
+          },
+          "project": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
+          },
+          "location": {
+            "type": "string",
+            "pattern": "^(?:global|us|eu|[a-z]+-[a-z]+[1-9][0-9]*)$"
+          },
+          "serviceAccount": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$"
+          }
+        },
+        "required": ["type", "project", "location"],
+        "additionalProperties": false
+      },
+      "Connection.GoogleKeyInfo": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["google-key"]
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Credential.Scope"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": ["type", "id", "label"],
+        "additionalProperties": false
+      },
       "Connection.Info": {
         "anyOf": [
           {
@@ -24967,6 +25167,12 @@
           },
           {
             "$ref": "#/components/schemas/Connection.Deployment"
+          },
+          {
+            "$ref": "#/components/schemas/Connection.GoogleKeyInfo"
+          },
+          {
+            "$ref": "#/components/schemas/Connection.GoogleDeployment"
           }
         ]
       },
@@ -26548,6 +26754,29 @@
         "required": ["type", "names"],
         "additionalProperties": false
       },
+      "Integration.GoogleKeyMethodInfo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["google-key"]
+          },
+          "label": {
+            "type": "string"
+          },
+          "keys": {
+            "type": "boolean"
+          },
+          "federation": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id", "type", "label", "keys", "federation"],
+        "additionalProperties": false
+      },
       "Integration.Info": {
         "type": "object",
         "properties": {
@@ -26708,6 +26937,9 @@
           },
           {
             "$ref": "#/components/schemas/Integration.ValuesMethodInfo"
+          },
+          {
+            "$ref": "#/components/schemas/Integration.GoogleKeyMethodInfo"
           }
         ]
       },
@@ -29437,6 +29669,17 @@
               }
             },
             "required": ["_tag", "partitions"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": ["google-location"]
+              }
+            },
+            "required": ["_tag"],
             "additionalProperties": false
           }
         ]
