@@ -84,7 +84,7 @@ cadence (3.8.3).
 
 | Key | Procedure | Effect |
 | --- | --------- | ------ |
-| `WEB_COOKIE_KEY` (session encryption) | AWS: `terraform apply -replace=module.bymorning.random_bytes.cookie`, then force a new deployment of the service. Azure: `terraform apply -replace=module.bymorning.random_id.cookie_key`, re-run the secret-creation script, and restart the Gateway | Invalidates every Login Session and signs out all users. Break-glass only; routine revocation uses the durable Login Session record (§14.8) |
+| `WEB_COOKIE_KEY` (session encryption) | AWS: `terraform apply -replace=module.bymorning.random_bytes.cookie`, then force a new deployment of the service. Azure: `terraform apply -replace=module.bymorning.random_id.cookie_key`, re-run the secret-creation script, and restart the Gateway | Invalidates every Login Session and signs out all users, and LLM Gateway web search results in earlier conversations are refused when resent. Break-glass only; routine revocation uses the durable Login Session record (§14.8) |
 | Database password | AWS: `terraform apply -replace=module.bymorning.random_password.database`, then force a new deployment. Azure: `terraform apply -replace=module.bymorning.random_password.postgres`, re-run the secret-creation script, and restart the Gateway | Brief interruption while the task restarts |
 | `TLS_KEY` (AWS load balancer to task) | Automatic: the self-signed certificate is valid for a year and renews on any `terraform apply` within its last 30 days | The task definition change rolls the service |
 | Public TLS certificate | ACM managed renewal (AWS); renew the ingress certificate Secret (Azure) | None if renewed in place |

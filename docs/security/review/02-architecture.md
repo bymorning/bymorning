@@ -309,6 +309,24 @@ under §6.3 adds `google-vertex` to both lists; requests then also land on the
 Installation's Vertex project and location. The model catalog is pinned into the image at build
 time; nothing is fetched from a model registry at runtime.
 
+Amazon Bedrock does not run Claude's `web_search` server tool. On the
+InvokeModel transport, the LLM Gateway runs it itself (SEC-GWSEARCH). Only a
+user caller gets it: each search uses that member's own web search provider
+and Workspace Permission rules, and only an `allow` decision runs the query,
+because a Gateway caller cannot answer an `ask`. A Service Account Key gets no
+web search. Search queries leave the deployment only to the provider the
+member's web search already uses. Search results reach the model as tool
+results, so prompt injection from result pages is accepted on the same terms
+as for the `websearch` Tool in a Session. Each further Bedrock call in the
+turn is its own invocation: it passes Spend Limit and Plugin admission and
+writes its own Usage row. The search provider's own cost is not counted
+against Spend Limits, as for the Session Tool. Each returned result is signed
+with HMAC-SHA256 under a key derived from `WEB_COOKIE_KEY` (§7). When a client
+resends the conversation, the Gateway reads only results it signed and
+refuses any other result with a 400, so a caller cannot pass its own text to
+the model as a search result. The Mantle transport refuses resent web search
+blocks.
+
 ## 2.11 Plugins, Tools, and secrets at rest
 
 Plugins run in-process with the process's full privileges. The image contains

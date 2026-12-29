@@ -31,6 +31,7 @@ provided by the cloud service and inherited.
 | 11 | Azure data at rest | Blob Storage with Microsoft-managed keys and infrastructure (double) encryption; PostgreSQL with Microsoft-managed keys | Azure services | Microsoft-managed |
 | 12 | Integrity hashing and audit chain | SHA-256 for content integrity and filename derivation; each Audit Entry commits its digest plus the previous Entry's digest, verified by replay (SEC-AUDIT) | FIPS provider #4857 | Derived; no key |
 | 13 | Release signing | Keyless Sigstore signatures by the release workflow's GitHub Actions OIDC identity, recorded in the public Rekor log | Sigstore (outside the image) | No long-lived release key exists (§8.3) |
+| 14 | LLM Gateway web search results | HMAC-SHA256 over each result's URL, title, age, and text, carried in the Anthropic `encrypted_content` field and verified in constant time when resent. The content is signed, not encrypted (SEC-GWSEARCH) | FIPS provider #4857 | Derived from `WEB_COOKIE_KEY` with HKDF-SHA256 and a purpose label; rotating `WEB_COOKIE_KEY` invalidates results in earlier conversations (§14.5) |
 
 The Cipher envelope names the key that wrapped it. The AWS backend refuses any
 envelope whose key identity is not the configured key ARN before calling KMS,

@@ -89,6 +89,7 @@ await context.gateway.hook("model.invoke", (input) => {
 ```
 
 - `onUsage` receives frozen normalized Tokens at most once, after the owning executor successfully records authoritative Usage. Missing usage remains unknown.
+- One Gateway request can make several upstream calls, such as a Routing judge call or the calls of a [web search turn on Bedrock](/developer-reference/inference-api#web-search-for-claude-on-bedrock). Each call is its own invocation with its own `id`, admission, and usage.
 - All registered usage observers run even if an earlier observer fails. A Usage write failure stays visible and does not trigger a successful usage notification.
 - `onClose` runs once when the invocation closes, including failed admission, upstream failure, cancellation, or body abandonment. Finalizers run in reverse registration order.
 - A streaming invocation stays alive through body consumption. Returning response headers does not close it.

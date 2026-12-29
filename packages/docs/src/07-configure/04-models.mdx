@@ -226,14 +226,7 @@ The email is personal data. Bedrock writes it to the invocation log of the AWS a
 
 Token counts (`/inference/anthropic/v1/messages/count_tokens`) take the same endpoint. On `mantle` they go to Mantle's token count. On `invoke` they go to Bedrock CountTokens, which counts only some Claude Models in each Region; the Gateway answers `404` for the others, and Claude Code estimates instead.
 
-#### Web search for Claude on Bedrock
-
-Bedrock does not run Claude's `web_search` server tool. With `invoke`, the Gateway runs it with [web search](/configure/integrations#search): the model gets a tool of the same name, and each search goes to the caller's default web search provider, as for the `websearch` Tool in a Session. The reply has the blocks Anthropic returns for the server tool (`server_tool_use`, `web_search_tool_result`, and `usage.server_tool_use.web_search_requests`), so Claude Code and Claude Desktop need no change.
-
-- Only user callers, such as Claude Code signed in with OAuth, get web search. For a Service Account key, or when web search is off or has no provider, the tool is removed and named in `x-bymorning-dropped-fields`, as before.
-- A search runs only when the Workspace `permissions` allow the `websearch` action for the query. A rule that asks or denies gives the model an `unavailable` error result, because a Gateway caller cannot answer a prompt.
-- `max_uses`, `allowed_domains` and `blocked_domains` apply. Providers take no location, so `user_location` is removed and named. Queries over 400 characters get a `query_too_long` error result.
-- Each Bedrock call of the turn is recorded as its own usage row and admitted against the Spend Limits. A turn makes at most 5 calls, then ends with `stop_reason: "pause_turn"`, which Claude clients send again to continue.
+With `invoke`, the Gateway runs Claude's `web_search` server tool itself, with the caller's [web search](/configure/integrations#search) provider. See [web search for Claude on Bedrock](/developer-reference/inference-api#web-search-for-claude-on-bedrock).
 
 The rest of this section applies to translated requests: every other request format, and Models other than Claude.
 
