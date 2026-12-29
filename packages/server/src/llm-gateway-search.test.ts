@@ -81,7 +81,7 @@ describe("LLMGatewaySearch", () => {
     expect(member?.config).toBe(config)
   })
 
-  it("signs results with a key derived from the cookie key, separate from it", async () => {
+  it("[SEC-GWSEARCH-07] signs results with a key derived from the cookie key, separate from it", async () => {
     const first = await key(7)
     expect(first).toHaveLength(64)
     expect(await key(7)).toBe(first)

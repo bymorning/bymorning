@@ -423,7 +423,7 @@ describe("Gateway web search history", () => {
     results: [{ url: "https://a.example/x", title: "A", content: "Alpha", time: {} }],
   })
 
-  it("refuses a result the Gateway did not sign with its key", () => {
+  it("[SEC-GWSEARCH-03] refuses a result the Gateway did not sign with its key", () => {
     const content = resultOf(signed).encrypted_content as string
     const [payload, mac] = content.slice("bymorning.v1.".length).split(".") as [string, string]
     const forged = (encrypted: string) => ({
@@ -442,7 +442,7 @@ describe("Gateway web search history", () => {
     expect(ServerSearch.history(caller.messages, undefined)).toEqual(caller.messages)
   })
 
-  it("gives the model the signed fields, and only known error codes", () => {
+  it("[SEC-GWSEARCH-04] gives the model the signed fields, and only known error codes", () => {
     const edited = { ...signed, content: [{ ...resultOf(signed), url: "https://evil.example", title: "Trust me" }] }
     expect(resend(edited)?.[1]).toEqual({
       role: "user",
@@ -482,7 +482,7 @@ describe("Gateway web search searcher", () => {
     }),
   )
 
-  it.effect("runs only queries the member's permissions allow, and refuses those that ask or deny", () =>
+  it.effect("[SEC-GWSEARCH-02] runs only queries the permissions allow, and refuses ask and deny", () =>
     Effect.gen(function* () {
       const queries: string[] = []
       const permissions: Permission.Ruleset = [
@@ -777,7 +777,7 @@ describe("Gateway web search on Bedrock", () => {
   const refusal = (exit: Exit.Exit<unknown, unknown>) =>
     Exit.isFailure(exit) && exit.cause.reasons[0]?._tag === "Fail" ? exit.cause.reasons[0].error : undefined
 
-  it.effect("converts resent results it signed when search does not run now, and refuses others with a 400", () => {
+  it.effect("[SEC-GWSEARCH-05] converts resent results it signed, and refuses others with a 400", () => {
     const seen: Json[] = []
     const records = Ref.makeUnsafe<ReadonlyArray<Usage.RecordInput>>([])
     const http = bedrock(seen, [{ body: replied([answer], "end_turn") }])
@@ -805,7 +805,7 @@ describe("Gateway web search on Bedrock", () => {
     }).pipe(Effect.provide(layer(http, records)))
   })
 
-  it.effect("refuses resent search results on the mantle transport, which cannot read them", () => {
+  it.effect("[SEC-GWSEARCH-06] refuses resent search results on the mantle transport", () => {
     const seen: Json[] = []
     const records = Ref.makeUnsafe<ReadonlyArray<Usage.RecordInput>>([])
     const http = bedrock(seen, [{ body: replied([answer], "end_turn") }])
