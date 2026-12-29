@@ -607,6 +607,7 @@ export type InstallationAdminRevokeOperation<E = never> = (
 
 export type Endpoint6_4Output = {
   readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+  readonly models?: { readonly deny: ReadonlyArray<string> }
   readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
   readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
   readonly share?: "off"
@@ -618,6 +619,7 @@ export type InstallationPolicyGetOperation<E = never> = () => Effect.Effect<Endp
 
 export type Endpoint6_5Input = {
   readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+  readonly models?: { readonly deny: ReadonlyArray<string> }
   readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
   readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
   readonly share?: "off"
@@ -627,6 +629,7 @@ export type Endpoint6_5Input = {
 }
 export type Endpoint6_5Output = {
   readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+  readonly models?: { readonly deny: ReadonlyArray<string> }
   readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
   readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
   readonly share?: "off"
@@ -1717,6 +1720,7 @@ export type Endpoint10_0Output = {
     readonly disabled: ReadonlyArray<{ readonly provider: string & Brand.Brand<"Provider.Name">; readonly id: string }>
     readonly seen: ReadonlyArray<{ readonly provider: string & Brand.Brand<"Provider.Name">; readonly id: string }>
     readonly initialized: ReadonlyArray<string & Brand.Brand<"Provider.Name">>
+    readonly denied?: ReadonlyArray<string>
   }
 }
 export type ApiConfigGetOperation<E = never> = (input?: Endpoint10_0Input) => Effect.Effect<Endpoint10_0Output, E>
@@ -2026,6 +2030,7 @@ export type Endpoint10_1Output = {
     readonly disabled: ReadonlyArray<{ readonly provider: string & Brand.Brand<"Provider.Name">; readonly id: string }>
     readonly seen: ReadonlyArray<{ readonly provider: string & Brand.Brand<"Provider.Name">; readonly id: string }>
     readonly initialized: ReadonlyArray<string & Brand.Brand<"Provider.Name">>
+    readonly denied?: ReadonlyArray<string>
   }
 }
 export type ApiConfigUpdateOperation<E = never> = (input?: Endpoint10_1Input) => Effect.Effect<Endpoint10_1Output, E>
@@ -2204,6 +2209,7 @@ export type Endpoint10_2Output = {
     readonly disabled: ReadonlyArray<{ readonly provider: string & Brand.Brand<"Provider.Name">; readonly id: string }>
     readonly seen: ReadonlyArray<{ readonly provider: string & Brand.Brand<"Provider.Name">; readonly id: string }>
     readonly initialized: ReadonlyArray<string & Brand.Brand<"Provider.Name">>
+    readonly denied?: ReadonlyArray<string>
   }
 }
 export type ApiConfigRefreshOperation<E = never> = (input?: Endpoint10_2Input) => Effect.Effect<Endpoint10_2Output, E>
@@ -3418,6 +3424,7 @@ export type Endpoint19_0Output = ReadonlyArray<{
   readonly isPreferredDefault: boolean
   readonly isEffectiveDefault: boolean
   readonly unavailableReason?:
+    | "installation-denied"
     | "provider-inactive"
     | "provider-disabled"
     | "region-unsupported"
@@ -3517,6 +3524,7 @@ export type Endpoint19_3Output = ReadonlyArray<{
   readonly isPreferredDefault: boolean
   readonly isEffectiveDefault: boolean
   readonly unavailableReason?:
+    | "installation-denied"
     | "provider-inactive"
     | "provider-disabled"
     | "region-unsupported"
@@ -3574,6 +3582,7 @@ export type Endpoint19_4Output = ReadonlyArray<{
   readonly isPreferredDefault: boolean
   readonly isEffectiveDefault: boolean
   readonly unavailableReason?:
+    | "installation-denied"
     | "provider-inactive"
     | "provider-disabled"
     | "region-unsupported"
@@ -3635,6 +3644,7 @@ export type Endpoint19_5Output = {
   readonly isPreferredDefault: boolean
   readonly isEffectiveDefault: boolean
   readonly unavailableReason?:
+    | "installation-denied"
     | "provider-inactive"
     | "provider-disabled"
     | "region-unsupported"
@@ -3696,6 +3706,7 @@ export type Endpoint19_6Output = {
   readonly isPreferredDefault: boolean
   readonly isEffectiveDefault: boolean
   readonly unavailableReason?:
+    | "installation-denied"
     | "provider-inactive"
     | "provider-disabled"
     | "region-unsupported"

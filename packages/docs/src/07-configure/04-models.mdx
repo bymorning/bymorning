@@ -14,7 +14,7 @@ The Models page lists Catalog Models from active Providers. Each item includes t
 | `enabled` | The Workspace has not disabled this Model. |
 | `isPreferredDefault` | The Workspace explicitly selected this Model as its default. |
 | `isEffectiveDefault` | ByMorning currently resolves this Model as the default. |
-| `unavailableReason` | The Provider is inactive or disabled, its Connection is unavailable, the active Bedrock region is unsupported, or the execution transport is unsupported. |
+| `unavailableReason` | The Installation Policy denies the Model, the Provider is inactive or disabled, its Connection is unavailable, the active Bedrock region is unsupported, or the execution transport is unsupported. |
 | `custom` | Present and `true` for a custom Model the Workspace configured. |
 
 A Provider can appear in the Provider directory while inactive or disconnected. Open it to inspect its Models and their unavailable reasons. The main Models list includes active Providers; an explicitly enabled Provider remains active even when authentication is unavailable.
@@ -33,6 +33,21 @@ The selected Model must be executable through an active Provider and an availabl
 
 - If the preferred default later becomes unavailable, ByMorning uses the first available Model as the effective default while retaining the preferred identity.
 - Compare `isPreferredDefault` with `isEffectiveDefault` to detect that fallback.
+
+### Installation denial
+
+An Installation Admin can deny Models in every Workspace by upstream model name, the name ByMorning sends to the Provider. Set `models.deny` in the Installation Policy, or use **Denied Models** on the Installation Policy page.
+
+```jsonc title="Installation Policy"
+{
+  "models": { "deny": ["*fable*"] }
+}
+```
+
+- `*` matches any run of characters, and matching ignores case. A pattern matches the whole name, so `claude-fable-5-1` does not match `us.anthropic.claude-fable-5-1`. Use `*claude-fable-5-1` to match every Provider's spelling.
+- A denied Model shows as blocked by the Installation Policy, with the `unavailableReason` `installation-denied`. It cannot be enabled, disabled, or made the default.
+- Sessions and the LLM Gateway refuse a denied Model before any Provider call, as they refuse any unavailable Model, and the Gateway leaves it out of its Model list. This applies to bundled, custom, and Plugin Models, Routing targets, and the default Model.
+- A Workspace cannot loosen the denial. The effective Workspace configuration reports the patterns as `model_policy.denied`, which is read-only and never stored.
 
 ### Custom models
 

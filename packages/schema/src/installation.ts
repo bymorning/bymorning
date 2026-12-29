@@ -18,6 +18,23 @@ export const Providers = Schema.Struct({
 /** Installation-wide Provider admission restriction. */
 export interface Providers extends Schema.Schema.Type<typeof Providers> {}
 
+/** An upstream model name pattern. `*` matches any run of characters; matching ignores case. */
+export const ModelPattern = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(400))
+
+/** An upstream model name pattern. */
+export type ModelPattern = typeof ModelPattern.Type
+
+/**
+ * Model Denial: upstream model name patterns no Workspace may offer or run,
+ * whatever Provider serves the Model and however it was added.
+ */
+export const Models = Schema.Struct({
+  deny: Schema.Array(ModelPattern),
+})
+
+/** Model Denial: upstream model name patterns no Workspace may offer or run. */
+export interface Models extends Schema.Schema.Type<typeof Models> {}
+
 /** Installation-wide Plugin restriction: off entirely, or an allowlist of package names. */
 export const Plugins = Schema.Union([Schema.Literal("off"), Schema.Struct({ allow: Schema.Array(Schema.String) })])
 
@@ -65,6 +82,7 @@ export interface Deployment extends Schema.Schema.Type<typeof Deployment> {}
  */
 export const Policy = Schema.Struct({
   providers: Schema.optionalKey(Providers),
+  models: Schema.optionalKey(Models),
   plugins: Schema.optionalKey(Plugins),
   websearch: Schema.optionalKey(WebSearch),
   share: Schema.optionalKey(Schema.Literal("off")),
@@ -91,3 +109,9 @@ export const admitsDeployment = (policy: Policy, url: URL): boolean =>
   url.protocol === "https:" &&
   url.port === "" &&
   (policy.deployment?.hosts ?? []).some((pattern) => matchesHost(pattern, url.hostname))
+
+/** Whether an upstream model name matches a Model Denial pattern, as a whole and ignoring case. */
+export const matchesModel = (pattern: ModelPattern, apiID: string): boolean => {
+  const literal = (text: string) => text.replace(/[\\^$.|?+()[\]{}]/g, "\\$&")
+  return new RegExp(`^${pattern.split("*").map(literal).join(".*")}$`, "is").test(apiID)
+}
