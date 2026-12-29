@@ -7,7 +7,7 @@ import { Context, Effect, Layer, Option, Redacted, Schema, type Scope, Stream } 
 import { Sse } from "./sse.js"
 import { Headers, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http"
 import { ModelResolver } from "@bymorning/core/model-resolver"
-import { bedrockFoundation } from "@bymorning/core/catalog/region"
+import { Catalog as CoreCatalog } from "@bymorning/core/catalog"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../llm-gateway.js"
 import {
@@ -128,7 +128,7 @@ export const layer = Layer.effect(
         const model = input.destination.selection.info
         if (input.transport === "mantle") {
           // Mantle answers "model does not exist" for system inference profile IDs; it takes the foundation model.
-          const upstreamModel = bedrockFoundation(model.apiID)
+          const upstreamModel = CoreCatalog.bedrockFoundation(model.apiID)
           const request = HttpClientRequest.post(`${input.mantle.replace(/\/$/, "")}${ModelResolver.mantlePath}`).pipe(
             HttpClientRequest.setHeaders(mantleHeaders(input.headers)),
             HttpClientRequest.bodyUint8Array(

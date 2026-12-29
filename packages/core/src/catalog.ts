@@ -45,6 +45,7 @@ import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/ap
 import type { ProviderPackage } from "@opencode/ai/route"
 import { packages } from "./catalog/transport.js"
 import { bedrockRegion } from "./catalog/region.js"
+export { bedrockFoundation } from "./catalog/region.js"
 export class ModelUnavailableError extends Schema.TaggedError<ModelUnavailableError>()(
   "Catalog.ModelUnavailableError",
   {
