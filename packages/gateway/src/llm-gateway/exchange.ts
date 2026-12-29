@@ -61,6 +61,23 @@ export interface BedrockInput extends Omit<Input, "destination"> {
   readonly mantle: string
 }
 
+/** One Anthropic Messages token count. No inference runs, so nothing is recorded or settled. */
+export interface CountInput {
+  readonly body: LLMGateway.Body
+  readonly headers: Headers.Headers
+  readonly target:
+    | {
+        readonly type: "bedrock"
+        readonly destination: ModelResolver.Resolved
+        readonly transport: ModelResolver.ClaudeTransport
+        /** Bedrock Mantle origin in the destination's Region. */
+        readonly mantle: string
+      }
+    | { readonly type: "native"; readonly destination: ModelResolver.Native }
+  readonly endpointID: string
+  readonly requestID: string
+}
+
 /** One Routing judge inference: a short, tool-free, non-streamed completion. */
 export interface JudgeInput {
   readonly destination: ModelResolver.Resolved
@@ -85,6 +102,8 @@ export interface Interface {
   readonly bedrock: (
     input: BedrockInput,
   ) => Effect.Effect<Reply, UpstreamError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
+  /** Count the input tokens of one request, or undefined when the Provider cannot count this Model. */
+  readonly count: (input: CountInput) => Effect.Effect<Reply | undefined, UpstreamError | UnavailableError>
 }
 
 /** Private Provider exchange authority. */
@@ -224,6 +243,91 @@ export const layer = Layer.effect(
               ),
             ),
             Stream.provideContext(runtime),
+          ),
+        }
+      }),
+      count: Effect.fn("LLMGateway.Exchange.count")(function* (input) {
+        const encoder = new TextEncoder()
+        const send = (request: HttpClientRequest.HttpClientRequest, sign?: ModelResolver.Resolved) => {
+          const sent: Effect.Effect<HttpClientResponse.HttpClientResponse, unknown> =
+            sign === undefined ? http.execute(request) : sign.authentication(request, (signed) => http.execute(signed))
+          return sent.pipe(Effect.mapError((cause) => new UpstreamError({ phase: "connect", cause })))
+        }
+        const read = (upstream: HttpClientResponse.HttpClientResponse) =>
+          upstream.text.pipe(Effect.mapError((cause) => new UpstreamError({ phase: "read", cause })))
+        const { stream: _stream, ...body } = input.body
+        const target = input.target
+        if (target.type === "native") {
+          const destination = target.destination
+          const request = HttpClientRequest.post(
+            `${destination.baseURL.toString().replace(/\/$/, "")}/messages/count_tokens`,
+          ).pipe(
+            HttpClientRequest.setHeaders(nativeHeaders(input.headers, destination, "anthropic-messages")),
+            HttpClientRequest.bodyUint8Array(
+              encoder.encode(JSON.stringify({ ...body, model: destination.model.apiID })),
+              "application/json",
+            ),
+          )
+          const upstream = yield* send(request)
+          const text = redact(yield* read(upstream), Object.values(Redacted.value(destination.headers)))
+          return {
+            status: upstream.status,
+            headers: responseHeaders(upstream.headers, input.endpointID, destination.model.apiID, input.requestID),
+            body: Stream.make(encoder.encode(text)),
+          }
+        }
+        const destination = target.destination
+        const apiID = destination.selection.info.apiID
+        // Mantle and CountTokens both refuse system inference profile IDs; they count the foundation model.
+        const upstreamModel = CoreCatalog.bedrockFoundation(apiID)
+        if (target.transport === "mantle") {
+          const request = HttpClientRequest.post(`${target.mantle.replace(/\/$/, "")}${ModelResolver.mantleCount}`).pipe(
+            HttpClientRequest.setHeaders(mantleHeaders(input.headers)),
+            HttpClientRequest.bodyUint8Array(
+              encoder.encode(JSON.stringify({ ...body, model: upstreamModel })),
+              "application/json",
+            ),
+          )
+          const upstream = yield* send(request, destination)
+          return {
+            status: upstream.status,
+            headers: responseHeaders(upstream.headers, input.endpointID, upstreamModel, input.requestID),
+            body: Stream.make(encoder.encode(yield* read(upstream))),
+          }
+        }
+        const baseURL = destination.runtimeModel.route.endpoint.baseURL
+        if (baseURL === undefined) return yield* new UnavailableError({ reason: "Provider execution unavailable" })
+        const prepared = Bedrock.prepare(body, input.headers["anthropic-beta"])
+        const request = HttpClientRequest.post(`${baseURL.replace(/\/$/, "")}${ModelResolver.countPath(apiID)}`).pipe(
+          HttpClientRequest.setHeader("accept", "application/json"),
+          HttpClientRequest.bodyUint8Array(
+            encoder.encode(JSON.stringify(Bedrock.countRequest(prepared.body))),
+            "application/json",
+          ),
+        )
+        const upstream = yield* send(request, destination)
+        const text = yield* read(upstream)
+        const status = upstream.status
+        if (Bedrock.uncountable(status, text)) return undefined
+        const succeeded = status >= 200 && status < 300
+        const counted = succeeded ? Bedrock.countReply(text) : undefined
+        const replyStatus = counted !== undefined ? 200 : succeeded ? 502 : status
+        return {
+          status: replyStatus,
+          headers: Headers.fromInput({
+            "content-type": "application/json",
+            "cache-control": "no-store",
+            "x-bymorning-endpoint-id": input.endpointID,
+            "x-bymorning-upstream-model-id": upstreamModel,
+            "x-bymorning-request-id": input.requestID,
+            ...(prepared.dropped.length > 0 ? { [Bedrock.droppedHeader]: prepared.dropped.join(", ") } : {}),
+          }),
+          body: Stream.make(
+            encoder.encode(
+              JSON.stringify(
+                counted ?? Bedrock.error(replyStatus, succeeded ? "Amazon Bedrock returned no token count" : text),
+              ),
+            ),
           ),
         }
       }),

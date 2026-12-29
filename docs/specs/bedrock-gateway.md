@@ -345,6 +345,36 @@ field (`Provider.BedrockMetadata`):
   read is not reused.
 - `bedrock-mantle` and CountTokens take none.
 
+### Token counts
+
+`POST /inference/anthropic/v1/messages/count_tokens` takes the Anthropic
+count_tokens body and answers `{"input_tokens": N}`. It sits behind the same
+Gateway authentication and Model admission as `/v1/messages`, but not the spend
+middleware.
+
+- A Claude model on Amazon Bedrock follows `BEDROCK_CLAUDE_TRANSPORT`, so a FIPS
+  deployment never sends the conversation to Mantle to count it. Both endpoints
+  refuse system-defined inference profile IDs (including `us-gov.`), so the
+  request names the foundation model, which has the same tokenizer.
+  - `mantle`: Mantle `POST /anthropic/v1/messages/count_tokens` with the
+    caller's body and its `anthropic-version` and `anthropic-beta` headers. The
+    reply is relayed unchanged. This needs `bedrock-mantle:CountTokens` on the
+    Mantle project.
+  - `invoke`: Bedrock Runtime CountTokens with the body `prepare` builds for
+    InvokeModel, so the count matches what InvokeModel would receive, and the
+    same `x-bymorning-dropped-fields` header. Bedrock requires `max_tokens` in
+    that body; count_tokens callers send none, so the smallest valid value is
+    added. CountTokens counts only some Claude models in a Region and refuses
+    the rest ("doesn't support counting tokens"); that refusal becomes the 404
+    below. This needs `bedrock:CountTokens` on the foundation-model ARN in the
+    home Region.
+- A native Anthropic route goes to the Provider's own `/messages/count_tokens`.
+- Any other model, and an Auto name, answers `404 not_found_error`. Claude Code
+  treats that as an absent endpoint and estimates from character counts.
+
+A count runs no inference: it reserves no spend, records no usage, and runs no
+Plugin hooks, so the Limiter's RPM and TPM do not apply.
+
 ## Inputs, outputs, and typed failures
 
 | Boundary | Success | Failure |
