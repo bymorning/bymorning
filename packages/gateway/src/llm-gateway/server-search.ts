@@ -12,7 +12,7 @@
  * that converts a resent conversation. A resent conversation therefore reaches Bedrock as the
  * same messages the loop sent, and keeps its prompt cache prefix.
  */
-export * as GatewayWebSearch from "./web-search.js"
+export * as ServerSearch from "./server-search.js"
 
 import type { WorkspaceConfig } from "@bymorning/core/config"
 import { Permission } from "@bymorning/core/permission"
@@ -34,10 +34,10 @@ const isRecord = (value: unknown): value is Json => typeof value === "object" &&
 export const name = "web_search"
 
 /** Bedrock calls in one turn. At the cap the turn ends with `pause_turn`, which clients resend. */
-export const maximumCalls = 5
+export const callLimit = 5
 
 /** Longest query the Gateway sends a provider; `WebSearch.Input` has no limit of its own. */
-export const maximumQueryLength = 400
+export const queryLimit = 400
 
 /** Tool result text when a search finds nothing, as the `websearch` Tool reports it. */
 export const noResults = "No search results found. Please try a different query."
@@ -285,7 +285,7 @@ const statusOf = (error: WebSearch.Error) =>
  * A Searcher for this turn, or undefined when the member has web search off or has no provider.
  * Provider selection is the `websearch` Tool's: the member's default provider for each query.
  */
-export const searcher = Effect.fn("GatewayWebSearch.searcher")(function* (request: Request, member: Member) {
+export const searcher = Effect.fn("ServerSearch.searcher")(function* (request: Request, member: Member) {
   const available = yield* member.websearch.default().pipe(Effect.option)
   if (Option.isNone(available) || available.value === undefined) return undefined
   let used = 0
@@ -294,7 +294,7 @@ export const searcher = Effect.fn("GatewayWebSearch.searcher")(function* (reques
     Effect.gen(function* () {
       const query = isRecord(input) && typeof input.query === "string" ? input.query.trim() : ""
       if (query.length === 0) return failure("invalid_tool_input")
-      if (query.length > maximumQueryLength) return failure("query_too_long")
+      if (query.length > queryLimit) return failure("query_too_long")
       if (!admitted) return failure("max_uses_exceeded")
       // A Gateway caller has no prompt to answer, so only `allow` runs the search, as in the Tool Gateway.
       const permissions = (yield* member.config.get).permissions
@@ -357,7 +357,7 @@ const encoder = new TextEncoder()
 const frame = (event: string, data: unknown) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
 
 /** Run the turn: Bedrock calls and searches until the model stops, a client tool is called, or the cap. */
-export const loop = Effect.fn("GatewayWebSearch.loop")(function* (input: LoopInput) {
+export const loop = Effect.fn("ServerSearch.loop")(function* (input: LoopInput) {
   const adapter = adapters["anthropic-messages"]
   const messages = Array.isArray(input.body.messages) ? input.body.messages : []
   /** Client-visible content of the turn so far. */
@@ -380,7 +380,7 @@ export const loop = Effect.fn("GatewayWebSearch.loop")(function* (input: LoopInp
       : block
 
   /** Search, append the results, and decide how the turn continues. */
-  const resolve = Effect.fn("GatewayWebSearch.resolve")(function* (
+  const resolve = Effect.fn("ServerSearch.resolve")(function* (
     iteration: number,
     content: ReadonlyArray<Json>,
     stop: unknown,
@@ -391,7 +391,7 @@ export const loop = Effect.fn("GatewayWebSearch.loop")(function* (input: LoopInp
     const results = calls.map((call, index) => resultBlock(serverID(call.id), outcomes[index]!))
     visible.push(...results)
     if (client) return { results, stop: "tool_use", next: false }
-    if (iteration + 1 >= maximumCalls) return { results, stop: "pause_turn", next: false }
+    if (iteration + 1 >= callLimit) return { results, stop: "pause_turn", next: false }
     return { results, stop, next: true }
   })
 

@@ -17,7 +17,7 @@ import { Effect, Layer, Ref, Stream } from "effect"
 import { Headers, HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http"
 import { Bedrock } from "../../src/llm-gateway/bedrock.js"
 import { Exchange } from "../../src/llm-gateway/exchange.js"
-import { GatewayWebSearch } from "../../src/llm-gateway/web-search.js"
+import { ServerSearch } from "../../src/llm-gateway/server-search.js"
 
 type Json = Record<string, unknown>
 
@@ -178,7 +178,7 @@ const member = (
     readonly failure?: number
     readonly disabled?: boolean
   } = {},
-): GatewayWebSearch.Member => ({
+): ServerSearch.Member => ({
   websearch: {
     providers: () => Effect.succeed([{ id: provider, name: "Fake" }]),
     default: () =>
@@ -223,7 +223,7 @@ const caller = {
 /** Send one request through the Bedrock exchange with Gateway web search. */
 const send = (
   body: Json,
-  searchMember: GatewayWebSearch.Member,
+  searchMember: ServerSearch.Member,
   reservations: Ref.Ref<number>,
   reserve: "admit" | "refuse" = "admit",
 ) =>
@@ -242,8 +242,8 @@ const send = (
         model: { provider: model.provider, id: model.id },
       },
     })
-    const request = GatewayWebSearch.read(body)!
-    const searcher = (yield* GatewayWebSearch.searcher(request, searchMember))!
+    const request = ServerSearch.read(body)!
+    const searcher = (yield* ServerSearch.searcher(request, searchMember))!
     const exchange = yield* Exchange.Service
     const reply = yield* exchange.bedrock({
       request: { protocol: "anthropic-messages", model: "claude-sonnet", stream, body },
@@ -311,12 +311,12 @@ const assemble = (text: string) => {
 describe("Gateway web search history", () => {
   it("turns web search blocks into tool calls and results, splitting the assistant message there", () => {
     const thinking = { type: "thinking", thinking: "plan", signature: "signed" }
-    const result = GatewayWebSearch.resultBlock("srvtoolu_1", {
+    const result = ServerSearch.resultBlock("srvtoolu_1", {
       type: "results",
       results: [{ url: "https://a.example/x", title: "A", content: "Alpha", time: {} }],
     })
-    const failed = GatewayWebSearch.resultBlock("srvtoolu_2", { type: "error", code: "too_many_requests" })
-    const converted = GatewayWebSearch.history([
+    const failed = ServerSearch.resultBlock("srvtoolu_2", { type: "error", code: "too_many_requests" })
+    const converted = ServerSearch.history([
       { role: "user", content: "q" },
       {
         role: "assistant",
@@ -328,7 +328,7 @@ describe("Gateway web search history", () => {
           failed,
           { type: "text", text: "Answer" },
           { type: "server_tool_use", id: "srvtoolu_3", name: "web_search", input: { query: "c" } },
-          GatewayWebSearch.resultBlock("srvtoolu_3", { type: "results", results: [] }),
+          ServerSearch.resultBlock("srvtoolu_3", { type: "results", results: [] }),
         ],
       },
       { role: "user", content: [{ type: "text", text: "more" }] },
@@ -366,7 +366,7 @@ describe("Gateway web search history", () => {
       {
         role: "user",
         content: [
-          { type: "tool_result", tool_use_id: "srvtoolu_3", content: GatewayWebSearch.noResults },
+          { type: "tool_result", tool_use_id: "srvtoolu_3", content: ServerSearch.noResults },
           { type: "text", text: "more" },
         ],
       },
@@ -378,8 +378,8 @@ describe("Gateway web search history", () => {
       ...caller,
       tools: [{ ...tool, user_location: { type: "approximate", country: "US" } }, { name: "read" }],
     }
-    const prepared = GatewayWebSearch.prepare(body, GatewayWebSearch.read(body)!)
-    expect(prepared.body.tools).toEqual([GatewayWebSearch.tool(), { name: "read" }])
+    const prepared = ServerSearch.prepare(body, ServerSearch.read(body)!)
+    expect(prepared.body.tools).toEqual([ServerSearch.tool(), { name: "read" }])
     expect(prepared.dropped).toEqual(["tools.web_search.user_location"])
   })
 })
@@ -387,7 +387,7 @@ describe("Gateway web search history", () => {
 describe("Gateway web search searcher", () => {
   it.effect("is absent when the member has web search off", () =>
     Effect.gen(function* () {
-      const searcher = yield* GatewayWebSearch.searcher(GatewayWebSearch.read(caller)!, member([], { disabled: true }))
+      const searcher = yield* ServerSearch.searcher(ServerSearch.read(caller)!, member([], { disabled: true }))
       expect(searcher).toBeUndefined()
     }),
   )
@@ -399,8 +399,8 @@ describe("Gateway web search searcher", () => {
         { action: "websearch", resource: "*secret*", effect: "deny" },
         { action: "websearch", resource: "*confirm*", effect: "ask" },
       ]
-      const searcher = (yield* GatewayWebSearch.searcher(
-        GatewayWebSearch.read(caller)!,
+      const searcher = (yield* ServerSearch.searcher(
+        ServerSearch.read(caller)!,
         member(queries, { permissions }),
       ))!
       const outcomes = yield* searcher.run([{ query: "a secret" }, { query: "please confirm" }, { query: "open" }])
@@ -418,10 +418,10 @@ describe("Gateway web search searcher", () => {
     Effect.gen(function* () {
       const queries: string[] = []
       const body = { ...caller, tools: [{ ...tool, max_uses: 2 }] }
-      const searcher = (yield* GatewayWebSearch.searcher(GatewayWebSearch.read(body)!, member(queries)))!
+      const searcher = (yield* ServerSearch.searcher(ServerSearch.read(body)!, member(queries)))!
       const outcomes = yield* searcher.run([
         { query: "one" },
-        { query: "x".repeat(GatewayWebSearch.maximumQueryLength + 1) },
+        { query: "x".repeat(ServerSearch.queryLimit + 1) },
         { query: "three" },
         {},
       ])
@@ -447,8 +447,8 @@ describe("Gateway web search searcher", () => {
         "https://ads.example.com/c",
         "https://other.org/d",
       ]
-      const searcher = (yield* GatewayWebSearch.searcher(
-        GatewayWebSearch.read(body)!,
+      const searcher = (yield* ServerSearch.searcher(
+        ServerSearch.read(body)!,
         member([], { results: results.map((url) => ({ url, time: {} })) }),
       ))!
       const [outcome] = yield* searcher.run([{ query: "q" }])
@@ -461,7 +461,7 @@ describe("Gateway web search searcher", () => {
 
   it.effect("reports a rate-limited provider as too_many_requests", () =>
     Effect.gen(function* () {
-      const searcher = (yield* GatewayWebSearch.searcher(GatewayWebSearch.read(caller)!, member([], { failure: 429 })))!
+      const searcher = (yield* ServerSearch.searcher(ServerSearch.read(caller)!, member([], { failure: 429 })))!
       expect(yield* searcher.run([{ query: "q" }])).toEqual([{ type: "error", code: "too_many_requests" }])
     }),
   )
@@ -500,7 +500,7 @@ describe("Gateway web search on Bedrock", () => {
         input: { query: "news" },
       })
       expect(message.content[2]).toEqual(
-        GatewayWebSearch.resultBlock("srvtoolu_bdrk_1", {
+        ServerSearch.resultBlock("srvtoolu_bdrk_1", {
           type: "results",
           results: [
             { url: "https://docs.example.com/page", title: "Docs", content: "Result text", time: { published: 0 } },
@@ -516,9 +516,9 @@ describe("Gateway web search on Bedrock", () => {
       expect(queries).toEqual(["news"])
       // The first call offers the client tool; the follow-up is the visible turn converted with `history`,
       // so a client resending this message sends Bedrock the same conversation.
-      expect(seen[0]!.tools).toEqual([GatewayWebSearch.tool()])
+      expect(seen[0]!.tools).toEqual([ServerSearch.tool()])
       expect(seen[1]!.messages).toEqual(
-        GatewayWebSearch.history([...caller.messages, { role: "assistant", content: message.content.slice(0, 3) }]),
+        ServerSearch.history([...caller.messages, { role: "assistant", content: message.content.slice(0, 3) }]),
       )
       expect((seen[1]!.messages as Json[])[1]).toEqual({
         role: "assistant",
@@ -590,7 +590,7 @@ describe("Gateway web search on Bedrock", () => {
     return Effect.gen(function* () {
       const { text } = yield* send({ ...caller, stream: true }, member([]), Ref.makeUnsafe(0))
       expect(assemble(text).stop).toBe("pause_turn")
-      expect(seen).toHaveLength(GatewayWebSearch.maximumCalls)
+      expect(seen).toHaveLength(ServerSearch.callLimit)
     }).pipe(Effect.provide(layer(http, records)))
   })
 

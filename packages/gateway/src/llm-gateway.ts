@@ -21,7 +21,7 @@ import { Limiter } from "@bymorning/core/limiter"
 import { Routing } from "@bymorning/core/routing"
 import { Catalog } from "./llm-gateway/catalog.js"
 import { Exchange } from "./llm-gateway/exchange.js"
-import { GatewayWebSearch } from "./llm-gateway/web-search.js"
+import { ServerSearch } from "./llm-gateway/server-search.js"
 import {
   DeniedError,
   modelFailure,
@@ -70,7 +70,7 @@ export interface InvokeInput extends ListInput {
    * The caller's member web search, acquired only for a Claude-on-Bedrock request that sends the
    * `web_search` server tool. Absent, or without `reserve` for the follow-up calls, the tool is dropped.
    */
-  readonly webSearch?: Effect.Effect<GatewayWebSearch.Member | undefined, never, Scope.Scope>
+  readonly webSearch?: Effect.Effect<ServerSearch.Member | undefined, never, Scope.Scope>
 }
 
 /**
@@ -470,11 +470,11 @@ export const node = makeGlobalNode({
 
 /** The turn's web search for a Claude-on-Bedrock request, when the caller sent the tool and can search. */
 const searcher = Effect.fn("LLMGateway.searcher")(function* (body: Readonly<Record<string, unknown>>, input: InvokeInput) {
-  const request = GatewayWebSearch.read(body)
+  const request = ServerSearch.read(body)
   if (request === undefined || input.webSearch === undefined || input.reserve === undefined) return undefined
   const member = yield* input.webSearch
   if (member === undefined) return undefined
-  const searcher = yield* GatewayWebSearch.searcher(request, member)
+  const searcher = yield* ServerSearch.searcher(request, member)
   return searcher === undefined ? undefined : { searcher, reserve: input.reserve }
 })
 

@@ -16,7 +16,7 @@ import { adapters } from "./protocol.js"
 import type { Plugin } from "@bymorning/core/plugin"
 import { RequestExecutor } from "@opencode/ai/route"
 import { Bedrock } from "./bedrock.js"
-import { GatewayWebSearch } from "./web-search.js"
+import { ServerSearch } from "./server-search.js"
 import { Translation } from "./translation/exchange.js"
 import { Output } from "./translation/output.js"
 import { Message } from "@opencode/ai"
@@ -55,7 +55,7 @@ export interface BedrockInput extends Omit<Input, "destination"> {
   readonly mantle: string
   /** Claude's `web_search` tool, run by the Gateway on the `invoke` transport; absent, the tool is dropped. */
   readonly webSearch?: {
-    readonly searcher: GatewayWebSearch.Searcher
+    readonly searcher: ServerSearch.Searcher
     /** Reserve spend for each follow-up Bedrock call of the turn. */
     readonly reserve: (
       estimate?: number,
@@ -182,10 +182,10 @@ export const layer = Layer.effect(
         const webSearch = input.webSearch
         // Resent web search blocks become tool calls and results, which Bedrock reads, whether or not search runs now.
         const caller = Array.isArray(input.request.body.messages)
-          ? { ...input.request.body, messages: GatewayWebSearch.history(input.request.body.messages) }
+          ? { ...input.request.body, messages: ServerSearch.history(input.request.body.messages) }
           : input.request.body
         const searching =
-          webSearch === undefined ? undefined : GatewayWebSearch.prepare(caller, webSearch.searcher.request)
+          webSearch === undefined ? undefined : ServerSearch.prepare(caller, webSearch.searcher.request)
         const prepared = Bedrock.prepare(searching?.body ?? caller, input.headers["anthropic-beta"])
         const dropped = [...(searching?.dropped ?? []), ...prepared.dropped]
         const call = (body: Record<string, unknown>, stream: boolean) =>
@@ -214,7 +214,7 @@ export const layer = Layer.effect(
           })
         if (webSearch !== undefined) {
           const scope = yield* Scope.Scope
-          return yield* GatewayWebSearch.loop({
+          return yield* ServerSearch.loop({
             searcher: webSearch.searcher,
             stream: input.request.stream,
             body: prepared.body,
