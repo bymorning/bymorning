@@ -143,6 +143,11 @@ export const callerLayer = (policy: WebCookie.Policy = WebCookie.secure, trusted
               ),
               Effect.provideService(CurrentGrant, { grantID: authority.grantID, workspaceID: authority.workspaceID }),
               Effect.provideService(Audit.RequestContext, context),
+              Effect.provideService(Audit.RequestGrant, {
+                grantID: authority.grantID,
+                clientID: authority.clientID,
+                accountID: authority.accountID,
+              }),
             )
           }),
       })

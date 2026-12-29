@@ -94,6 +94,7 @@ export interface Tokens {
 export interface GrantInfo extends OAuthGrant.Info {}
 export interface Authority {
   readonly grantID: OAuthGrant.ID
+  readonly clientID: OAuthClient.ID
   /** The grant's Audience; `api` only while its client is still a Configured Client. */
   readonly audience: OAuthGrant.Audience
   readonly workspaceID: Workspace.ID
@@ -552,6 +553,7 @@ export const layer = Layer.effect(
           db
             .select({
               grantID: OAuthGrantTable.id,
+              clientID: OAuthGrantTable.clientId,
               audience: OAuthGrantTable.audience,
               configured: OAuthClientTable.configured,
               accountID: OAuthGrantTable.accountId,

@@ -4,6 +4,8 @@ export * as Audit from "./audit.js"
 import { Schema } from "effect"
 import * as Account from "./account.js"
 import * as ApiKey from "./api-key.js"
+import * as OAuthClient from "./oauth-client.js"
+import * as OAuthGrant from "./oauth-grant.js"
 import { ascending } from "./identifier.js"
 import { optional, statics } from "./schema.js"
 import * as ServiceAccount from "./service-account.js"
@@ -76,12 +78,17 @@ export type Action = typeof Action.Type
 export const Principal = Schema.Union([
   /** A person before Workspace membership selection, such as a login. */
   Schema.Struct({ type: Schema.Literal("account"), accountID: Account.ID }),
-  /** A person acting through one Workspace membership. */
+  /**
+   * A person acting through one Workspace membership. A request made with an OAuth access token also names the
+   * grant and its client, so it can be told apart from the person's own browser session.
+   */
   Schema.Struct({
     type: Schema.Literal("user"),
     accountID: Account.ID,
     userID: User.ID,
     workspaceID: Workspace.ID,
+    grantID: optional(OAuthGrant.ID),
+    clientID: optional(OAuthClient.ID),
   }),
   /** A Service Account acting through one of its Keys. */
   Schema.Struct({

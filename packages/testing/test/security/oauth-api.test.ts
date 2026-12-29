@@ -56,7 +56,14 @@ const authorize = async (
 /** One grant through the public flow: optional registration, authorize, consent as the signed-in member, exchange. */
 const grant = (
   app: TestApp.Interface,
-  input: { workspaceID: Workspace.ID; clientID?: string; redirectURI?: string; scope?: string },
+  input: {
+    workspaceID: Workspace.ID
+    clientID?: string
+    redirectURI?: string
+    scope?: string
+    /** The signed-in member who consents; the Workspace owner by default. */
+    member?: TestApp.Interface["client"]
+  },
 ) =>
   Effect.tryPromise(async (): Promise<Grant> => {
     const redirectURI = input.redirectURI ?? "http://127.0.0.1/callback"
@@ -73,9 +80,14 @@ const grant = (
       ).client_id
     const verifier = randomBytes(32).toString("base64url")
     const challenge = createHash("sha256").update(verifier).digest("base64url")
-    const { requestID } = await authorize(app, { clientID, redirectURI, challenge, ...input })
+    const { requestID } = await authorize(app, {
+      clientID,
+      redirectURI,
+      challenge,
+      ...(input.scope === undefined ? {} : { scope: input.scope }),
+    })
     if (requestID === null) throw new Error("OAuth authorize did not issue a request")
-    const approval = await app.client["api.oauth"].approve({
+    const approval = await (input.member ?? app.client)["api.oauth"].approve({
       requestID: OAuthAuthorization.ID.make(requestID),
       workspaceID: input.workspaceID,
     })
@@ -343,6 +355,54 @@ test("[SEC-OAUTH-API-05] removing a Configured Client withdraws its API access, 
       })
       expect(consented.scope).toBe("gateway api")
       expect((yield* Effect.promise(() => api(app, consented.accessToken, "/api/session"))).status).toBe(200)
+    }),
+    signal,
+  )
+}, 90_000)
+
+test("[SEC-OAUTH-API-07] an Audit Entry made through a bearer token names the grant and its client", async ({
+  signal,
+}) => {
+  await run(
+    Effect.gen(function* () {
+      const app = yield* TestApp.make({ oauthClients: [evening] })
+      const data = yield* Chat.make(app)
+      const workspaceID = data.owner.properties.workspaceID
+      const tokens = yield* grant(app, { workspaceID, clientID: evening.id, scope: "api" })
+      const grantID = (yield* Effect.tryPromise(() => app.client.account.grant.list()))[0]!.id
+
+      const created = yield* Effect.promise(async () => {
+        const response = await api(app, tokens.accessToken, "/api/session", {
+          method: "POST",
+          body: JSON.stringify({ projectID: data.project.id, model: Chat.model }),
+        })
+        return (await response.json()) as { id: string }
+      })
+      const deleted = yield* Effect.promise(() =>
+        api(app, tokens.accessToken, `/api/session/${created.id}`, { method: "DELETE" }),
+      )
+      expect(deleted.status).toBe(204)
+      // The same member deleting through the browser session is recorded without a grant.
+      yield* Effect.tryPromise(() => app.client.session.delete({ sessionID: data.session.id }))
+
+      const entries = (yield* Effect.tryPromise(() =>
+        app.client["api.audit"].list({ action: "session.delete", limit: 100 }),
+      )).data
+      const actor = (target: string) => entries.find((entry) => entry.target === target)?.actor
+      expect(actor(created.id)).toEqual({
+        type: "user",
+        accountID: data.owner.properties.accountID,
+        userID: data.owner.properties.userID,
+        workspaceID,
+        grantID,
+        clientID: evening.id,
+      })
+      expect(actor(data.session.id)).toEqual({
+        type: "user",
+        accountID: data.owner.properties.accountID,
+        userID: data.owner.properties.userID,
+        workspaceID,
+      })
     }),
     signal,
   )

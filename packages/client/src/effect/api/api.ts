@@ -4812,6 +4812,8 @@ export type Endpoint26_0Output = {
           readonly accountID: string & Brand.Brand<"Account.ID">
           readonly userID: string & Brand.Brand<"User.ID">
           readonly workspaceID: string & Brand.Brand<"Workspace.ID">
+          readonly grantID?: (string & Brand.Brand<"OAuthGrant.ID">) | undefined
+          readonly clientID?: (string & Brand.Brand<"OAuthClient.ID">) | undefined
         }
       | {
           readonly type: "service_account"

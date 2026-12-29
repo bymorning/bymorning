@@ -8290,6 +8290,8 @@ export type ApiAuditListOutput = {
           accountID: string & Brand.Brand<"Account.ID">
           userID: string & Brand.Brand<"User.ID">
           workspaceID: string & Brand.Brand<"Workspace.ID">
+          grantID?: (string & Brand.Brand<"OAuthGrant.ID">) | undefined
+          clientID?: (string & Brand.Brand<"OAuthClient.ID">) | undefined
         }
       | {
           type: "service_account"
