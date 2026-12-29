@@ -139,12 +139,14 @@ const destination = {
 const bedrock = (
   seen: Array<Json>,
   replies: ReadonlyArray<{ readonly status?: number; readonly body: Uint8Array }>,
+  metadata: Array<string | null> = [],
 ) => {
   let call = 0
   return HttpClient.make((request) =>
     Effect.gen(function* () {
       const web = yield* HttpClientRequest.toWeb(request).pipe(Effect.orDie)
       seen.push(JSON.parse(yield* Effect.promise(() => web.text())) as Json)
+      metadata.push(web.headers.get("x-amzn-bedrock-request-metadata"))
       const reply = replies[Math.min(call++, replies.length - 1)]!
       return HttpClientResponse.fromWeb(request, new Response(reply.body, { status: reply.status ?? 200 }))
     }),
@@ -259,6 +261,7 @@ const send = (
       requestID: "request",
       invocation,
       settle: () => Effect.void,
+      metadata: { bymorning_request_id: "request" },
       transport: "invoke",
       mantle: "https://bedrock-mantle.us-gov-west-1.api.aws",
       webSearch: {
@@ -282,7 +285,12 @@ const send = (
                       model: { provider: model.provider, id: model.id },
                     },
                   })
-                  return { requestID, invocation: opened, settle: () => Effect.void }
+                  return {
+                    requestID,
+                    invocation: opened,
+                    settle: () => Effect.void,
+                    metadata: { bymorning_request_id: requestID },
+                  }
                 }).pipe(Effect.orDie),
         },
       },
@@ -593,10 +601,15 @@ describe("Gateway web search on Bedrock", () => {
     const records = Ref.makeUnsafe<ReadonlyArray<Usage.RecordInput>>([])
     const reservations = Ref.makeUnsafe(0)
     const queries: string[] = []
-    const http = bedrock(seen, [
-      { body: streamed([thinking, search("toolu_bdrk_1", "news")], "tool_use") },
-      { body: streamed([answer], "end_turn") },
-    ])
+    const metadata: Array<string | null> = []
+    const http = bedrock(
+      seen,
+      [
+        { body: streamed([thinking, search("toolu_bdrk_1", "news")], "tool_use") },
+        { body: streamed([answer], "end_turn") },
+      ],
+      metadata,
+    )
     return Effect.gen(function* () {
       const { reply, text } = yield* send({ ...caller, stream: true }, member(queries), reservations)
       expect(reply.status).toBe(200)
@@ -653,6 +666,11 @@ describe("Gateway web search on Bedrock", () => {
       })
       // Each Bedrock call is its own invocation, so its Usage row carries its own request ID.
       expect((yield* Ref.get(records)).map((record) => record.requestID)).toEqual(["request", "follow-1"])
+      // Its Bedrock invocation log record names the same request ID.
+      expect(metadata.map((header) => JSON.parse(header ?? "{}"))).toEqual([
+        { bymorning_request_id: "request" },
+        { bymorning_request_id: "follow-1" },
+      ])
       expect(yield* Ref.get(reservations)).toBe(1)
     }).pipe(Effect.provide(layer(http, records)))
   })
@@ -763,6 +781,7 @@ describe("Gateway web search on Bedrock", () => {
           requestID: "request",
           invocation,
           settle: () => Effect.void,
+          metadata: {},
           transport,
           mantle: "https://bedrock-mantle.us-gov-west-1.api.aws",
           ...(verifier === "none" ? {} : { webSearch: { key: verifier } }),

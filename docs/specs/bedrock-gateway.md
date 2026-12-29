@@ -334,7 +334,8 @@ field (`Provider.BedrockMetadata`):
   Gateway Routing judges.
 - InvokeModel and InvokeModelWithResponseStream take it in the
   `X-Amzn-Bedrock-Request-Metadata` header as a JSON object. The Bedrock SigV4
-  middleware signs every header, as Bedrock requires.
+  middleware signs every header, as Bedrock requires. Each follow-up call of a
+  Gateway web search turn is its own invocation and names its own request ID.
 - Bedrock limits values to 256 characters from alphanumerics, whitespace and
   `:_@$#=/+,-.`. A value outside that set, such as an email with an apostrophe,
   is left out rather than altered, and the request still goes. A failed email

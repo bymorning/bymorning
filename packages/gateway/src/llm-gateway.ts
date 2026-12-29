@@ -434,6 +434,12 @@ export const layer = Layer.effect(
                           requestID: id,
                           invocation: yield* open(id),
                           settle: (amount: number) => reservation.settle(amount).pipe(Effect.orDie),
+                          metadata: Provider.BedrockMetadata.make({
+                            requestID: id,
+                            workspaceID: input.workspaceID,
+                            principal: input.principal,
+                            email: email === undefined ? undefined : yield* email,
+                          }),
                         }
                       }),
                     ),

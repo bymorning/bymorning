@@ -88,6 +88,8 @@ export interface FollowUp {
   readonly requestID: string
   readonly invocation: Plugin.Hooks.Invocation
   readonly settle: (amount: number) => Effect.Effect<void>
+  /** Bedrock request metadata for the follow-up call, naming its own request ID. */
+  readonly metadata: Readonly<Record<string, string>>
 }
 
 /** One Routing judge inference: a short, tool-free, non-streamed completion. */
@@ -205,14 +207,16 @@ export const layer = Layer.effect(
         const searching = turn === undefined ? undefined : ServerSearch.prepare(caller, turn.searcher.request)
         const prepared = Bedrock.prepare(searching?.body ?? caller, input.headers["anthropic-beta"])
         const dropped = [...(searching?.dropped ?? []), ...prepared.dropped]
-        const call = (body: Record<string, unknown>, stream: boolean) =>
+        // Each Bedrock call of a web search turn sends the request metadata of its own invocation.
+        const metadata = new Map([[input.requestID, input.metadata]])
+        const call = (body: Record<string, unknown>, stream: boolean, requestID = input.requestID) =>
           input.destination
             .authentication(
               HttpClientRequest.post(Bedrock.url(baseURL, model.apiID, stream)).pipe(
                 HttpClientRequest.setHeaders({
                   accept: stream ? "application/vnd.amazon.eventstream" : "application/json",
                   // Signed with the request, as Bedrock requires.
-                  [Provider.BedrockMetadata.header]: JSON.stringify(input.metadata),
+                  [Provider.BedrockMetadata.header]: JSON.stringify(metadata.get(requestID) ?? {}),
                 }),
                 HttpClientRequest.bodyUint8Array(new TextEncoder().encode(JSON.stringify(body)), "application/json"),
               ),
@@ -245,10 +249,10 @@ export const layer = Layer.effect(
                 ? Effect.succeed({ requestID: input.requestID, record: recorder(usage, input, model) })
                 : turn.attempt.pipe(
                     Scope.provide(scope),
-                    Effect.map((follow) => ({
-                      requestID: follow.requestID,
-                      record: recorder(usage, { ...input, ...follow }, model),
-                    })),
+                    Effect.map((follow) => {
+                      metadata.set(follow.requestID, follow.metadata)
+                      return { requestID: follow.requestID, record: recorder(usage, { ...input, ...follow }, model) }
+                    }),
                   ),
           })
         }
