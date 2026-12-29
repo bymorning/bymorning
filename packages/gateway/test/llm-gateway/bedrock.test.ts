@@ -229,7 +229,7 @@ const send = (
   stream: boolean,
   body: Record<string, unknown>,
   headers: Headers.Input = {},
-  transport: ModelResolver.BedrockClaudeTransport = "invoke",
+  transport: ModelResolver.ClaudeTransport = "invoke",
 ) =>
   Effect.gen(function* () {
     const hooks = yield* Plugin.Hooks.Service

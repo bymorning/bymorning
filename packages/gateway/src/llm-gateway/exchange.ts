@@ -6,7 +6,7 @@ import type { Workspace } from "@bymorning/schema/workspace"
 import { Context, Effect, Layer, Option, Redacted, Schema, type Scope, Stream } from "effect"
 import { Sse } from "./sse.js"
 import { Headers, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http"
-import { bedrockMantleMessagesPath, type ModelResolver } from "@bymorning/core/model-resolver"
+import { ModelResolver } from "@bymorning/core/model-resolver"
 import { bedrockFoundation } from "@bymorning/core/catalog/region"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../llm-gateway.js"
@@ -53,7 +53,7 @@ export interface Input {
  */
 export interface BedrockInput extends Omit<Input, "destination"> {
   readonly destination: ModelResolver.Resolved
-  readonly transport: ModelResolver.BedrockClaudeTransport
+  readonly transport: ModelResolver.ClaudeTransport
   /** Bedrock Mantle origin in the destination's Region. */
   readonly mantle: string
 }
@@ -129,7 +129,7 @@ export const layer = Layer.effect(
         if (input.transport === "mantle") {
           // Mantle answers "model does not exist" for system inference profile IDs; it takes the foundation model.
           const upstreamModel = bedrockFoundation(model.apiID)
-          const request = HttpClientRequest.post(`${input.mantle.replace(/\/$/, "")}${bedrockMantleMessagesPath}`).pipe(
+          const request = HttpClientRequest.post(`${input.mantle.replace(/\/$/, "")}${ModelResolver.mantlePath}`).pipe(
             HttpClientRequest.setHeaders(mantleHeaders(input.headers)),
             HttpClientRequest.bodyUint8Array(
               new TextEncoder().encode(JSON.stringify({ ...input.request.body, model: upstreamModel })),

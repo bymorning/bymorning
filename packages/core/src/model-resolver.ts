@@ -79,7 +79,7 @@ export class Service extends Context.Service<Service, Interface>()("@bymorning/c
 const useFipsEndpoint = () => process.env.AWS_USE_FIPS_ENDPOINT?.toLowerCase() === "true"
 
 /** How the LLM Gateway sends Anthropic Messages requests for Claude on Amazon Bedrock. */
-export type BedrockClaudeTransport = "mantle" | "invoke"
+export type ClaudeTransport = "mantle" | "invoke"
 
 /**
  * BEDROCK_CLAUDE_TRANSPORT selects the Bedrock endpoint for Anthropic Messages requests to Claude:
@@ -87,11 +87,11 @@ export type BedrockClaudeTransport = "mantle" | "invoke"
  * Runtime). Unset, it is `invoke`, because Bedrock model invocation logging does not capture Mantle
  * calls. The host refuses any other value at startup.
  */
-export const bedrockClaudeTransport = (): BedrockClaudeTransport =>
+export const claudeTransport = (): ClaudeTransport =>
   process.env.BEDROCK_CLAUDE_TRANSPORT === "mantle" ? "mantle" : "invoke"
 
 /** Bedrock Mantle's Anthropic Messages path. */
-export const bedrockMantleMessagesPath = "/anthropic/v1/messages"
+export const mantlePath = "/anthropic/v1/messages"
 
 /**
  * Endpoint override for in-process-signed Bedrock model traffic, which never
@@ -233,7 +233,7 @@ export const layer = Layer.effect(
                 ? {
                     mantle: {
                       origin: ProviderSchema.bedrockMantleAPI(plan.routing.region),
-                      paths: [bedrockMantleMessagesPath],
+                      paths: [mantlePath],
                     },
                   }
                 : {}),

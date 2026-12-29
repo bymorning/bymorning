@@ -13,7 +13,7 @@ import { Context, Effect, Exit, Layer, Option, Scope, Stream } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { Headers, HttpClient, HttpServerRequest } from "effect/http"
 import { Plugin } from "@bymorning/core/plugin"
-import { bedrockClaudeTransport, ModelResolver } from "@bymorning/core/model-resolver"
+import { ModelResolver } from "@bymorning/core/model-resolver"
 import { KV } from "@bymorning/core/kv"
 import { Routing } from "@bymorning/core/routing"
 import { Catalog } from "./llm-gateway/catalog.js"
@@ -239,7 +239,7 @@ export const layer = Layer.effect(
                   ? {
                       type: "bedrock" as const,
                       destination: yield* prepared(),
-                      transport: bedrockClaudeTransport(),
+                      transport: ModelResolver.claudeTransport(),
                       mantle: ProviderSchema.bedrockMantleAPI(resolved.execution.routing.region),
                     }
                   : {

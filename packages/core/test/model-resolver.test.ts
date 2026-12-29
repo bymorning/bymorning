@@ -496,11 +496,11 @@ describe("Bedrock FIPS endpoint selection", () => {
       const previous = process.env.BEDROCK_CLAUDE_TRANSPORT
       try {
         delete process.env.BEDROCK_CLAUDE_TRANSPORT
-        expect(yield* withFips(undefined, Effect.sync(ModelResolver.bedrockClaudeTransport))).toBe("invoke")
-        expect(yield* withFips("true", Effect.sync(ModelResolver.bedrockClaudeTransport))).toBe("invoke")
+        expect(yield* withFips(undefined, Effect.sync(ModelResolver.claudeTransport))).toBe("invoke")
+        expect(yield* withFips("true", Effect.sync(ModelResolver.claudeTransport))).toBe("invoke")
         process.env.BEDROCK_CLAUDE_TRANSPORT = "mantle"
-        expect(yield* withFips(undefined, Effect.sync(ModelResolver.bedrockClaudeTransport))).toBe("mantle")
-        expect(yield* withFips("true", Effect.sync(ModelResolver.bedrockClaudeTransport))).toBe("mantle")
+        expect(yield* withFips(undefined, Effect.sync(ModelResolver.claudeTransport))).toBe("mantle")
+        expect(yield* withFips("true", Effect.sync(ModelResolver.claudeTransport))).toBe("mantle")
       } finally {
         if (previous === undefined) delete process.env.BEDROCK_CLAUDE_TRANSPORT
         else process.env.BEDROCK_CLAUDE_TRANSPORT = previous
