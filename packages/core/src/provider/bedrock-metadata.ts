@@ -33,17 +33,16 @@ const allowed = /^[a-zA-Z0-9\s:_@$#=/+,.-]{0,256}$/
  */
 export const make = (attribution: Attribution): Readonly<Record<string, string>> => {
   const principal = attribution.principal
-  const entries: ReadonlyArray<readonly [string, string | undefined]> = [
-    ["bymorning_request_id", attribution.requestID],
-    ["bymorning_workspace", attribution.workspaceID],
-    [
-      "bymorning_principal",
+  const candidates = {
+    bymorning_request_id: attribution.requestID,
+    bymorning_workspace: attribution.workspaceID,
+    bymorning_principal:
       principal.type === "user" ? `user:${principal.userID}` : `service_account:${principal.serviceAccountID}`,
-    ],
-    ["bymorning_email", principal.type === "user" ? attribution.email : undefined],
-    ["bymorning_session", attribution.sessionID],
-  ]
+    bymorning_email: principal.type === "user" ? attribution.email : undefined,
+    bymorning_session: attribution.sessionID,
+  }
   const metadata: Record<string, string> = {}
-  for (const [key, value] of entries) if (value !== undefined && allowed.test(value)) metadata[key] = value
+  for (const [key, value] of Object.entries(candidates))
+    if (value !== undefined && allowed.test(value)) metadata[key] = value
   return metadata
 }
