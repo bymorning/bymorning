@@ -1,13 +1,11 @@
 import { SessionError } from "@bymorning/schema/session-error"
 
 import type { Provider } from "../provider.js"
+import { displayName } from "../provider/registry.js"
 
 /** Render a Provider failure as the Session error shown in the timeline, keeping its diagnostics. */
 export function providerSessionError(failure: Provider.FailureError) {
-  const provider = failure.provider?.replace(
-    /(^|-)([a-z])/g,
-    (_, separator: string, letter: string) => `${separator === "-" ? " " : ""}${letter.toUpperCase()}`,
-  )
+  const provider = failure.provider === undefined ? undefined : displayName(failure.provider)
   const description =
     {
       auth: "authentication failed",

@@ -10,12 +10,15 @@ import type { ModelOption } from "../../utils/model-option"
 import type { SessionUI } from "./ui/session-model"
 import { projectTimeline } from "./timeline/projection"
 
+/** A listed Model with the names the picker shows for it and its Provider. */
+type ListedModel = Pick<ModelOption, "id" | "name" | "provider" | "providerLabel">
+
 const decodeJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown))
 
 interface PrivateInput {
   readonly transcript: SessionTranscript
   readonly policyNotices?: ReadonlyArray<SessionPolicyNotice>
-  readonly models: ReadonlyArray<Pick<ModelOption, "id" | "name" | "provider">>
+  readonly models: ReadonlyArray<ListedModel>
   readonly preferences?: SessionUI.Preferences
   readonly previousRows?: ReadonlyArray<SessionUI.TimelineRow>
   readonly entry?: (messageID: string) => TranscriptEntry | undefined
@@ -129,6 +132,11 @@ function presentPolicyNotice(notice: SessionPolicyNotice): SessionUI.Notice {
   }
 }
 
+/** The Provider's display name from the listed Models, else its id as a label. */
+function providerName(provider: string, models: ReadonlyArray<ListedModel>) {
+  return models.find((model) => model.provider === provider)?.providerLabel ?? formatResource(provider)
+}
+
 function formatResource(value: string) {
   const label = value.split("/").at(-1) ?? value
   return label.replace(/[_-]+/g, " ").replace(/^\w/, (character) => character.toUpperCase())
@@ -137,7 +145,7 @@ function formatResource(value: string) {
 function groupTranscriptItems(
   entries: ReadonlyArray<TranscriptEntry>,
   policyNotices: ReadonlyArray<SessionPolicyNotice>,
-  models: ReadonlyArray<Pick<ModelOption, "id" | "name" | "provider">>,
+  models: ReadonlyArray<ListedModel>,
   cache?: PrivateInput["cache"],
 ) {
   const messageIDs = new Set(entries.map((entry) => entry.message.id))
@@ -276,14 +284,14 @@ function groupTranscriptItems(
 /** The picker's display name for a listed Model. */
 function listedName(
   model: { readonly id: string; readonly provider: string },
-  models: ReadonlyArray<Pick<ModelOption, "id" | "name" | "provider">>,
+  models: ReadonlyArray<ListedModel>,
 ) {
   return models.find((item) => item.provider === model.provider && item.id === model.id)?.name
 }
 
 function presentAssistant(
   entry: TranscriptEntry,
-  models: ReadonlyArray<Pick<ModelOption, "id" | "name" | "provider">>,
+  models: ReadonlyArray<ListedModel>,
 ): SessionUI.AssistantMessage {
   if (entry.message.type !== "assistant") throw new Error("Assistant expected")
   const message = entry.message
@@ -332,7 +340,7 @@ function presentAssistant(
           error:
             message.error._tag === "SessionError.AbortedError"
               ? ({ type: "interrupted" } as const)
-              : ({ type: "failed", failure: presentExecutionFailure(message.error, agent, friendlyModel) } as const),
+              : ({ type: "failed", failure: presentExecutionFailure(message.error, models, agent, friendlyModel) } as const),
         }
       : {}),
   }
@@ -406,6 +414,7 @@ function presentExecutionFailure(
     readonly responseBody?: string
     readonly bodyTruncated?: boolean
   },
+  models: ReadonlyArray<ListedModel>,
   agent: string | undefined,
   model: string | undefined,
 ): SessionUI.ExecutionFailure {
@@ -439,12 +448,16 @@ function presentExecutionFailure(
         "context-overflow": "context window exceeded",
         unknown: "request failed",
       }[error.category] ?? "request failed"
-    const summary = `${error.provider === undefined ? "Provider" : formatResource(error.provider)}: ${description}${error.status === undefined ? "" : ` (${error.status})`}`
+    const summary = `${error.provider === undefined ? "Provider" : providerName(error.provider, models)}: ${description}${error.status === undefined ? "" : ` (${error.status})`}`
+    // The server writes this summary ahead of the message. For a Provider not listed here, its name can differ in case.
+    const prefix = `${summary}: `
     return {
       type: "provider",
       summary,
       message: parseError(
-        error.message.startsWith(`${summary}: `) ? error.message.slice(summary.length + 2) : error.message,
+        error.message.slice(0, prefix.length).toLowerCase() === prefix.toLowerCase()
+          ? error.message.slice(prefix.length)
+          : error.message,
       ),
       ...(error.requestID === undefined ? {} : { requestID: error.requestID }),
       ...(error.responseBody === undefined ? {} : { responseBody: error.responseBody }),
