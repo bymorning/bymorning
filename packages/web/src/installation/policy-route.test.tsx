@@ -147,3 +147,22 @@ it("keeps stored Google keys off when another setting is saved", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
   expect(update).toHaveBeenCalledWith(expect.objectContaining({ google: { keys: "off" } }))
 })
+
+it("round-trips the denied Model patterns and omits the field when cleared", async () => {
+  const { update } = mount({ models: { deny: ["*fable*"] } })
+  const denied = await screen.findByRole("textbox", { name: "Denied Models" })
+  expect(denied).toHaveValue("*fable*")
+
+  await userEvent.type(screen.getByRole("textbox", { name: "Invitation domains" }), "example.com")
+  await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
+  expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ models: { deny: ["*fable*"] } }))
+
+  await userEvent.clear(denied)
+  await userEvent.type(denied, "*fable*, us-gov.*opus*")
+  await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
+  expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ models: { deny: ["*fable*", "us-gov.*opus*"] } }))
+
+  await userEvent.clear(denied)
+  await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
+  expect(update).toHaveBeenLastCalledWith(expect.not.objectContaining({ models: expect.anything() }))
+})

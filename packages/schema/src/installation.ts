@@ -18,6 +18,23 @@ export const Providers = Schema.Struct({
 /** Installation-wide Provider admission restriction. */
 export interface Providers extends Schema.Schema.Type<typeof Providers> {}
 
+/** An upstream model name pattern. `*` matches any run of characters; matching ignores case. */
+export const ModelPattern = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(400))
+
+/** An upstream model name pattern. */
+export type ModelPattern = typeof ModelPattern.Type
+
+/**
+ * Model Denial: upstream model name patterns no Workspace may offer or run,
+ * whatever Provider serves the Model and however it was added.
+ */
+export const Models = Schema.Struct({
+  deny: Schema.Array(ModelPattern),
+})
+
+/** Model Denial: upstream model name patterns no Workspace may offer or run. */
+export interface Models extends Schema.Schema.Type<typeof Models> {}
+
 /** Installation-wide Plugin restriction: off entirely, or an allowlist of package names. */
 export const Plugins = Schema.Union([Schema.Literal("off"), Schema.Struct({ allow: Schema.Array(Schema.String) })])
 
@@ -73,6 +90,7 @@ export interface Deployment extends Schema.Schema.Type<typeof Deployment> {}
  */
 export const Policy = Schema.Struct({
   providers: Schema.optionalKey(Providers),
+  models: Schema.optionalKey(Models),
   plugins: Schema.optionalKey(Plugins),
   websearch: Schema.optionalKey(WebSearch),
   share: Schema.optionalKey(Schema.Literal("off")),
@@ -100,3 +118,21 @@ export const admitsDeployment = (policy: Policy, url: URL): boolean =>
   url.protocol === "https:" &&
   url.port === "" &&
   (policy.deployment?.hosts ?? []).some((pattern) => matchesHost(pattern, url.hostname))
+
+/** Whether an upstream model name matches a Model Denial pattern, as a whole and ignoring case. */
+export const matchesModel = (pattern: ModelPattern, apiID: string): boolean => {
+  // Match segments left to right, each at its earliest place, so the time stays linear in the name. A backtracking
+  // RegExp built from the pattern takes seconds on a few stars, and this runs for every Model on every listing.
+  const [first = "", ...rest] = pattern.toLowerCase().split("*")
+  const name = apiID.toLowerCase()
+  if (rest.length === 0) return name === first
+  const last = rest.pop()!
+  if (!name.startsWith(first) || name.length < first.length + last.length) return false
+  let at = first.length
+  for (const segment of rest) {
+    const found = name.indexOf(segment, at)
+    if (found < 0) return false
+    at = found + segment.length
+  }
+  return name.length - last.length >= at && name.endsWith(last)
+}

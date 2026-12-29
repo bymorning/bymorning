@@ -3,6 +3,7 @@ import { Config } from "@bymorning/schema/config"
 import { ConfigWebSearch } from "@bymorning/schema/config/websearch"
 import { Installation } from "@bymorning/schema/installation"
 import { WebSearch } from "@bymorning/schema/websearch"
+import { Schema } from "effect"
 import { applyLock } from "../../src/config/lock.js"
 import { minimalConfig } from "../service-fixtures.js"
 
@@ -71,5 +72,21 @@ describe("applyLock websearch", () => {
     const info: Config.Info = workspace === undefined ? minimalConfig : { ...minimalConfig, websearch: workspace }
     const locked = applyLock(info, policy === undefined ? Installation.empty : { websearch: policy })
     expect(locked.websearch).toEqual(effective)
+  })
+})
+
+describe("applyLock Model Denial", () => {
+  const fable = Schema.decodeUnknownSync(Installation.ModelPattern)("*fable*")
+
+  it("carries the Installation Policy's patterns into the Workspace view", () => {
+    const locked = applyLock(minimalConfig, { models: { deny: [fable] } })
+    expect(locked.model_policy).toEqual({ ...minimalConfig.model_policy, denied: [fable] })
+  })
+
+  it("ignores patterns a Workspace document carries itself", () => {
+    const smuggled: Config.Info = { ...minimalConfig, model_policy: { ...minimalConfig.model_policy, denied: [] } }
+    expect(applyLock(smuggled, { models: { deny: [fable] } }).model_policy.denied).toEqual([fable])
+    const loosened = { ...minimalConfig, model_policy: { ...minimalConfig.model_policy, denied: [fable] } }
+    expect(applyLock(loosened, Installation.empty).model_policy).not.toHaveProperty("denied")
   })
 })

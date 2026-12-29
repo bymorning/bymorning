@@ -9,6 +9,7 @@ import { TextInput } from "../../ui/components/text-input"
 import { deploymentActivation } from "./deployment"
 
 const unavailableLabel = (reason: NonNullable<ModelListOutput[number]["unavailableReason"]>) => {
+  if (reason === "installation-denied") return "The Installation Policy blocks this model."
   if (reason === "connection-unavailable") return "Connect this provider to use this model."
   if (reason === "provider-disabled") return "This provider is disabled."
   if (reason === "provider-inactive") return "Activate this provider to use this model."

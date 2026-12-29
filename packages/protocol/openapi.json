@@ -2135,6 +2135,19 @@
                       },
                       "additionalProperties": false
                     },
+                    "models": {
+                      "type": "object",
+                      "properties": {
+                        "deny": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["deny"],
+                      "additionalProperties": false
+                    },
                     "plugins": {
                       "anyOf": [
                         {
@@ -2299,6 +2312,19 @@
                           }
                         }
                       },
+                      "additionalProperties": false
+                    },
+                    "models": {
+                      "type": "object",
+                      "properties": {
+                        "deny": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": ["deny"],
                       "additionalProperties": false
                     },
                     "plugins": {
@@ -2469,6 +2495,19 @@
                         }
                       }
                     },
+                    "additionalProperties": false
+                  },
+                  "models": {
+                    "type": "object",
+                    "properties": {
+                      "deny": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": ["deny"],
                     "additionalProperties": false
                   },
                   "plugins": {
@@ -4283,6 +4322,15 @@
                             "type": "string",
                             "pattern": "^(?!prv_).+$"
                           }
+                        },
+                        "denied": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "minLength": 1,
+                            "maxLength": 400
+                          }
                         }
                       },
                       "required": ["disabled", "seen", "initialized"],
@@ -5248,6 +5296,15 @@
                           "items": {
                             "type": "string",
                             "pattern": "^(?!prv_).+$"
+                          }
+                        },
+                        "denied": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "minLength": 1,
+                            "maxLength": 400
                           }
                         }
                       },
@@ -6824,6 +6881,15 @@
                           "items": {
                             "type": "string",
                             "pattern": "^(?!prv_).+$"
+                          }
+                        },
+                        "denied": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                            "minLength": 1,
+                            "maxLength": 400
                           }
                         }
                       },
@@ -28671,6 +28737,7 @@
           "unavailableReason": {
             "type": "string",
             "enum": [
+              "installation-denied",
               "provider-inactive",
               "provider-disabled",
               "region-unsupported",

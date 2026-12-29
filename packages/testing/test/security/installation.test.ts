@@ -5,22 +5,25 @@
  * management refuse Workspace administrators without a grant;
  * invite-only provisioning refuses uninvited admitted-domain logins; the
  * Policy lock clamps every Workspace's effective Config; member removal and
- * Account suspension revoke access with last-admin protection. Each test
+ * Account suspension revoke access with last-admin protection; Model Denial
+ * keeps a Model out of every Workspace by its upstream name. Each test
  * carries a stable [SEC-INST-nn] identifier for compliance reports.
  */
 import { Config } from "@bymorning/core/config"
-import { Database, ScheduledTaskTable, UserTable } from "@bymorning/core/database"
+import { ConfigTable, Database, ScheduledTaskTable, UserTable } from "@bymorning/core/database"
 import { Installation } from "@bymorning/core/installation"
 import { Account } from "@bymorning/schema/account"
 import { Auth } from "@bymorning/schema/auth"
 import { AuthProvider as AuthProviderSchema } from "@bymorning/schema/auth-provider"
 import { ConfigSchema } from "@bymorning/schema/config"
+import { InstallationSchema } from "@bymorning/schema/installation"
 import { Provider } from "@bymorning/schema/provider"
 import { WebSearch } from "@bymorning/schema/websearch"
 import { Effect } from "effect"
 import { fileURLToPath } from "node:url"
 import { expect, test } from "vitest"
 import { TestApp } from "../../src/application.js"
+import { Chat } from "../../src/scenario/chat.js"
 
 const memberIdentity = { subject: Auth.Sub.make("test-member"), email: Auth.Email.make("member@bymorning.ai") }
 
@@ -357,6 +360,105 @@ test("[SEC-INST-08] the Policy web-search allowlist limits the providers a Works
       yield* refused("ServiceUnavailableError", () => app.client.websearch.query({ query: "policy" }))
       yield* refused("InvalidRequestError", () => app.client.websearch.query({ query: "policy", providerID: allowed }))
       yield* refused("InvalidRequestError", () => app.client.websearch.query({ query: "policy", providerID: blocked }))
+    }).pipe(Effect.scoped),
+    { signal },
+  )
+})
+
+test("[SEC-INST-09] Model Denial hides and refuses a Model by its upstream name, however it was added", async ({
+  signal,
+}) => {
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const app = yield* TestApp.make()
+      const data = yield* Chat.make(app)
+      const workspace = data.owner.properties.workspaceID
+      const provider = Chat.model.provider
+      const deny = (patterns: ReadonlyArray<string>) =>
+        app.process(
+          Installation.Service.use((service) =>
+            service.policy.update(
+              patterns.length === 0
+                ? {}
+                : { models: { deny: patterns as ReadonlyArray<InstallationSchema.ModelPattern> } },
+            ),
+          ),
+        )
+      const row = (id: string) =>
+        Effect.tryPromise(() => app.client.model.list({ workspace, provider })).pipe(
+          Effect.map((rows) => rows.find(({ info }) => info.id === id)),
+        )
+      const serviceAccount = yield* Effect.tryPromise(() => app.client.serviceAccount.create({ name: "Denial" }))
+      const apiKey = yield* Effect.tryPromise(() =>
+        app.client.serviceAccount.key.create({ id: serviceAccount.id, name: "Denial key" }),
+      )
+      const gateway = (path: string, init: RequestInit = {}) =>
+        Effect.tryPromise(() =>
+          fetch(new URL(path, app.origin), {
+            ...init,
+            headers: { authorization: `Bearer ${apiKey.secret}`, "content-type": "application/json" },
+          }),
+        )
+      const publicID = `${provider}/${Chat.model.id}`
+      const listed = gateway("/inference/openai/v1/models").pipe(
+        Effect.flatMap((response) => Effect.promise(() => response.json() as Promise<{ data: { id: string }[] }>)),
+        Effect.map((body) => body.data.map(({ id }) => id)),
+      )
+      expect(yield* listed).toContain(publicID)
+
+      // One pattern, matched without case against the name sent upstream.
+      yield* deny(["*V4-PRO"])
+      expect(yield* row(Chat.model.id)).toMatchObject({ enabled: true, unavailableReason: "installation-denied" })
+      expect((yield* row(Chat.routedModel.id))?.unavailableReason).toBeUndefined()
+      for (const change of [
+        () => app.client.model.toggle({ workspace, ...Chat.model, enabled: false }),
+        () => app.client.model.default({ workspace, ...Chat.model }),
+      ]) {
+        const error = yield* Effect.tryPromise(change).pipe(Effect.flip)
+        expect(error.cause).toMatchObject({ _tag: "Protocol.InputError" })
+        expect(JSON.stringify(error.cause)).toContain("The Installation Policy denies this Model")
+      }
+
+      // A custom Model under another key that sends the same upstream name is denied too.
+      const shadow = yield* Effect.tryPromise(() =>
+        app.client.model.create({ workspace, provider, id: "shadow", name: "Shadow", apiID: "deepseek-v4-pro" }),
+      )
+      expect(shadow.unavailableReason).toBe("installation-denied")
+
+      // Neither a Session step nor the LLM Gateway reaches the Provider.
+      yield* Effect.tryPromise(() =>
+        expect(
+          app.client.session.generate({ sessionID: data.session.id, prompt: "Must be refused" }),
+        ).rejects.toBeDefined(),
+      )
+      expect(yield* listed).not.toContain(publicID)
+      const refusedRequest = yield* gateway("/inference/openai/v1/chat/completions", {
+        method: "POST",
+        body: JSON.stringify({ model: publicID, messages: [{ role: "user", content: "Must be refused" }] }),
+      })
+      expect(refusedRequest.status).toBe(404)
+      expect(yield* app.llm.list()).toEqual([])
+
+      // The denial lives in the effective Config only; the Workspace row never stores it.
+      const account = { account: data.account }
+      expect(
+        (yield* app.workspace(
+          account,
+          Config.Service.use((config) => config.get),
+        )).model_policy.denied,
+      ).toEqual(["*V4-PRO"])
+      const stored = yield* app.process(
+        Database.Service.use((database) =>
+          database.use("SecInst.denied", (db) => db.select({ value: ConfigTable.value }).from(ConfigTable)),
+        ),
+      )
+      expect(stored.length).toBeGreaterThan(0)
+      expect(JSON.stringify(stored)).not.toContain("denied")
+
+      // Lifting the denial restores the Model without a Workspace change.
+      yield* deny([])
+      expect((yield* row(Chat.model.id))?.unavailableReason).toBeUndefined()
+      expect(yield* listed).toContain(publicID)
     }).pipe(Effect.scoped),
     { signal },
   )

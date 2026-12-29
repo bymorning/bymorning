@@ -31,6 +31,7 @@ import type { Config as ConfigSchema } from "@bymorning/schema/config"
 import type { AwsRegion } from "@bymorning/schema/aws-region"
 import type { GoogleLocation, GoogleProject } from "@bymorning/schema/google-location"
 import type { Connection } from "@bymorning/schema/connection"
+import { Installation } from "@bymorning/schema/installation"
 import type { CustomInput, Identity, Info as ModelInfo, ToggleInput } from "@bymorning/schema/model"
 import { Custom, Management, Ref } from "@bymorning/schema/model"
 import type { Authentication, Info as ProviderInfo, UpdateInput } from "@bymorning/schema/provider"
@@ -54,6 +55,7 @@ export class ModelUnavailableError extends Schema.TaggedError<ModelUnavailableEr
     reason: Schema.optionalKey(
       Schema.Literals([
         "unavailable",
+        "installation-denied",
         "provider-inactive",
         "provider-disabled",
         "transport-unsupported",
@@ -387,6 +389,9 @@ const layerWith = (coordinator?: State.Coordinator) =>
       const requireExecution = Effect.fn("Catalog.model.requireExecution")(function* (model: Ref) {
         const info = state.get().providers.get(model.provider)?.models.get(model.id)
         if (!info) return yield* new ModelUnavailableError({ model, reason: "unavailable" })
+        const current = yield* config.get
+        if ((current.model_policy.denied ?? []).some((pattern) => Installation.matchesModel(pattern, info.apiID)))
+          return yield* new ModelUnavailableError({ model, reason: "installation-denied" })
         const providerRow = state.get().providers.get(info.provider)?.provider
         if (!providerRow) return yield* new ModelUnavailableError({ model, reason: "unavailable" })
         const projection = yield* providerProjection(providerRow)
@@ -426,7 +431,6 @@ const layerWith = (coordinator?: State.Coordinator) =>
           settings: structuredClone({ ...defaults.settings, ...override?.settings }),
           options: structuredClone({ ...defaults.options, ...override?.options, ...variant }),
         } satisfies Model.Selection
-        const current = yield* config.get
         if (
           current.model_policy.disabled.some(
             (candidate) => candidate.provider === model.provider && candidate.id === model.id,
@@ -547,6 +551,7 @@ const layerWith = (coordinator?: State.Coordinator) =>
           const unavailable = availability[index] ?? Option.none()
           const reason = Option.getOrUndefined(unavailable)?.reason
           const unavailableReason =
+            reason === "installation-denied" ||
             reason === "provider-disabled" ||
             reason === "provider-inactive" ||
             reason === "transport-unsupported" ||
@@ -627,6 +632,11 @@ const layerWith = (coordinator?: State.Coordinator) =>
               (candidate) => candidate.info.provider === input.provider && candidate.info.id === input.id,
             )
             if (!found) return yield* new ModelUnavailableError({ model: { provider: input.provider, id: input.id } })
+            if (found.unavailableReason === "installation-denied")
+              return yield* new ModelUnavailableError({
+                model: { provider: input.provider, id: input.id },
+                reason: "installation-denied",
+              })
             yield* config.modelPolicy.toggle(input, actor)
             return yield* management()
           }),

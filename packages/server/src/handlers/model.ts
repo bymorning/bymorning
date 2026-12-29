@@ -57,9 +57,7 @@ export const ModelHandler = HttpApiBuilder.group(Api, "api.model", (handlers) =>
         // Shared Model enablement is a Workspace admission decision; members keep browser-local Picker Visibility.
         const actor = yield* requireAdmin
         const catalog = yield* Catalog.Service
-        return yield* catalog.model
-          .toggle(payload, actor)
-          .pipe(Effect.mapError(() => new InputError({ error: "Model is not visible" })))
+        return yield* catalog.model.toggle(payload, actor).pipe(Effect.mapError(refused("Model is not visible")))
       }),
     )
     .handle("model.create", ({ payload }) =>
@@ -111,12 +109,19 @@ export const ModelHandler = HttpApiBuilder.group(Api, "api.model", (handlers) =>
       Effect.gen(function* () {
         const actor = yield* requireAdmin
         const catalog = yield* Catalog.Service
-        return yield* catalog.model
-          .setDefault(payload, actor)
-          .pipe(Effect.mapError(() => new InputError({ error: "Model is not usable" })))
+        return yield* catalog.model.setDefault(payload, actor).pipe(Effect.mapError(refused("Model is not usable")))
       }),
     ),
 )
+
+/** Map a refused Model change onto an input error, naming an Installation Policy denial. */
+const refused = (message: string) => (error: Catalog.ModelUnavailableError | Actor.ForbiddenError) =>
+  new InputError({
+    error:
+      error._tag === "Catalog.ModelUnavailableError" && error.reason === "installation-denied"
+        ? "The Installation Policy denies this Model"
+        : message,
+  })
 
 type CustomError =
   Catalog.ConflictError | Catalog.MissingError | Catalog.NotFoundError | Config.StorageError | Actor.ForbiddenError

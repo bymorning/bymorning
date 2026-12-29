@@ -992,6 +992,7 @@ export function make(options: ClientOptions) {
               path: (params, wildcard) => `/api/installation/policy`,
               body: {
                 ...(input?.["providers"] === undefined ? {} : { providers: input?.["providers"] }),
+                ...(input?.["models"] === undefined ? {} : { models: input?.["models"] }),
                 ...(input?.["plugins"] === undefined ? {} : { plugins: input?.["plugins"] }),
                 ...(input?.["websearch"] === undefined ? {} : { websearch: input?.["websearch"] }),
                 ...(input?.["share"] === undefined ? {} : { share: input?.["share"] }),
