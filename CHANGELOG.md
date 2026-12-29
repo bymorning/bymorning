@@ -18,6 +18,15 @@ application carries the version from the root `package.json`
   name the grant and client (`grantID`, `clientID` on the `user` principal). Token responses and server metadata now
   carry `scope` and `scopes_supported`.
 - Loopback redirect URIs (`http://127.0.0.1`, `http://[::1]`) match on any port (RFC 8252 section 7.3) (#81).
+- A remote MCP server can authenticate as a confidential OAuth client that a Workspace administrator saves (#104),
+  for an authorization server without Dynamic Client Registration, such as Google's. Set
+  `oauth: { client: "workspace" }`: the server's Integration then asks for `client_id` and `client_secret`, and
+  every token and refresh request authenticates with them. The secret stays in the client configuration and is
+  never stored with a member's connection. `oauth.authorization_params` adds non-secret authorization request
+  parameters, for example `{ "access_type": "offline", "prompt": "consent" }` so Google returns a refresh token.
+  It accepts only `access_type`, `prompt`, `login_hint`, `hd`, `include_granted_scopes`, and
+  `enable_granular_consent`; any other parameter is refused, as is setting both `client` and `client_id`. A
+  configured public `client_id` is no longer copied into a member's stored connection.
 - The Installation Policy can deny Models in every Workspace by upstream model name (#98). Set
   `models: { "deny": ["*fable*"] }`, or use **Denied Models** on the Installation Policy page: `*` matches any
   characters and matching ignores case. A denied Model is left out of the Models page's usable Models and the LLM
@@ -66,6 +75,19 @@ application carries the version from the root `package.json`
 
 ### Changed
 
+- LLM Gateway Anthropic Messages requests for Claude on Amazon Bedrock are no longer translated to Converse (#79).
+  Prompt-cache breakpoints, thinking and effort settings, signed thinking blocks, and context management now reach
+  the model, and replies carry thinking signatures and cache token usage, so Claude Code works through the gateway.
+  The new `BEDROCK_CLAUDE_TRANSPORT` setting picks the endpoint: `invoke` (InvokeModel) is the default, and `mantle`
+  (Bedrock Mantle's Anthropic Messages API, request and reply unchanged apart from the model ID) is opt-in, because
+  Bedrock model invocation logging does not capture Mantle calls. Mantle has no FIPS endpoint, so with
+  `AWS_USE_FIPS_ENDPOINT=true` and `mantle` these requests leave the FIPS boundary, as the startup warning says. On
+  `invoke`, fields InvokeModel does not accept (server tools, unsupported betas and the fields they enable,
+  `fallbacks`, and similar) are removed rather than refused, the `x-bymorning-dropped-fields` reply header names them,
+  and top-level automatic caching becomes an explicit breakpoint on the last block. Other caller formats and
+  non-Claude Bedrock models still use the translation. Adds `@smithy/eventstream-codec`. Azure installations that
+  attached the documented Bedrock web-identity policy need `bedrock:InvokeModel` added beside
+  `bedrock:InvokeModelWithResponseStream` for non-streamed Claude requests; the bundled AWS stacks already grant it.
 - The bundled model catalog moves to the models.dev body observed 2026-12-28 (was 2026-09-03). New Models include
   GPT-6, Claude Sonnet 5.5 and 5.6, Claude Opus 5.5 and 5.6, Claude Haiku 5.5, and Gemini 4, with their Bedrock and
   OpenCode Zen rows. Prices follow the source (for example GPT-5.6). Visible differences:

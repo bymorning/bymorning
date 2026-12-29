@@ -3,13 +3,15 @@ import { Effect } from "effect"
 import { createServer } from "node:http"
 
 /** A real Streamable HTTP MCP peer; authentication failures happen at HTTP, not in an SDK double. */
-export const server = (options: { readonly reject?: number; readonly rejectMessage?: string; readonly rejectStatus?: number; readonly requireToken?: string; readonly rejectMethod?: string; readonly rejectAfterCall?: boolean; readonly refresh?: boolean; readonly authorize?: boolean; readonly token?: (form: URLSearchParams) => Promise<{ readonly status: number; readonly body: unknown }> } = {}) =>
+export const server = (options: { readonly reject?: number; readonly rejectMessage?: string; readonly rejectStatus?: number; readonly requireToken?: string; readonly rejectMethod?: string; readonly rejectAfterCall?: boolean; readonly refresh?: boolean; readonly authorize?: boolean; readonly confidential?: { readonly client_id: string; readonly client_secret: string; readonly expiresIn?: number; readonly method?: "client_secret_basic" | "client_secret_post" }; readonly token?: (form: URLSearchParams) => Promise<{ readonly status: number; readonly body: unknown }> } = {}) =>
   Effect.acquireRelease(
     Effect.promise(async () => {
       let rejects = options.reject ?? 0
       let calls = 0
       let registrations = 0
       const authorizations: string[] = []
+      /** Every token request: its grant type and the client authentication it carried, in the header or the body. */
+      const tokens: Array<{ readonly grant: string | null; readonly authorization: string; readonly body?: { readonly client_id: string | null; readonly client_secret: string | null } }> = []
       /** Every request with the JSON-RPC method it carried; stream GETs and DELETEs have none. */
       const requests: Array<{ readonly method: string | undefined; readonly authorization: string }> = []
       const sessions = new Map<string, { readonly server: Server; readonly transport: WebStandardStreamableHTTPServerTransport }>()
@@ -26,6 +28,37 @@ export const server = (options: { readonly reject?: number; readonly rejectMessa
         // not invalidate a token: the authorization server must reject its grant.
         if (incoming.url?.startsWith("/.well-known/oauth-protected-resource"))
           return json(200, { resource: `${origin}/mcp`, authorization_servers: [origin] })
+        // An authorization server that registers no clients and accepts only
+        // pre-registered confidential ones, as Google's does.
+        const confidential = options.confidential
+        if (incoming.url === "/.well-known/oauth-authorization-server" && confidential !== undefined)
+          return json(200, {
+            issuer: origin, authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token`,
+            response_types_supported: ["code"], code_challenge_methods_supported: ["S256"],
+            token_endpoint_auth_methods_supported: [confidential.method ?? "client_secret_basic"],
+          })
+        if (incoming.url === "/register" && confidential !== undefined) {
+          registrations++
+          return json(404, { error: "not_found" })
+        }
+        if (incoming.url === "/token" && confidential !== undefined) {
+          const form = new URLSearchParams(body.toString())
+          tokens.push({
+            grant: form.get("grant_type"), authorization: incoming.headers.authorization ?? "",
+            ...(form.has("client_secret") ? { body: { client_id: form.get("client_id"), client_secret: form.get("client_secret") } } : {}),
+          })
+          const basic = `Basic ${Buffer.from(`${confidential.client_id}:${confidential.client_secret}`).toString("base64")}`
+          const authenticated = confidential.method === "client_secret_post"
+            ? incoming.headers.authorization === undefined && form.get("client_id") === confidential.client_id && form.get("client_secret") === confidential.client_secret
+            : incoming.headers.authorization === basic && !form.has("client_secret")
+          if (!authenticated) return json(401, { error: "invalid_client" })
+          return form.get("grant_type") === "authorization_code"
+            ? json(200, {
+                access_token: "authorized", refresh_token: "authorized-refresh", token_type: "Bearer",
+                ...(confidential.expiresIn === undefined ? {} : { expires_in: confidential.expiresIn }),
+              })
+            : json(200, { access_token: "authorized", refresh_token: "rotated-refresh", token_type: "Bearer" })
+        }
         if (incoming.url === "/.well-known/oauth-authorization-server")
           return json(200, {
             issuer: origin, authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token`,
@@ -94,6 +127,7 @@ export const server = (options: { readonly reject?: number; readonly rejectMessa
         url: `http://127.0.0.1:${address.port}/mcp`,
         authorizations,
         requests,
+        tokens,
         get calls() { return calls },
         get registrations() { return registrations },
         close: async () => {

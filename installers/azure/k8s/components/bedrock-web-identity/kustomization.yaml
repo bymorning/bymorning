@@ -34,8 +34,11 @@ kind: Component
 # Bedrock IAM: the Gateway calls Bedrock Runtime ConverseStream
 # (POST /model/<id>/converse-stream), which IAM authorizes as
 # bedrock:InvokeModelWithResponseStream; Converse/ConverseStream are API
-# operations, not IAM actions, and the non-streaming Converse/InvokeModel are
-# never called. Mantle-served models also need bedrock-mantle:CreateInference on
+# operations, not IAM actions, and the non-streaming Converse is never called.
+# Anthropic Messages requests for Claude call InvokeModel (POST
+# /model/<id>/invoke, bedrock:InvokeModel) or InvokeModelWithResponseStream.
+# Mantle-served models, and Claude with BEDROCK_CLAUDE_TRANSPORT=mantle, also
+# need bedrock-mantle:CreateInference on
 # arn:<partition>:bedrock-mantle:<region>:<account>:project/default. Newer models
 # are only invokable through a cross-region inference profile
 # (us.anthropic.claude-...): allow the action on BOTH the inference-profile ARN

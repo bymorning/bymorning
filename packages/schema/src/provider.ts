@@ -59,6 +59,12 @@ export type EndpointStrategy = typeof EndpointStrategy.Type
 export const bedrockRuntimeAPI = (region: AwsRegion, options?: { readonly fips?: boolean }) =>
   API.make(`https://${options?.fips === true ? "bedrock-runtime-fips" : "bedrock-runtime"}.${region}.amazonaws.com`)
 
+/**
+ * Canonical Bedrock Mantle origin. Mantle has no FIPS-designated hostname, so there is no `fips`
+ * option.
+ */
+export const bedrockMantleAPI = (region: AwsRegion) => API.make(`https://bedrock-mantle.${region}.api.aws`)
+
 /** Ordered JSON object used for Provider and Route modifiers. */
 export const JsonObject = Schema.Record(Schema.String, Schema.Json)
 

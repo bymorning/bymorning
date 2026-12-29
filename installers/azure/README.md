@@ -336,7 +336,9 @@ all for a commercial Region.
 3. Attach this permission policy. The Gateway calls Bedrock Runtime `ConverseStream`
    (`POST /model/<id>/converse-stream`) for every Bedrock model, which IAM authorizes as
    `bedrock:InvokeModelWithResponseStream`; `Converse` and `ConverseStream` are API operation names, not
-   IAM actions, and the Gateway never calls the non-streaming `Converse` or `InvokeModel`. Cross-Region
+   IAM actions, and the Gateway never calls the non-streaming `Converse`. Anthropic Messages requests for
+   Claude go to `InvokeModel` (`POST /model/<id>/invoke`), which IAM authorizes as `bedrock:InvokeModel`, or
+   `InvokeModelWithResponseStream` when streamed. Cross-Region
    inference profiles (IDs such as `us.anthropic.claude-...`) need **both** the inference-profile ARN and
    the foundation-model ARN in every Region the profile routes to
    (`aws bedrock get-inference-profile --inference-profile-identifier <id>` lists them). Missing the second
@@ -348,7 +350,7 @@ all for a commercial Region.
      "Statement": [
        {
          "Effect": "Allow",
-         "Action": ["bedrock:InvokeModelWithResponseStream"],
+         "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
          "Resource": [
            "arn:<partition>:bedrock:<region>:<account>:inference-profile/<profile-id>",
            "arn:<partition>:bedrock:<region>::foundation-model/<model-id>"
@@ -358,9 +360,9 @@ all for a commercial Region.
    }
    ```
 
-   Models the catalog serves through Bedrock Mantle (`bedrock-mantle.<region>.api.aws`, `/v1/responses`)
-   additionally need `bedrock-mantle:CreateInference` on
-   `arn:<partition>:bedrock-mantle:<region>:<account>:project/default`.
+   Models the catalog serves through Bedrock Mantle (`bedrock-mantle.<region>.api.aws`, `/v1/responses`),
+   and Claude when `BEDROCK_CLAUDE_TRANSPORT=mantle` (`/anthropic/v1/messages`), additionally need
+   `bedrock-mantle:CreateInference` on `arn:<partition>:bedrock-mantle:<region>:<account>:project/default`.
 
 4. Regenerate the overlay with the component and apply:
 
