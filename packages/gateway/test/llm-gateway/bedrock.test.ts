@@ -116,6 +116,21 @@ describe("Bedrock InvokeModel request", () => {
         "anthropic-beta.inline-tools-2026-09-15",
       ]),
     )
+    // Only the block types the request carried are named.
+    expect(prepared.dropped).not.toContain("messages.tool_removal")
+  })
+
+  it("names dropped caller values without characters a reply header cannot carry", () => {
+    const prepared = Bedrock.prepare(
+      {
+        max_tokens: 10,
+        messages: [{ role: "user", content: "hi" }],
+        tools: [{ type: "web_search_20260318", name: "search\r\nset-cookie: a" }],
+        anthropic_beta: ["unknown, beta\n"],
+      },
+      undefined,
+    )
+    expect(prepared.dropped).toEqual(["tools.search__set-cookie:_a", "anthropic-beta.unknown__beta"])
   })
 
   it("removes the tool choice when every tool was a server tool", () => {

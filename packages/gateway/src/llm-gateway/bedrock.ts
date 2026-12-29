@@ -64,6 +64,9 @@ const maximumBreakpoints = 4
 
 type Json = Record<string, unknown>
 
+/** A caller-supplied name made safe for the dropped-fields header: header-unsafe characters and commas become `_`. */
+const label = (name: string) => name.replace(/[^\x21-\x2b\x2d-\x7e]/g, "_")
+
 const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** Cache breakpoints already present on tools, system blocks and message content blocks. */
@@ -126,7 +129,7 @@ export const prepare = (caller: Json, requested: string | undefined): Prepared =
   if (Array.isArray(body.tools)) {
     const tools = body.tools.filter((tool) => {
       if (!isRecord(tool) || !serverTool(tool.type)) return true
-      dropped.push(`tools.${typeof tool.name === "string" ? tool.name : String(tool.type)}`)
+      dropped.push(`tools.${label(typeof tool.name === "string" ? tool.name : String(tool.type))}`)
       return false
     })
     if (tools.length > 0) body.tools = tools
@@ -142,7 +145,7 @@ export const prepare = (caller: Json, requested: string | undefined): Prepared =
     .map((beta) => beta.trim())
     .filter((beta, index, all) => beta.length > 0 && all.indexOf(beta) === index)
   const accepted = names.filter((beta) => betas.has(beta))
-  for (const beta of names) if (!betas.has(beta)) dropped.push(`anthropic-beta.${beta}`)
+  for (const beta of names) if (!betas.has(beta)) dropped.push(`anthropic-beta.${label(beta)}`)
   if (accepted.length > 0) body.anthropic_beta = accepted
   for (const rule of gated) {
     if (betas.has(rule.beta)) continue
@@ -152,17 +155,17 @@ export const prepare = (caller: Json, requested: string | undefined): Prepared =
         dropped.push(name)
       }
     if (rule.blocks.length > 0 && Array.isArray(body.messages)) {
-      let removed = false
+      const removed = new Set<string>()
       body.messages = body.messages.map((message) => {
         if (!isRecord(message) || !Array.isArray(message.content)) return message
-        const content = message.content.filter(
-          (block) => !(isRecord(block) && typeof block.type === "string" && rule.blocks.includes(block.type)),
-        )
-        if (content.length === message.content.length) return message
-        removed = true
-        return { ...message, content }
+        const content = message.content.filter((block) => {
+          if (!(isRecord(block) && typeof block.type === "string" && rule.blocks.includes(block.type))) return true
+          removed.add(block.type)
+          return false
+        })
+        return content.length === message.content.length ? message : { ...message, content }
       })
-      if (removed) dropped.push(...rule.blocks.map((type) => `messages.${type}`))
+      dropped.push(...rule.blocks.filter((type) => removed.has(type)).map((type) => `messages.${type}`))
     }
   }
   return { body, dropped }
