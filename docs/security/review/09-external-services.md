@@ -93,6 +93,7 @@ until configured; all are Restricted.
 | Capability | Endpoints |
 | ---------- | --------- |
 | Google plugin | `accounts.google.com`, `oauth2.googleapis.com`, `openidconnect.googleapis.com`, `gmail.googleapis.com` |
+| Google Workspace MCP plugin | `accounts.google.com`, `oauth2.googleapis.com`, `gmailmcp`, `drivemcp`, `docsmcp`, `sheetsmcp`, `slidesmcp`, `calendarmcp`, `chatmcp`, `tasksmcp`, and `workspacemcp` `.googleapis.com`, `people.googleapis.com` |
 | Slack plugin | `slack.com`, `mcp.slack.com` |
 | Atlassian plugin | `mcp.atlassian.com` |
 | Context7 plugin | `mcp.context7.com` |

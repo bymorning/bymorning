@@ -163,7 +163,7 @@ and the risk belong to the customer (§5).
 | OpenRouter or any commercial LLM API provider | Prompts and Tool outputs transit a commercial service; export risk if accessible to unauthorized persons | Denied unless the customer issues a written authorization after export-control review |
 | WebSearch providers (Exa, Firecrawl, Parallel, Tavily) | Query text leaves the boundary to a commercial API | Off: the Installation Policy web search allowlist admits only `agentcore` |
 | Third-party MCP servers | Tool calls and results go to an operator the customer has not assessed | Only internal, customer-operated MCP servers |
-| Bundled SaaS plugins (Google, Slack, Atlassian, Context7) | OAuth-connected commercial services; content leaves the boundary; plugins execute in-process | None enabled |
+| Bundled SaaS plugins (Google, Google Workspace MCP, Slack, Atlassian, Context7) | OAuth-connected commercial services; content leaves the boundary; plugins execute in-process | None enabled |
 | Share plugin | Anonymous readability of Session transcripts | Not loaded |
 | Local Login | No external identity verification | Offered only in evaluation and development installations on a loopback origin |
 

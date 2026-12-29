@@ -89,7 +89,7 @@ Provider Integration built-ins are independently selectable as `core.provider.op
 
 ### Packages
 
-Core loads no vendor package automatically. The shipped apps package Context7, Atlassian, and Slack without enabling them. Add the plugins you need to Workspace configuration:
+Core loads no vendor package automatically. The shipped apps package Context7, Atlassian, Slack, and Google Workspace MCP without enabling them. Add the plugins you need to Workspace configuration:
 
 ```jsonc title="Workspace configuration"
 {
@@ -97,11 +97,12 @@ Core loads no vendor package automatically. The shipped apps package Context7, A
     "@bymorning/plugin-context7",
     "@bymorning/plugin-atlassian",
     "@bymorning/plugin-slack",
+    "@bymorning/plugin-google-mcp",
   ],
 }
 ```
 
-Context7 contributes its Integration and remote MCP server. Atlassian contributes its remote MCP server. Slack contributes its Integration and remote MCP server. The shipped apps enable Google Gmail Tools separately.
+Context7 contributes its Integration and remote MCP server. Atlassian contributes its remote MCP server. Slack contributes its Integration and remote MCP server. Google Workspace MCP contributes the Google-hosted Gmail, Drive, Docs, Sheets, Slides, Calendar, Chat, Tasks, and People MCP servers, plus Universal Search when selected; a Workspace administrator saves the Google OAuth client on each server's Integration before members connect. See `plugins/google-mcp/README.md` for its options and the Google Cloud setup. The shipped apps enable Google Gmail Tools separately.
 
 ### Resolution
 
