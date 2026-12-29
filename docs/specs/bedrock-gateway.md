@@ -372,8 +372,11 @@ middleware.
 - Any other model, and an Auto name, answers `404 not_found_error`. Claude Code
   treats that as an absent endpoint and estimates from character counts.
 
-A count runs no inference: it reserves no spend, records no usage, and runs no
-Plugin hooks, so the Limiter's RPM and TPM do not apply.
+A count runs no inference: it reserves no spend, records no usage, and does not
+count toward the Limiter's RPM or TPM. It runs the `model.request` Plugin hooks
+first, as `/v1/messages` does, and the count is for the request as the hooks
+leave it. Each caller can make `Limiter.countsPerMinute` (60) counts a minute in
+each Workspace; more answer `429 rate_limit_error` with `retry-after`.
 
 ## Inputs, outputs, and typed failures
 

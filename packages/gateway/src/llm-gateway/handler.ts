@@ -27,7 +27,9 @@ const list = Effect.fn("LLMGatewayHandler.list")(function* (protocol: LLMGateway
 const count = Effect.fn("LLMGatewayHandler.count")(function* (request: HttpServerRequest.HttpServerRequest) {
   const gateway = yield* LLMGateway.Service
   const actor = yield* CurrentActor
-  return respond(yield* gateway.count({ request, workspaceID: actor.properties.workspaceID }))
+  return respond(
+    yield* gateway.count({ request, workspaceID: actor.properties.workspaceID, principal: principal(actor) }),
+  )
 })
 
 const invoke = Effect.fn("LLMGatewayHandler.invoke")(function* (

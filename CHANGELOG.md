@@ -44,7 +44,8 @@ application carries the version from the root `package.json`
 - LLM Gateway `POST /inference/anthropic/v1/messages/count_tokens` (#80), so Claude Code shows exact context usage
   and compacts on time. Claude on Amazon Bedrock is counted through `BEDROCK_CLAUDE_TRANSPORT`: Bedrock Mantle's
   token count on `mantle`, or Bedrock CountTokens on `invoke`, both against the foundation model. Native Anthropic
-  routes are counted by the Provider. Counts reserve no spend and record no usage. Other Models, Auto names, and
+  routes are counted by the Provider. Counts run the `model.request` Plugin hooks, reserve no spend, and record no
+  usage; each caller gets 60 counts per minute in each Workspace, and more answer 429. Other Models, Auto names, and
   Claude Models that CountTokens cannot count answer 404, and Claude Code estimates as before. Amazon Bedrock
   deployments need `bedrock-mantle:CountTokens` on the Mantle project, or `bedrock:CountTokens` on the
   foundation-model ARN; the AWS installer and the SST stack now grant both.

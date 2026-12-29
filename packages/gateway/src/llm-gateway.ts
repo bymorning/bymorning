@@ -16,10 +16,18 @@ import { Plugin } from "@bymorning/core/plugin"
 import { ModelResolver } from "@bymorning/core/model-resolver"
 import { Provider } from "@bymorning/core/provider"
 import { KV } from "@bymorning/core/kv"
+import { Limiter } from "@bymorning/core/limiter"
 import { Routing } from "@bymorning/core/routing"
 import { Catalog } from "./llm-gateway/catalog.js"
 import { Exchange } from "./llm-gateway/exchange.js"
-import { modelFailure, type Failure, NotFoundError, type StreamError, UnavailableError } from "./llm-gateway/failure.js"
+import {
+  DeniedError,
+  modelFailure,
+  type Failure,
+  NotFoundError,
+  type StreamError,
+  UnavailableError,
+} from "./llm-gateway/failure.js"
 import { Lease } from "./llm-gateway/lease.js"
 import { adapters, reparse, type Rendered } from "./llm-gateway/protocol.js"
 import { jsonHeaders } from "./llm-gateway/protocol/body.js"
@@ -58,10 +66,15 @@ export interface InvokeInput extends ListInput {
   ) => Effect.Effect<{ readonly settle: (amount: number) => Effect.Effect<void, unknown> }, unknown, Scope.Scope>
 }
 
-/** One Anthropic Messages token count. It runs no inference, so it is neither reserved nor recorded. */
+/**
+ * One Anthropic Messages token count. It runs no inference, so it is neither reserved nor recorded,
+ * but `model.request` hooks run on it and each caller has a fixed count rate (`Limiter.countsPerMinute`).
+ */
 export interface CountInput {
   readonly request: HttpServerRequest.HttpServerRequest
   readonly workspaceID: Workspace.ID
+  /** The caller principal authenticated at the edge; its count rate is limited. */
+  readonly principal: Principal
 }
 
 /** A sample request an administrator routes without running the chosen Model. */
@@ -118,6 +131,7 @@ export const layer = Layer.effect(
     const crypto = yield* SecureRandom.SecureRandom
     const exchange = yield* Exchange.Service
     const retained = yield* Lease.Service
+    const limiter = yield* Limiter.Service
     // Routing pins judged Tiers across a caller's Tool steps in the shared KV; graphs without KV never pin.
     const kv = yield* Effect.serviceOption(KV.Service)
     const routingLayer = Option.isSome(kv)
@@ -185,11 +199,34 @@ export const layer = Layer.effect(
       count: Effect.fn("LLMGateway.count")(function* (input) {
         const protocol = "anthropic-messages"
         return yield* Effect.gen(function* () {
-          const request = yield* adapters[protocol].parse(input.request)
-          if (request.model.startsWith(`${Routing.auto}/`)) return uncountable
+          // The cheap per-caller check runs first, so a flood of counts is refused before any parsing or lookup.
+          yield* limiter.count({ workspaceID: input.workspaceID, principal: input.principal }).pipe(
+            Effect.mapError((error) =>
+              error._tag === "Limiter.StoreError"
+                ? new UnavailableError({ reason: "Inference limit store is unavailable" })
+                : new DeniedError({
+                    reason: "rate",
+                    ...(error.retryAfter === undefined ? {} : { retryAfter: error.retryAfter }),
+                  }),
+            ),
+          )
+          const original = yield* adapters[protocol].parse(input.request)
           return yield* withRuntime(
             input.workspaceID,
             Effect.gen(function* () {
+              // A count sends the conversation to the Provider, so Plugins that filter or deny requests see it too.
+              const hooks = yield* Plugin.Hooks.Service
+              const draft = yield* hooks
+                .trigger("gateway", "model.request", {
+                  protocol,
+                  requestedModel: original.model,
+                  stream: false,
+                  model: original.model,
+                  body: original.body,
+                })
+                .pipe(Effect.mapError(modelFailure))
+              const request = yield* reparse(original, draft)
+              if (request.model.startsWith(`${Routing.auto}/`)) return uncountable
               const catalog = yield* Catalog.Service
               const resolver = yield* ModelResolver.Service
               const resolved = yield* catalog.resolve(request.model, protocol)
@@ -415,7 +452,7 @@ export const layer = Layer.effect(
 export const node = makeGlobalNode({
   service: Service,
   layer,
-  deps: [Lease.node, LayerNodePlatform.httpClient, LayerNodePlatform.crypto, KV.node],
+  deps: [Lease.node, LayerNodePlatform.httpClient, LayerNodePlatform.crypto, KV.node, Limiter.node],
 })
 
 const json = (rendered: Rendered): Reply => ({

@@ -250,6 +250,7 @@ const gatewayLayer = (fixture: Fixture) => {
         ),
         Layer.succeed(HttpClient.HttpClient, fixture.http),
         NodeCrypto.layer,
+        Limiter.layer,
       ),
     ),
   )
@@ -599,6 +600,7 @@ describe("LLMGateway", () => {
         const gateway = yield* LLMGateway.Service
         const reply = yield* gateway.count({
           workspaceID,
+          principal,
           request: post(
             "https://gateway.example/inference/anthropic/v1/messages/count_tokens",
             { model: publicModel, messages: [{ role: "user", content: "Hi" }] },
@@ -622,6 +624,65 @@ describe("LLMGateway", () => {
     )
   })
 
+  const countRequest = (body: unknown = { model: publicModel, messages: [{ role: "user", content: "Hi" }] }) =>
+    post("https://gateway.example/inference/anthropic/v1/messages/count_tokens", body, authorized)
+
+  it.effect("runs model.request hooks on token counts, so a Plugin can rewrite or deny what is counted", () => {
+    const sentRequest = Ref.makeUnsafe<ReadonlyArray<Request>>([])
+    return withGateway({
+      http: recordingHttp(sentRequest, { input_tokens: 3 }),
+      catalog: catalogLayer("anthropic"),
+      resolver: resolverLayer("anthropic", "https://provider.example/v1", { "x-api-key": "provider-secret" }),
+      hooks: (hooks) =>
+        hooks.register("gateway", "model.request", (draft) =>
+          Effect.gen(function* () {
+            const messages = draft.body.messages as ReadonlyArray<{ readonly content: unknown }>
+            if (messages[0]?.content === "secret")
+              return yield* new ModelError({ reason: "denied", message: "custom policy" })
+            draft.body = { ...draft.body, messages: [{ role: "user", content: "redacted" }] }
+          }),
+        ),
+    })(
+      Effect.gen(function* () {
+        const gateway = yield* LLMGateway.Service
+        const counted = yield* gateway.count({ workspaceID, principal, request: countRequest() })
+        expect(counted.status).toBe(200)
+        expect(yield* Effect.promise(() => Ref.getUnsafe(sentRequest)[0]!.json())).toMatchObject({
+          messages: [{ role: "user", content: "redacted" }],
+        })
+        const denied = yield* gateway.count({
+          workspaceID,
+          principal,
+          request: countRequest({ model: publicModel, messages: [{ role: "user", content: "secret" }] }),
+        })
+        expect(denied.status).toBe(403)
+        expect(Ref.getUnsafe(sentRequest)).toHaveLength(1)
+      }),
+    )
+  })
+
+  it.effect("limits each caller's token counts per minute, apart from other callers", () => {
+    const sentRequest = Ref.makeUnsafe<ReadonlyArray<Request>>([])
+    return withGateway({
+      http: recordingHttp(sentRequest, { input_tokens: 3 }),
+      catalog: catalogLayer("anthropic"),
+      resolver: resolverLayer("anthropic", "https://provider.example/v1", { "x-api-key": "provider-secret" }),
+    })(
+      Effect.gen(function* () {
+        const gateway = yield* LLMGateway.Service
+        const count = (caller: LLMGateway.CountInput["principal"]) =>
+          gateway.count({ workspaceID, principal: caller, request: countRequest() })
+        for (let index = 0; index < Limiter.countsPerMinute; index++) expect((yield* count(principal)).status).toBe(200)
+        const refused = yield* count(principal)
+        expect(refused.status).toBe(429)
+        expect(Number(refused.headers["retry-after"])).toBeGreaterThan(0)
+        expect(yield* json(refused)).toMatchObject({ type: "error", error: { type: "rate_limit_error" } })
+        expect(Ref.getUnsafe(sentRequest)).toHaveLength(Limiter.countsPerMinute)
+        expect((yield* count({ type: "user", userID: User.ID.make("usr_llm_gateway_other") })).status).toBe(200)
+      }),
+    )
+  })
+
   it.effect("answers 404 for token counts on a Model it cannot count, without calling the Provider", () => {
     const sentRequest = Ref.makeUnsafe<ReadonlyArray<Request>>([])
     return withGateway({ http: recordingHttp(sentRequest, {}) })(
@@ -629,6 +690,7 @@ describe("LLMGateway", () => {
         const gateway = yield* LLMGateway.Service
         const reply = yield* gateway.count({
           workspaceID,
+          principal,
           request: post(
             "https://gateway.example/inference/anthropic/v1/messages/count_tokens",
             { model: publicModel, messages: [{ role: "user", content: "Hi" }] },

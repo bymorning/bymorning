@@ -111,7 +111,10 @@ Takes the Messages body without `max_tokens` and answers `{ "input_tokens": N }`
 
 - Claude through the Anthropic Provider is counted by Anthropic, and Claude on Amazon Bedrock by Bedrock (see [Bedrock](/configure/models#bedrock)).
 - Other Models, Auto names, and Bedrock Claude Models that Bedrock cannot count answer `404` with `not_found_error`. Claude Code then estimates the count itself.
-- A count runs no inference. It reserves no spend, records no usage, does not count toward RPM or TPM, and runs no Plugin hooks. Authentication and Model admission are the same as for Messages.
+- A count runs no inference. It reserves no spend, records no usage, and does not count toward RPM or TPM.
+- `model.request` Plugin hooks run before the count, as for Messages, so a Plugin can rewrite or deny the request. The count is for the request as the hooks leave it.
+- Each caller can make 60 counts per minute in each Workspace. More answer `429` with `rate_limit_error` and `retry-after`.
+- Authentication and Model admission are the same as for Messages.
 
 ### GenerateContent
 
