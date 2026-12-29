@@ -47,8 +47,9 @@ application carries the version from the root `package.json`
     and 42 Bedrock rows (among them Claude Sonnet 4.5, Llama 3 and 4, and DeepSeek R1). Fireworks drops 11 Models
     (among them `glm-5p2` and `kimi-k2p7-code`) and Google its 7 preview rows. A Workspace custom Model with the
     same upstream name restores one while the provider still serves it. An AWS
-    GovCloud (US) installation now defaults to `us-gov.anthropic.claude-sonnet-5` instead of Claude Sonnet 4.5. If
-    the AWS installer's `bedrock_model_arns` lists only Sonnet 4.5, add Sonnet 5's inference profile and
+    GovCloud (US) installation now defaults to `us-gov.anthropic.claude-sonnet-5-5` instead of Claude Sonnet 4.5,
+    and also offers `us-gov.anthropic.claude-opus-5-5`, which AWS documents in both GovCloud Regions. If the AWS
+    installer's `bedrock_model_arns` lists only Sonnet 4.5, add Sonnet 5.5's inference profile and
     foundation-model ARNs; the example `terraform.tfvars` now shows them.
   - Bedrock lists the source's own `us-gov.openai.gpt-oss-120b-1:0` and `us-gov.openai.gpt-oss-20b-1:0` rows.
   - OpenCode Zen Models call the endpoint each source row names, `https://opencode.ai/inference/openai/v1`,

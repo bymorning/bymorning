@@ -406,7 +406,7 @@ describe("Catalog", () => {
       expect(reason(`us-gov.${sonnet}`)).toBeUndefined()
       expect(visible.find(({ info }) => info.id === `us-gov.${sonnet}`)?.info).toMatchObject({
         apiID: `us-gov.${sonnet}`,
-        name: "Claude Sonnet 5 (US GovCloud)",
+        name: "Claude Sonnet 5.5 (US GovCloud)",
       })
       expect(reason(`us.${sonnet}`)).toBe("region-unsupported")
       expect(reason(sonnet)).toBe("region-unsupported")
@@ -471,9 +471,9 @@ describe("Catalog", () => {
   )
 })
 
-const sonnet = "anthropic.claude-sonnet-5"
+const sonnet = "anthropic.claude-sonnet-5-5"
 /** Bundled `us-gov.` rows: the documented GovCloud profiles, and the source's own `us-gov.` rows. */
-const govCloudProfiles = 7
+const govCloudProfiles = 9
 
 /** In a commercial Region only the `us-gov.` rows are refused. */
 function expectCommercial(visible: ReadonlyArray<ModelSchema.Management>) {

@@ -14,9 +14,9 @@ allowed_cidrs            = ["10.0.0.0/8"]
 # Models the task may call, by ARN. A cross-Region inference profile needs its own
 # ARN and the foundation-model ARN in every Region it routes to.
 # bedrock_model_arns = [
-#   "arn:aws-us-gov:bedrock:us-gov-west-1:123456789012:inference-profile/us-gov.anthropic.claude-sonnet-5",
-#   "arn:aws-us-gov:bedrock:us-gov-west-1::foundation-model/anthropic.claude-sonnet-5",
-#   "arn:aws-us-gov:bedrock:us-gov-east-1::foundation-model/anthropic.claude-sonnet-5",
+#   "arn:aws-us-gov:bedrock:us-gov-west-1:123456789012:inference-profile/us-gov.anthropic.claude-sonnet-5-5",
+#   "arn:aws-us-gov:bedrock:us-gov-west-1::foundation-model/anthropic.claude-sonnet-5-5",
+#   "arn:aws-us-gov:bedrock:us-gov-east-1::foundation-model/anthropic.claude-sonnet-5-5",
 # ]
 
 # internal         = false            # an internet-facing load balancer (use public subnets above)
