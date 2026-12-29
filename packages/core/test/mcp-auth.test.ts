@@ -57,7 +57,15 @@ const credentialLayer = Layer.effect(Credential.Service, Effect.gen(function* ()
       if (current?.value.type !== "oauth" || current.value.access !== expected.access || current.value.refresh !== expected.refresh) return false
       values.delete(id); return true
     }),
-    refreshOAuth: () => Effect.die("unused"), remove: (id) => Effect.sync(() => { values.delete(id) }),
+    // Unserialized: these tests never refresh one credential concurrently through the Integration.
+    refreshOAuth: (id, expiresBefore, refresh) => Effect.gen(function* () {
+      const current = values.get(id)
+      if (current?.value.type !== "oauth") return undefined
+      if (current.value.expires > expiresBefore) return current.value
+      const value = yield* refresh(current.value)
+      values.set(id, new Credential.Info({ ...current, value })); return value
+    }),
+    remove: (id) => Effect.sync(() => { values.delete(id) }),
     discard: () => Effect.void,
     connected: () => Effect.succeed([]),
   })
@@ -155,6 +163,47 @@ describe("Mcp OAuth", () => {
       const stored = (yield* credentials.list(integrationID, "member"))[0]
       expect(stored?.value).toMatchObject({ type: "oauth", access: "authorized", refresh: "rotated-refresh" })
       expect(JSON.stringify(stored?.value)).not.toContain("workspace-secret")
+    }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
+  )
+
+  it.effect("refreshes a member connection through the Integration with client_secret_post, and refuses once the Workspace client is removed", () =>
+    Effect.gen(function* () {
+      const saved = { client_id: "post-client", client_secret: "post-secret" }
+      const fixture = yield* server({ requireToken: "authorized", confidential: { ...saved, method: "client_secret_post" } })
+      const integration = yield* Integration.Service
+      const credentials = yield* Credential.Service
+      const bus = yield* Bus.Service
+      const callbacks = yield* IntegrationOAuthCallback.Service
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: callbacks, owner, bus })
+      yield* mcp.transform((editor) => editor.set("post", { type: "remote", url: fixture.url, oauth: { client: "workspace" } }))
+      const integrationID = IntegrationSchema.ID.make(Mcp.identity("post", fixture.url))
+      const methodID = IntegrationSchema.MethodID.make("oauth")
+      yield* integration.client.put({ integrationID, methodID, answer: saved })
+      const expired = Credential.OAuth.make({ type: "oauth", methodID, access: "expired", refresh: "authorized-refresh", expires: 1 })
+      const created = yield* credentials.create({ integrationID, scope: "member", value: expired })
+      const connection = yield* integration.connection.active(integrationID)
+      expect(connection).toMatchObject({ type: "credential", id: created.id })
+
+      expect(yield* integration.connection.resolve(connection!)).toMatchObject({ type: "oauth", access: "authorized", refresh: "rotated-refresh" })
+      expect(fixture.registrations).toBe(0)
+      expect(fixture.tokens).toEqual([{ grant: "refresh_token", authorization: "", body: saved }])
+      const refreshed = (yield* credentials.get(created.id, "member"))?.value
+      expect(refreshed).toMatchObject({ type: "oauth", access: "authorized" })
+      expect(JSON.stringify(refreshed)).not.toContain("post-secret")
+
+      // Expire it again, then remove the client: the refresh fails before any
+      // token or registration request, and the member's connection is kept.
+      yield* credentials.updateOAuth(created.id, { access: "authorized", refresh: "rotated-refresh" }, Credential.OAuth.make({ ...(refreshed as Credential.OAuth), expires: 1 }))
+      yield* integration.client.remove({ integrationID, methodID })
+      const failure = yield* integration.connection.resolve(connection!).pipe(Effect.flip)
+      expect(failure).toMatchObject({ _tag: "Integration.Authorization", cause: { _tag: "IntegrationOAuthClientConfiguration.NotConfiguredError" } })
+      expect(JSON.stringify(failure)).not.toContain("post-secret")
+      const reconnect = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: callbacks, owner, bus })
+      yield* reconnect.transform((editor) => editor.set("post", { type: "remote", url: fixture.url, oauth: { client: "workspace" } }))
+      expect((yield* reconnect.servers()).find((server) => server.name === "post")).toMatchObject({ status: "failed" })
+      expect(fixture.tokens).toHaveLength(1)
+      expect(fixture.registrations).toBe(0)
+      expect((yield* credentials.get(created.id, "member"))?.value).toMatchObject({ type: "oauth", refresh: "rotated-refresh" })
     }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
   )
 
