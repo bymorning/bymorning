@@ -32,7 +32,7 @@ A suspended Account loses access to the whole Installation on its next request: 
 
 ## Installation Policy
 
-The Installation-owned restriction document constraining every Workspace's effective Config and admission behavior. It carries Provider admission (`providers.allow`), Plugins (an allowlist or off), web search (off, or an allowlist of web search providers; a Workspace's own allowlist may only narrow it, and an empty result refuses every provider), public Session sharing (off), account provisioning (`open` or `invite-only`), invitation email domains, and Deployment Admission (`deployment.hosts`). A locked capability is a mandatory installation restriction — the same semantics a mandatory Workspace restriction has — so a Workspace may tighten further, never loosen. Provisioning defaults to invite-only: a first login without an invitation is refused, and only an open policy lets an admitted-domain first login provision a new Workspace. Invitation domains default to the union of the enabled Auth Providers' admitted domains.
+The Installation-owned restriction document constraining every Workspace's effective Config and admission behavior. It carries Provider admission (`providers.allow`), Plugins (an allowlist or off), web search (off, or an allowlist of web search providers; a Workspace's own allowlist may only narrow it, and an empty result refuses every provider), public Session sharing (off), account provisioning (`open` or `invite-only`), invitation email domains, Deployment Admission (`deployment.hosts`), and whether Workspaces may use stored Google service-account keys (`google.keys` off). A locked capability is a mandatory installation restriction — the same semantics a mandatory Workspace restriction has — so a Workspace may tighten further, never loosen. Provisioning defaults to invite-only: a first login without an invitation is refused, and only an open policy lets an admitted-domain first login provision a new Workspace. Invitation domains default to the union of the enabled Auth Providers' admitted domains.
 
 ## Deployment Admission
 
@@ -202,7 +202,7 @@ A custom Provider needs a display label, native request format, endpoint, and an
 
 A Provider's participation in application use, governed by the Catalog through automatic activation, explicit enablement, or explicit disablement. Automatic activation follows supported complete environment credentials, permitted saved Connections for the Provider's Integration, or an explicit choice to require no authentication. Explicit enablement permits participation independently of authentication discovery; explicit disablement prevents participation while preserving discovery and configuration. Activation does not prove credential validity, upstream permission, or Model executability.
 
-Bundled AWS support and a default region do not activate Bedrock. Using the deployment's AWS credential chain requires explicitly enabling the Provider; its temporary credentials are resolved when needed. Supported complete environment credentials and permitted saved Connections can activate a Provider automatically. Connections belonging only to unrelated capabilities do not activate an inference Provider.
+Bundled AWS support and a default region do not activate Bedrock. Using the deployment's AWS credential chain requires explicitly enabling the Provider; its temporary credentials are resolved when needed. Likewise, an Installation's Vertex AI federation does not activate the Provider: a Workspace admin enables it explicitly, and until then no deployment Connection is offered. Supported complete environment credentials and permitted saved Connections can activate a Provider automatically. Connections belonging only to unrelated capabilities do not activate an inference Provider.
 
 ## Routing
 
@@ -233,6 +233,8 @@ A generic authentication identity used by an external capability. An Integration
 An Integration may require a member's own Connection or permit a shared Workspace Connection. Google Gmail and authenticated MCP account Connections belong to the member who authorizes them. Registering an MCP source in a Workspace makes it available to members; it does not authorize another member's account.
 
 Integration owns selection of deployment authentication alongside permitted persisted and environment Connections. Deployment authentication may yield temporary credentials that must be resolved afresh when needed; refresh preserves the selected authentication identity rather than falling back to another identity.
+
+Deployment authentication may also be federated: through a federation the Installation configures, the deployment's own identity is exchanged for another cloud's short-lived credentials, such as a Google access token for Vertex AI. The Installation alone configures the federation; Integration offers it as the deployment Connection, and Provider Activation must enable it explicitly. A failed exchange never falls back to a stored Credential. Only the deployment's AWS identity can be federated today; another identity source can be added without changing who configures or selects the federation.
 
 ## Outbound MCP Enablement
 
@@ -280,7 +282,9 @@ A region code in an AWS partition the Installation supports: commercial (`aws`) 
 
 ## Vertex AI
 
-Google's managed Gemini service on Google Cloud, offered as the Google Vertex AI Provider. Google has since renamed it Gemini Enterprise Agent Platform and then Gemini platform. ByMorning keeps the name Vertex AI in code, settings, and documentation: Google's API (`aiplatform.googleapis.com`), IAM roles, organization policy constraints, and SDK still use it, and the new names are easily confused with the Gemini API, which is the separate Google Provider. Say Vertex AI, not Gemini platform or Agent Platform; say Gemini only for a Model or for the Gemini API.
+Google's managed Gemini service on Google Cloud, offered as the Google Vertex AI Provider. ByMorning uses the name Vertex AI in code, settings, and documentation, as Google's API (`aiplatform.googleapis.com`), IAM roles, organization policy constraints, and SDK do, and so the Provider is not confused with the Gemini API, which is the separate Google Provider. Say Gemini only for a Model or for the Gemini API.
+
+A Workspace may store a Google service-account key as a Credential for Vertex AI unless the Installation Policy turns keys off. A key changes only who calls Vertex AI, never the project or Google Location. While keys are off, storing one is refused and stored keys are neither listed as Connections nor used; they are kept, so permitting keys again restores them. Federated deployment authentication is unaffected by that setting.
 
 ## Google Location
 
