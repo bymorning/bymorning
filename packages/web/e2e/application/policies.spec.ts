@@ -54,8 +54,11 @@ async function choose(page: Page, scope: Locator, label: string, option: string,
   await trigger.click()
   const listbox = page.getByRole("listbox", { name: visibleLabel, exact: true, includeHidden: true })
   await expect(listbox).toBeVisible()
-  const candidate = listbox.getByRole("option", { name: option, includeHidden: true })
-  await (description ? candidate.filter({ hasText: description }) : candidate).click()
+  // A model option is named "<label>, <provider/id>"; match it exactly so GLM-5.3 does not also match GLM-5.3 Fast.
+  const candidate = description
+    ? listbox.getByRole("option", { name: `${option}, ${description}`, exact: true, includeHidden: true })
+    : listbox.getByRole("option", { name: option, includeHidden: true })
+  await candidate.click()
   await expect(trigger).toContainText(option)
 }
 
@@ -402,7 +405,7 @@ test("creates an Auto model on its own page", async ({ page, app }) => {
     const trigger = tier.getByRole("group", { name: `Tier ${index} model`, exact: true }).getByRole("button")
     await trigger.click()
     await page.getByRole("listbox", { name: `Tier ${index} model`, exact: true, includeHidden: true })
-      .getByRole("option", { name: label, includeHidden: true }).filter({ hasText: description }).click()
+      .getByRole("option", { name: `${label}, ${description}`, exact: true, includeHidden: true }).click()
     await expect(trigger).toContainText(label)
     await tier.getByRole("textbox", { name: `Tier ${index} description`, exact: true }).fill(text)
   }
