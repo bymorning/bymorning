@@ -23,7 +23,12 @@ export const RedirectUri = Schema.String.check(
  * may request the `api` Audience. Loopback redirect URIs (`http://127.0.0.1/...`, `http://[::1]/...`) match any port.
  */
 export const Configured = Schema.Struct({
-  id: ID,
+  // Stored client IDs are at most 30 characters, like the IDs ByMorning generates.
+  id: ID.check(
+    Schema.makeFilter((value) =>
+      value.length <= 30 ? true : `Configured Client ID ${value} is longer than 30 characters`,
+    ),
+  ),
   name: Schema.NonEmptyString,
   redirectUris: Schema.NonEmptyArray(RedirectUri),
 })

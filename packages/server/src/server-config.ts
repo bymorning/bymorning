@@ -82,7 +82,14 @@ const auth = Config.all({
  * Unset means none, and boot demotes any client configured before.
  */
 const oauthClients = Config.schema(
-  Schema.fromJsonString(Schema.Array(OAuthClient.Configured)),
+  Schema.fromJsonString(
+    Schema.Array(OAuthClient.Configured).check(
+      Schema.makeFilter((clients) => {
+        const duplicate = clients.find((client, index) => clients.findIndex(({ id }) => id === client.id) !== index)
+        return duplicate === undefined ? true : `Configured Client ID ${duplicate.id} is declared more than once`
+      }),
+    ),
+  ),
   "OAUTH_CLIENTS",
 ).pipe(Config.withDefault([]))
 
