@@ -130,12 +130,13 @@ Interpreter execution role has no permission policies.
 With `vertex` set, the task offers Gemini on Google Vertex AI in one Google
 Cloud project and location that the Installation owns; no Workspace input
 can change either. With `vertex.audience`, the task exchanges a signed AWS
-`GetCallerIdentity` proof for a Google token at Google STS, and optionally
+`GetCallerIdentity` proof for a Google token at Google STS (the global
+endpoint, or the regional endpoint of `vertex.sts_location`), and optionally
 impersonates `vertex.service_account`, so no Google key is stored. The
 module's `vertex_attribute_condition` output limits the pool provider to
 sessions of the task role in its partition and account. Federation from
-AWS GovCloud has not been verified against a live Google STS exchange
-(POA&M-42). Workspaces may also store service-account keys as Credentials,
+AWS GovCloud is verified from an assumed-role session, not yet from the task
+role (POA&M-42). Workspaces may also store service-account keys as Credentials,
 with or without an audience, unless the Installation Policy turns stored keys
 off. Access tokens are held only in
 process memory and are added only to requests for the Installation's project

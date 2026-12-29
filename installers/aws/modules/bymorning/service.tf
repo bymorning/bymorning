@@ -46,6 +46,7 @@ locals {
     var.vertex == null ? {} : merge(
       { BYMORNING_VERTEX_PROJECT = var.vertex.project, BYMORNING_VERTEX_LOCATION = var.vertex.location },
       var.vertex.audience == null ? {} : { BYMORNING_VERTEX_AUDIENCE = var.vertex.audience },
+      var.vertex.sts_location == null ? {} : { BYMORNING_VERTEX_STS_LOCATION = var.vertex.sts_location },
       var.vertex.service_account == null ? {} : { BYMORNING_VERTEX_SERVICE_ACCOUNT = var.vertex.service_account },
     ),
   )

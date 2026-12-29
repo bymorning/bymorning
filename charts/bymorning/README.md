@@ -78,7 +78,7 @@ For Azure (AKS with workload identity), set `STORAGE_PROVIDER: azure-blob`, `STO
 (`podLabels`). [Environment reference](https://bymorning.ai/docs/deploy/environment) lists every variable and rule.
 
 To offer Google Vertex AI, add `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` to `config`. Add
-`BYMORNING_VERTEX_AUDIENCE` (and optionally `BYMORNING_VERTEX_SERVICE_ACCOUNT`) to federate the pod's AWS identity,
+`BYMORNING_VERTEX_AUDIENCE` (and optionally `BYMORNING_VERTEX_STS_LOCATION` and `BYMORNING_VERTEX_SERVICE_ACCOUNT`) to federate the pod's AWS identity,
 with `AWS_REGION` set, instead of storing keys; the [AWS installer](../../installers/aws#google-vertex-ai) describes the pool provider and its
 attribute condition.
 

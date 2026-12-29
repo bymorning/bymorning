@@ -408,6 +408,7 @@ describe("Vertex AI", () => {
         ...installed,
         BYMORNING_VERTEX_AUDIENCE: audience,
         BYMORNING_VERTEX_SERVICE_ACCOUNT: serviceAccount,
+        BYMORNING_VERTEX_STS_LOCATION: "us-west1",
         AWS_REGION: "us-gov-west-1",
       },
       Effect.gen(function* () {
@@ -421,10 +422,11 @@ describe("Vertex AI", () => {
         expect({ project: token.project, location: token.location }).toEqual({ project, location })
         const request = google.requests[0]
         assert(request?.type === "federation")
-        expect({ audience: request.audience, serviceAccount: request.serviceAccount }).toEqual({
-          audience,
-          serviceAccount,
-        })
+        expect({
+          audience: request.audience,
+          serviceAccount: request.serviceAccount,
+          stsLocation: request.stsLocation,
+        }).toEqual({ audience, serviceAccount, stsLocation: "us-west1" })
         expect(request.subject.region).toBe("us-gov-west-1")
         // The AWS identity is read when the source exchanges it, not when the request is built.
         expect(awsReads).toBe(0)
@@ -467,6 +469,14 @@ describe("Vertex Installation settings", () => {
     ).toBe("us-gov-east-1")
   })
 
+  test("exchange at the global STS endpoint unless an STS location names a region", async () => {
+    const federated = { ...installed, BYMORNING_VERTEX_AUDIENCE: audience, AWS_REGION: "us-gov-west-1" }
+    expect((await decoded(federated))?.federation).not.toHaveProperty("stsLocation")
+    expect(
+      (await decoded({ ...federated, BYMORNING_VERTEX_STS_LOCATION: " us-west1 " }))?.federation?.stsLocation,
+    ).toBe("us-west1")
+  })
+
   test("[SEC-VERTEX-05] refuse a partial or invalid set", async () => {
     const cases: ReadonlyArray<readonly [Record<string, string>, string]> = [
       [{ BYMORNING_VERTEX_PROJECT: project }, "BYMORNING_VERTEX_LOCATION"],
@@ -479,6 +489,20 @@ describe("Vertex Installation settings", () => {
       [
         { ...installed, BYMORNING_VERTEX_AUDIENCE: audience, BYMORNING_VERTEX_SERVICE_ACCOUNT: "someone@gmail.com" },
         "BYMORNING_VERTEX_SERVICE_ACCOUNT",
+      ],
+      [{ ...installed, BYMORNING_VERTEX_STS_LOCATION: "us-west1" }, "BYMORNING_VERTEX_AUDIENCE"],
+      // Only a single region has a regional STS endpoint, and the value builds its host.
+      [
+        { ...installed, BYMORNING_VERTEX_AUDIENCE: audience, BYMORNING_VERTEX_STS_LOCATION: "us" },
+        "BYMORNING_VERTEX_STS_LOCATION",
+      ],
+      [
+        {
+          ...installed,
+          BYMORNING_VERTEX_AUDIENCE: audience,
+          BYMORNING_VERTEX_STS_LOCATION: "us-west1.attacker.example",
+        },
+        "BYMORNING_VERTEX_STS_LOCATION",
       ],
       // A federation never signs for a default Region.
       [{ ...installed, BYMORNING_VERTEX_AUDIENCE: audience }, "AWS_REGION"],

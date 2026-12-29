@@ -4,12 +4,13 @@
  * identity through workload identity federation (Google STS, then IAM
  * Credentials when a service account is impersonated).
  *
- * Every endpoint is a constant: the JWT grant always posts to
+ * Every endpoint is fixed: the JWT grant always posts to
  * `oauth2.googleapis.com` (a key's `token_uri` is never read), the exchange to
- * `sts.googleapis.com`, impersonation to `iamcredentials.googleapis.com`, and
- * the signed AWS proof names the library's fixed regional AWS STS URL. No
- * setting, Workspace input, or key field can send a signed assertion or AWS
- * proof anywhere else.
+ * `sts.googleapis.com` or, with an STS location, to that validated region's
+ * `sts.<region>.rep.googleapis.com`, impersonation to
+ * `iamcredentials.googleapis.com`, and the signed AWS proof names the
+ * library's fixed regional AWS STS URL. No setting, Workspace input, or key
+ * field can send a signed assertion or AWS proof anywhere else.
  *
  * This module is the only cache. A token is reused while it is more than
  * `refreshMargin` from expiry, and callers that arrive while an exchange is in
@@ -18,14 +19,22 @@
  */
 import { createHash } from "node:crypto"
 import { GoogleCredential } from "@bymorning/core/google-credential"
+import type { GoogleRegion } from "@bymorning/schema/google-location"
 import { Data, Effect, Redacted } from "effect"
 import { AwsClient, JWT } from "google-auth-library"
 
 /** OAuth scope for Vertex AI. */
 const scope = "https://www.googleapis.com/auth/cloud-platform"
 
-/** Google STS token exchange endpoint. */
-export const tokenURL = "https://sts.googleapis.com/v1/token"
+/**
+ * Google STS token exchange endpoint: the global one, or the regional one of a
+ * validated region. Data boundaries such as Assured Workloads ITAR cover only
+ * the regional endpoints.
+ */
+export const tokenURL = (stsLocation?: GoogleRegion) =>
+  stsLocation === undefined
+    ? "https://sts.googleapis.com/v1/token"
+    : `https://sts.${stsLocation}.rep.googleapis.com/v1/token`
 
 /** IAM Credentials impersonation endpoint for one validated service account. */
 export const impersonationURL = (serviceAccount: string) =>
@@ -98,7 +107,7 @@ const client = (request: GoogleCredential.Request) => {
     type: "external_account",
     audience: request.audience,
     subject_token_type: "urn:ietf:params:aws:token-type:aws4_request",
-    token_url: tokenURL,
+    token_url: tokenURL(request.stsLocation),
     ...(request.serviceAccount === undefined
       ? {}
       : { service_account_impersonation_url: impersonationURL(request.serviceAccount) }),

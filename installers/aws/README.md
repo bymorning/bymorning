@@ -198,6 +198,7 @@ vertex = {
   project         = "my-vertex-project"
   location        = "us-east4"
   audience        = "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-task"
+  sts_location    = "us-east4"
   service_account = "bymorning-vertex@my-vertex-project.iam.gserviceaccount.com"
 }
 ```
@@ -205,7 +206,9 @@ vertex = {
 With `audience`, the task federates its own role through Google workload identity federation, so no Google key is
 stored. Create the pool and an AWS provider in Google Cloud, and set the provider's attribute condition to the
 module's `vertex_attribute_condition` output. The condition admits only sessions of this task role in this partition
-and account; without it, any AWS principal that the provider trusts can get a Google token.
+and account; without it, any AWS principal that the provider trusts can get a Google token. With `sts_location`, a
+single Google Cloud region, the exchange uses that region's Security Token Service endpoint
+(`sts.<region>.rep.googleapis.com`) instead of the global `sts.googleapis.com`.
 
 ```bash
 gcloud iam workload-identity-pools providers create-aws aws-task --location=global --workload-identity-pool=bymorning --account-id=123456789012 --attribute-condition="$(terraform output -raw vertex_attribute_condition)"
@@ -221,15 +224,19 @@ A Workspace admin then enables the Google Vertex AI Provider in that Workspace's
 `enabled`); federation is not used until then. Workspaces can also store service-account keys, with or without
 `audience`, unless the Installation Policy turns stored keys off.
 
-Federation from AWS GovCloud has not been verified against a live Google STS exchange. Google does not document the
-`aws-us-gov` partition. Before relying on it, run one exchange from the GovCloud task role against a test pool.
+Federation from AWS GovCloud is verified from an assumed-role session, at the global and a regional STS endpoint, but
+not yet from the task role. Google does not document the `aws-us-gov` partition. Before relying on it, run one
+exchange from the GovCloud task role against a test pool.
 
 The task reaches the Vertex endpoint (`<region>-aiplatform.googleapis.com`, `aiplatform.<us|eu>.rep.googleapis.com`
-for a multi-region, or `aiplatform.googleapis.com` for `global`), `sts.googleapis.com`, `iamcredentials.googleapis.com` and `oauth2.googleapis.com` over HTTPS. Google offers no FIPS
+for a multi-region, or `aiplatform.googleapis.com` for `global`), `sts.googleapis.com` or
+`sts.<sts_location>.rep.googleapis.com`, `iamcredentials.googleapis.com` and `oauth2.googleapis.com` over HTTPS. Google offers no FIPS
 hostnames for these. For regulated data, route them over a private connection to your Google Cloud network, and keep
 the project in an Assured Workloads folder; the security review package lists what that takes. In an ITAR folder, set
-`location = "us"` and prefer leaving `service_account` unset, granting Vertex AI User to the principal set, so the task
-never calls IAM Credentials; confirm with Google which services your folder admits.
+`location = "us"` and `sts_location` to a US region, and leave `service_account` unset, granting Vertex AI User to the
+principal set: the [ITAR data boundary](https://docs.cloud.google.com/assured-workloads/docs/data-boundaries/itar)
+covers Vertex only at `aiplatform.us.rep.googleapis.com` and workload identity federation only at the regional STS
+endpoints, and does not list IAM Credentials.
 
 ## Upgrade
 

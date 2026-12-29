@@ -18,6 +18,7 @@ import {
   GoogleAudience,
   GoogleLocation,
   GoogleProject,
+  GoogleRegion,
   GoogleServiceAccount,
 } from "@bymorning/schema/google-location"
 import { makeGlobalNode, tags } from "@bymorning/util/effect/app-node"
@@ -31,6 +32,7 @@ export const settingNames = {
   location: "BYMORNING_VERTEX_LOCATION",
   audience: "BYMORNING_VERTEX_AUDIENCE",
   serviceAccount: "BYMORNING_VERTEX_SERVICE_ACCOUNT",
+  stsLocation: "BYMORNING_VERTEX_STS_LOCATION",
 } as const
 
 /** The Installation's Vertex configuration. */
@@ -42,6 +44,8 @@ export interface Settings {
     readonly audience: GoogleAudience
     /** Present when the federated identity impersonates a service account. */
     readonly serviceAccount?: GoogleServiceAccount
+    /** Present when the exchange uses the regional Security Token Service endpoint of this region instead of the global one. */
+    readonly stsLocation?: GoogleRegion
     /** The deployment's AWS Region, from `AWS_REGION` or `AWS_DEFAULT_REGION`, which the AWS proof is signed for. */
     readonly region: AwsRegion
   }
@@ -82,7 +86,14 @@ export const settings = Effect.gen(function* () {
   const location = yield* read(settingNames.location)
   const audience = yield* read(settingNames.audience)
   const serviceAccount = yield* read(settingNames.serviceAccount)
-  if (project === undefined && location === undefined && audience === undefined && serviceAccount === undefined)
+  const stsLocation = yield* read(settingNames.stsLocation)
+  if (
+    project === undefined &&
+    location === undefined &&
+    audience === undefined &&
+    serviceAccount === undefined &&
+    stsLocation === undefined
+  )
     return undefined
   if (project === undefined)
     return yield* new SettingsError({ setting: settingNames.project, reason: "is required with any Vertex setting" })
@@ -90,6 +101,8 @@ export const settings = Effect.gen(function* () {
     return yield* new SettingsError({ setting: settingNames.location, reason: "is required with any Vertex setting" })
   if (serviceAccount !== undefined && audience === undefined)
     return yield* new SettingsError({ setting: settingNames.audience, reason: "is required with a service account" })
+  if (stsLocation !== undefined && audience === undefined)
+    return yield* new SettingsError({ setting: settingNames.audience, reason: "is required with an STS location" })
   const base = {
     project: yield* decode(GoogleProject, settingNames.project, project, "must be a Google Cloud project ID"),
     location: yield* decode(GoogleLocation, settingNames.location, location, "must be a Google Cloud location"),
@@ -110,6 +123,16 @@ export const settings = Effect.gen(function* () {
             settingNames.serviceAccount,
             serviceAccount,
             "must be a user-managed service account email",
+          ),
+        }),
+    ...(stsLocation === undefined
+      ? {}
+      : {
+          stsLocation: yield* decode(
+            GoogleRegion,
+            settingNames.stsLocation,
+            stsLocation,
+            "must be a single Google Cloud region",
           ),
         }),
   }
@@ -154,6 +177,8 @@ export type Request =
       readonly type: "federation"
       readonly audience: GoogleAudience
       readonly serviceAccount?: GoogleServiceAccount
+      /** The regional Security Token Service endpoint to exchange at; the global endpoint when absent. */
+      readonly stsLocation?: GoogleRegion
       readonly subject: Subject
     }
 

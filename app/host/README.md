@@ -50,7 +50,8 @@ resolves to the default. The default is a string and is part of the document, so
 documents reference `WEB_SEARCH_GATEWAY_URL` this way, with the default `off`.
 
 `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` offer Google Vertex AI in that project and location;
-`BYMORNING_VERTEX_AUDIENCE` (a workload identity pool provider) adds federation of the deployment's AWS identity, and
+`BYMORNING_VERTEX_AUDIENCE` (a workload identity pool provider) adds federation of the deployment's AWS identity,
+`BYMORNING_VERTEX_STS_LOCATION` a Google Cloud region whose regional STS endpoint the exchange uses, and
 `BYMORNING_VERTEX_SERVICE_ACCOUNT` a service account to impersonate. The AWS installer sets them from `vertex`.
 
 ### Image-owned; do not override
@@ -84,7 +85,8 @@ Effect `ConfigError` naming the variable instead.
 - `BYMORNING_DATA_DIR` is ignored in production: the Plugin cache lives under the system temporary directory.
 - The `BYMORNING_VERTEX_*` settings are all unset, or `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` are
   both set. Each must be a Google Cloud project ID, a Vertex location, a workload identity pool provider audience, or a
-  user-managed service account email, and `BYMORNING_VERTEX_SERVICE_ACCOUNT` needs `BYMORNING_VERTEX_AUDIENCE`.
+  user-managed service account email, or a single Google Cloud region, and `BYMORNING_VERTEX_SERVICE_ACCOUNT` and
+  `BYMORNING_VERTEX_STS_LOCATION` need `BYMORNING_VERTEX_AUDIENCE`.
   `BYMORNING_VERTEX_AUDIENCE` also needs `AWS_REGION` or `AWS_DEFAULT_REGION`: federation never signs for a default
   Region.
 - `BYMORNING_EVALUATION`, when set, is exactly `true` or `false`. Anything else refuses startup. See

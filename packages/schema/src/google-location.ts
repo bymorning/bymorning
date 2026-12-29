@@ -14,6 +14,18 @@ export const GoogleLocation = Schema.String.check(
 /** Google Cloud location the Installation configures for Vertex AI. */
 export type GoogleLocation = typeof GoogleLocation.Type
 
+/**
+ * A single Google Cloud region such as `us-west1`: never `global` or a
+ * multi-region. Names the regional Security Token Service endpoint a
+ * federation exchanges at.
+ */
+export const GoogleRegion = Schema.String.check(Schema.isPattern(/^[a-z]+-[a-z]+[1-9][0-9]*$/u)).pipe(
+  brand("GoogleRegion"),
+)
+
+/** A single Google Cloud region. */
+export type GoogleRegion = typeof GoogleRegion.Type
+
 /** Google Cloud project ID: 6 to 30 lowercase letters, digits, or hyphens, starting with a letter. */
 export const GoogleProject = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/u)).pipe(
   brand("GoogleProject"),

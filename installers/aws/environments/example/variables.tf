@@ -76,6 +76,7 @@ variable "vertex" {
     project         = string
     location        = string
     audience        = optional(string)
+    sts_location    = optional(string)
     service_account = optional(string)
   })
   default = null

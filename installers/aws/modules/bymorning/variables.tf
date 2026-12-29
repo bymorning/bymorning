@@ -108,11 +108,12 @@ variable "web_search" {
 }
 
 variable "vertex" {
-  description = "Offer Gemini on Google Vertex AI. project and location are the Google Cloud project and location every Workspace uses. Set audience (the workload identity pool provider) to federate the task role, and service_account to impersonate a service account. Workspaces may also store service-account keys unless the Installation Policy turns them off. Null offers no Vertex."
+  description = "Offer Gemini on Google Vertex AI. project and location are the Google Cloud project and location every Workspace uses. Set audience (the workload identity pool provider) to federate the task role, sts_location (a single Google Cloud region) to exchange at that region's Security Token Service endpoint instead of the global one, and service_account to impersonate a service account. Workspaces may also store service-account keys unless the Installation Policy turns them off. Null offers no Vertex."
   type = object({
     project         = string
     location        = string
     audience        = optional(string)
+    sts_location    = optional(string)
     service_account = optional(string)
   })
   default = null
@@ -131,6 +132,10 @@ variable "vertex" {
   validation {
     condition     = try(var.vertex.service_account, null) == null || (try(var.vertex.audience, null) != null && can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9]\\.iam\\.gserviceaccount\\.com$", var.vertex.service_account)))
     error_message = "vertex.service_account must be a user-managed service account email, and needs vertex.audience."
+  }
+  validation {
+    condition     = try(var.vertex.sts_location, null) == null || (try(var.vertex.audience, null) != null && can(regex("^[a-z]+-[a-z]+[1-9][0-9]*$", var.vertex.sts_location)))
+    error_message = "vertex.sts_location must be a single Google Cloud region such as us-west1, and needs vertex.audience."
   }
 }
 

@@ -1166,6 +1166,9 @@ export const layerWith = (publisher?: MutationPublisher, coordinator?: State.Coo
                   ...(settings.federation.serviceAccount === undefined
                     ? {}
                     : { serviceAccount: settings.federation.serviceAccount }),
+                  ...(settings.federation.stsLocation === undefined
+                    ? {}
+                    : { stsLocation: settings.federation.stsLocation }),
                   subject: { type: "aws", region, credential: () => awsCredential.resolve(region) },
                 })
                 .pipe(Effect.mapError(() => new AuthorizationError({ cause: "Google federation unavailable" })))

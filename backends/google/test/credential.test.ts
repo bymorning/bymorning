@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto"
 import { AwsRegion } from "@bymorning/schema/aws-region"
-import { GoogleAudience, GoogleServiceAccount } from "@bymorning/schema/google-location"
+import { GoogleAudience, GoogleRegion, GoogleServiceAccount } from "@bymorning/schema/google-location"
 import { GoogleCredential } from "@bymorning/core/google-credential"
 import { Effect, Exit, Redacted } from "effect"
 import { gaxios } from "google-auth-library"
@@ -58,7 +58,9 @@ const serviceAccount = GoogleServiceAccount.make("vertex-caller@acme-itar.iam.gs
 const region = AwsRegion.make("us-gov-west-1")
 const aws = () => Effect.succeed({ accessKeyId: "ASIAEXAMPLE", secretAccessKey: "secret", sessionToken: "session" })
 
-const federation = (extra: { serviceAccount?: GoogleServiceAccount } = {}): GoogleCredential.Request => ({
+const federation = (
+  extra: { serviceAccount?: GoogleServiceAccount; stsLocation?: GoogleRegion } = {},
+): GoogleCredential.Request => ({
   type: "federation",
   audience,
   ...extra,
@@ -84,7 +86,7 @@ test("federation without a service account uses the STS token and never calls IA
   respond = () => json({ access_token: "ya29.sts", expires_in: 3600, token_type: "Bearer" })
   const token = await mint(make(), federation())
   expect(Redacted.value(token.token)).toBe("ya29.sts")
-  expect(sent.map(({ url }) => url)).toEqual([tokenURL])
+  expect(sent.map(({ url }) => url)).toEqual(["https://sts.googleapis.com/v1/token"])
   const body = new URLSearchParams(sent[0]?.body)
   expect(body.get("audience")).toBe(audience)
   expect(body.get("subject_token_type")).toBe("urn:ietf:params:aws:token-type:aws4_request")
@@ -98,14 +100,22 @@ test("federation without a service account uses the STS token and never calls IA
   expect(proof.headers.find(({ key }) => key === "x-goog-cloud-target-resource")?.value).toBe(audience)
 })
 
+test("[SEC-VERTEX-10] federation with an STS location exchanges only at that region's STS endpoint", async () => {
+  respond = () => json({ access_token: "ya29.regional", expires_in: 3600, token_type: "Bearer" })
+  const token = await mint(make(), federation({ stsLocation: GoogleRegion.make("us-west1") }))
+  expect(Redacted.value(token.token)).toBe("ya29.regional")
+  expect(sent.map(({ url }) => url)).toEqual(["https://sts.us-west1.rep.googleapis.com/v1/token"])
+  expect(new URLSearchParams(sent[0]?.body).get("audience")).toBe(audience)
+})
+
 test("federation with a service account impersonates it through IAM Credentials", async () => {
   respond = ({ url }) =>
-    url === tokenURL
+    url === tokenURL()
       ? json({ access_token: "ya29.sts", expires_in: 3600, token_type: "Bearer" })
       : json({ accessToken: "ya29.iam", expireTime: new Date(Date.now() + 3600_000).toISOString() })
   const token = await mint(make(), federation({ serviceAccount }))
   expect(Redacted.value(token.token)).toBe("ya29.iam")
-  expect(sent.map(({ url }) => url)).toEqual([tokenURL, impersonationURL(serviceAccount)])
+  expect(sent.map(({ url }) => url)).toEqual([tokenURL(), impersonationURL(serviceAccount)])
   expect(impersonationURL(serviceAccount)).toBe(
     "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/vertex-caller@acme-itar.iam.gserviceaccount.com:generateAccessToken",
   )
@@ -129,12 +139,12 @@ test("callers share one exchange in flight and reuse its token until near expiry
 
   // A token within the refresh margin is exchanged again on the next call.
   respond = ({ url }) =>
-    url === tokenURL
+    url === tokenURL()
       ? json({ access_token: "ya29.sts", expires_in: 3600, token_type: "Bearer" })
       : json({ accessToken: "ya29.short", expireTime: new Date(Date.now() + 60_000).toISOString() })
   await mint(source, federation({ serviceAccount }))
   await mint(source, federation({ serviceAccount }))
-  expect(sent.filter(({ url }) => url === tokenURL)).toHaveLength(3)
+  expect(sent.filter(({ url }) => url === tokenURL())).toHaveLength(3)
 })
 
 test("[SEC-VERTEX-08] a refused exchange fails closed, caches nothing, and the next call exchanges again", async () => {

@@ -88,12 +88,14 @@ These settings offer Google Vertex AI. The project and location bind every Works
 | `BYMORNING_VERTEX_PROJECT` | Google Cloud project ID. Required with any Vertex setting. |
 | `BYMORNING_VERTEX_LOCATION` | Vertex location, such as `us-east4`, `us`, `eu`, or `global`. Required with any Vertex setting. |
 | `BYMORNING_VERTEX_AUDIENCE` | Workload identity pool provider: `//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`. Turns on federation of the deployment's AWS identity. |
+| `BYMORNING_VERTEX_STS_LOCATION` | A single Google Cloud region, such as `us-west1`. The exchange uses that region's Security Token Service endpoint, `sts.<region>.rep.googleapis.com`, instead of the global `sts.googleapis.com`. Needs `BYMORNING_VERTEX_AUDIENCE`. |
 | `BYMORNING_VERTEX_SERVICE_ACCOUNT` | Service account email to impersonate after the exchange. Needs `BYMORNING_VERTEX_AUDIENCE`. |
 
 The server refuses to start with a partial or invalid set and names the variable, not its value.
 
 - Federation signs its proof with the deployment's AWS credential chain for `AWS_REGION`, or `AWS_DEFAULT_REGION` when that is unset. With `BYMORNING_VERTEX_AUDIENCE` one of them is required; there is no default Region, and the server refuses to start without one. Only AWS identities can federate.
-- In GovCloud, the pool provider's attribute condition must match `arn:aws-us-gov:sts::` ARNs. Limit it to the deployment's role. Federation from GovCloud has not been verified against a live Google STS exchange; verify one exchange before relying on it.
+- In GovCloud, the pool provider's attribute condition must match `arn:aws-us-gov:sts::` ARNs. Limit it to the deployment's role. Federation from GovCloud is verified from an assumed-role session, not yet from an ECS task role; verify one exchange from the deployment's role before relying on it.
+- An Assured Workloads ITAR data boundary covers workload identity federation only at the regional STS endpoints, so set `BYMORNING_VERTEX_STS_LOCATION` to a US region. It does not list IAM Credentials, so leave `BYMORNING_VERTEX_SERVICE_ACCOUNT` unset and grant the Vertex role to the federated principal.
 - Workspaces can upload service-account keys whether or not `BYMORNING_VERTEX_AUDIENCE` is set. The Installation Policy setting `"google": { "keys": "off" }` turns stored keys off and leaves federation working.
 - A Workspace admin enables the Provider (Provider Activation `enabled`) before federation is used.
 
