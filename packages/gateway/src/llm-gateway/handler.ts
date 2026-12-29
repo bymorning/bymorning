@@ -31,7 +31,8 @@ const invoke = Effect.fn("LLMGatewayHandler.invoke")(function* (
   const actor = yield* CurrentActor
   const reservation = yield* CurrentReservation
   const budget = yield* CurrentBudget
-  const email = yield* memberEmail(actor)
+  // Read at most once, and only if the Gateway sends Amazon Bedrock request metadata.
+  const email = yield* Effect.cached(memberEmail(yield* Account.Service, actor))
   return respond(
     yield* gateway.invoke({
       protocol,
@@ -39,7 +40,7 @@ const invoke = Effect.fn("LLMGatewayHandler.invoke")(function* (
       workspaceID: actor.properties.workspaceID,
       // Usage accounting is attributed to the authenticated caller principal.
       principal: principal(actor),
-      ...(email === undefined ? {} : { email }),
+      email,
       // Settlement failure after a committed Provider reply is an accounting
       // defect, never a caller-facing error.
       settle: (amount) => reservation.settle(amount).pipe(Effect.orDie),
@@ -52,14 +53,12 @@ const invoke = Effect.fn("LLMGatewayHandler.invoke")(function* (
  * A member caller's account email, for Amazon Bedrock request metadata. A Service Account has none,
  * and an unreadable account leaves it out: attribution never blocks inference.
  */
-const memberEmail = (actor: Actor.Caller) =>
+const memberEmail = (accounts: Account.Interface, actor: Actor.Caller) =>
   actor.type !== "user"
     ? Effect.succeed(undefined)
-    : Account.Service.use((accounts) =>
-        accounts.get(new AccountActor({ type: "account", properties: { accountID: actor.properties.accountID } })).pipe(
-          Effect.map((profile) => profile.email ?? undefined),
-          Effect.orElseSucceed(() => undefined),
-        ),
+    : accounts.get(new AccountActor({ type: "account", properties: { accountID: actor.properties.accountID } })).pipe(
+        Effect.map((profile) => profile.email ?? undefined),
+        Effect.orElseSucceed(() => undefined),
       )
 
 const respond = (reply: LLMGateway.Reply) =>

@@ -5,7 +5,7 @@ import { ModelResolver } from "@bymorning/core/model-resolver"
 import type { Plugin } from "@bymorning/core/plugin"
 import { Routing } from "@bymorning/core/routing"
 import { Usage } from "@bymorning/core/usage"
-import { BedrockMetadata } from "@bymorning/core/provider/bedrock-metadata"
+import { Provider } from "@bymorning/core/provider"
 import type { LLMGateway } from "@bymorning/schema/llm-gateway"
 import type { Model as ModelSchema } from "@bymorning/schema/model"
 import type { Principal } from "@bymorning/schema/usage"
@@ -206,8 +206,8 @@ export interface JudgeInput {
   readonly workspaceID: Workspace.ID
   /** Caller principal the judge's inference usage is attributed to. */
   readonly principal: Principal
-  /** The member's email for Bedrock request metadata; Service Accounts have none. */
-  readonly email?: string | undefined
+  /** Reads the member's email for Bedrock request metadata, only when the judge is on Converse. */
+  readonly email?: Effect.Effect<string | undefined>
   readonly protocol: LLMGateway.Protocol
   readonly requestID: () => Effect.Effect<string>
   readonly reserve: (
@@ -250,12 +250,15 @@ export const judge =
           destination,
           system: request.system,
           prompt: request.prompt,
-          metadata: BedrockMetadata.make({
-            requestID,
-            workspaceID: input.workspaceID,
-            principal: input.principal,
-            email: input.email,
-          }),
+          metadata:
+            destination.runtimeModel.route.protocol === "bedrock-converse"
+              ? Provider.BedrockMetadata.make({
+                  requestID,
+                  workspaceID: input.workspaceID,
+                  principal: input.principal,
+                  email: input.email === undefined ? undefined : yield* input.email,
+                })
+              : {},
         })
         if (reply.tokens === undefined) return { text: reply.text }
         const { cost } = yield* usage.record({

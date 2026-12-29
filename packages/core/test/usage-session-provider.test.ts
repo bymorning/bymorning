@@ -52,6 +52,7 @@ const fixture = (
     const calls = yield* Ref.make<ReadonlyArray<string>>([])
     const started = yield* Deferred.make<void>()
     const sent = yield* Ref.make<ReadonlyArray<Provider.StreamInput>>([])
+    const emailReads = yield* Ref.make(0)
     const add = (value: string) => Ref.update(calls, (items) => [...items, value])
     const hooks = Layer.effect(Plugin.Hooks.Service, Effect.gen(function* () {
       const hooks = yield* Plugin.Hooks.Service
@@ -82,7 +83,7 @@ const fixture = (
       Layer.mock(Database.Service, {
         use: ((name: string) =>
           name === "Usage.accountEmail" && email !== undefined
-            ? Effect.succeed([{ email }])
+            ? Ref.update(emailReads, (count) => count + 1).pipe(Effect.as([{ email }]))
             : Effect.die("Unexpected persistence")) as Database.Interface["use"],
       }),
       // These cases never exhaust or persist spend. Any Budget store access is an unexpected path.
@@ -97,7 +98,7 @@ const fixture = (
       Layer.succeed(Actor.Binding.Service, { workspaceID, accountID, userID, role: "admin" as const }),
       Layer.mock(UserService, { select: () => Effect.succeed(actor) }),
     )))
-    return { events, calls, started, sent, layer }
+    return { events, calls, started, sent, emailReads, layer }
   })
 
 describe("Usage.sessionProviderLayer", () => {
@@ -122,9 +123,13 @@ describe("Usage.sessionProviderLayer", () => {
       const provider = yield* Provider.Service
       yield* provider.stream(converse).pipe(Stream.runDrain)
       yield* provider.stream(input).pipe(Stream.runDrain)
+      yield* provider.stream(converse).pipe(Stream.runDrain)
     }).pipe(Effect.provide(current.layer))
     const [event] = yield* Ref.get(current.events)
-    const [bedrockCall, otherCall] = yield* Ref.get(current.sent)
+    const [bedrockCall, otherCall, laterCall] = yield* Ref.get(current.sent)
+    // The email is read once for the member graph, not on every Session step.
+    expect(yield* Ref.get(current.emailReads)).toBe(1)
+    expect((laterCall?.providerOptions as { requestMetadata?: Record<string, string> } | undefined)?.requestMetadata?.bymorning_email).toBe("member@example.com")
     expect(bedrockCall?.providerOptions).toEqual({
       requestMetadata: {
         bymorning_request_id: event?.id,

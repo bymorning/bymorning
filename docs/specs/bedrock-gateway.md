@@ -319,7 +319,7 @@ Bedrock's model invocation log names the task role as the caller of every
 request. So that each record names the member or Service Account it was for,
 every request ByMorning sends to `bedrock-runtime` carries Bedrock request
 metadata, which Bedrock writes to the record's top-level `requestMetadata`
-field (`packages/core/src/provider/bedrock-metadata.ts`):
+field (`Provider.BedrockMetadata`):
 
 | Key | Value |
 | :- | :- |
@@ -339,6 +339,10 @@ field (`packages/core/src/provider/bedrock-metadata.ts`):
   `:_@$#=/+,-.`. A value outside that set, such as an email with an apostrophe,
   is left out rather than altered, and the request still goes. A failed email
   lookup is also left out.
+- The email is read only for a request that carries metadata. The Gateway reads
+  it at most once per caller request, and not for other Providers or Mantle. A
+  Session's member graph reads it once and reuses it for five minutes; a failed
+  read is not reused.
 - `bedrock-mantle` and CountTokens take none.
 
 ## Inputs, outputs, and typed failures

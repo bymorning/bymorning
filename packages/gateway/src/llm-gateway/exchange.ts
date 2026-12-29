@@ -8,7 +8,7 @@ import { Sse } from "./sse.js"
 import { Headers, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http"
 import { ModelResolver } from "@bymorning/core/model-resolver"
 import { Catalog as CoreCatalog } from "@bymorning/core/catalog"
-import { BedrockMetadata } from "@bymorning/core/provider/bedrock-metadata"
+import { Provider } from "@bymorning/core/provider"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../llm-gateway.js"
 import {
@@ -163,7 +163,7 @@ export const layer = Layer.effect(
           HttpClientRequest.setHeaders({
             accept: input.request.stream ? "application/vnd.amazon.eventstream" : "application/json",
             // Signed with the request, as Bedrock requires.
-            [BedrockMetadata.header]: JSON.stringify(input.metadata),
+            [Provider.BedrockMetadata.header]: JSON.stringify(input.metadata),
           }),
           HttpClientRequest.bodyUint8Array(new TextEncoder().encode(JSON.stringify(prepared.body)), "application/json"),
         )

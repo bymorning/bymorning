@@ -11,7 +11,7 @@ import { Model } from "./model.js"
 import type { Principal } from "@bymorning/schema/usage"
 import { Workspace } from "@bymorning/schema/workspace"
 import { and, asc, desc, eq, gt, gte, isNull, lt, lte, or, sql } from "drizzle-orm"
-import { Array, Context, DateTime, Effect, Layer, Option, Schema, Stream } from "effect"
+import { Array, Context, DateTime, Duration, Effect, Exit, Layer, Option, Schema, Stream } from "effect"
 import { SecureRandom } from "effect/crypto"
 import {
   AccountTable,
@@ -170,10 +170,7 @@ export const providerLayer = Layer.effect(
   }),
 )
 
-/**
- * The member's account email, read as Account.get reads it, or undefined when it cannot be read;
- * attribution never blocks inference.
- */
+/** The member's account email, read as Account.get reads it. */
 const accountEmail = (database: Database.Interface, accountID: AccountActor["properties"]["accountID"]) =>
   database
     .use("Usage.accountEmail", (db) =>
@@ -192,10 +189,10 @@ const accountEmail = (database: Database.Interface, accountID: AccountActor["pro
         .orderBy(desc(AuthTable.timeUpdated), desc(AuthTable.id))
         .limit(1),
     )
-    .pipe(
-      Effect.map((rows) => rows[0]?.email ?? undefined),
-      Effect.orElseSucceed(() => undefined),
-    )
+    .pipe(Effect.map((rows) => rows[0]?.email ?? undefined))
+
+/** How long the Session graph reuses a member's email for Bedrock request metadata. */
+const emailLifetime = Duration.minutes(5)
 
 /** Session-only Provider decorator: admits and accounts for one physical inference attempt. */
 export const sessionProviderLayer = Layer.effect(
@@ -208,6 +205,11 @@ export const sessionProviderLayer = Layer.effect(
     const users = yield* User.Service
     const binding = yield* Actor.Binding.Service
     const budget = yield* Budget.Service
+    // Read once for this member graph and reused for emailLifetime, so Session steps do not query it.
+    // A failed read is not kept, and leaves the email out: attribution never blocks inference.
+    const email = yield* Effect.cachedWithTTL(accountEmail(database, binding.accountID), (exit) =>
+      Exit.isSuccess(exit) ? emailLifetime : Duration.zero,
+    )
     return Provider.Service.of({
       get: provider.get,
       list: provider.list,
@@ -290,7 +292,7 @@ export const sessionProviderLayer = Layer.effect(
                           requestID,
                           workspaceID: actor.properties.workspaceID,
                           principal: { type: "user", userID: actor.properties.userID },
-                          email: yield* accountEmail(database, binding.accountID),
+                          email: yield* email.pipe(Effect.orElseSucceed(() => undefined)),
                           sessionID: input.context.sessionID,
                         }),
                       },
