@@ -58,7 +58,9 @@ application carries the version from the root `package.json`
   `invoke`, fields InvokeModel does not accept (server tools, unsupported betas and the fields they enable,
   `fallbacks`, and similar) are removed rather than refused, the `x-bymorning-dropped-fields` reply header names them,
   and top-level automatic caching becomes an explicit breakpoint on the last block. Other caller formats and
-  non-Claude Bedrock models still use the translation. Adds `@smithy/eventstream-codec`.
+  non-Claude Bedrock models still use the translation. Adds `@smithy/eventstream-codec`. Azure installations that
+  attached the documented Bedrock web-identity policy need `bedrock:InvokeModel` added beside
+  `bedrock:InvokeModelWithResponseStream` for non-streamed Claude requests; the bundled AWS stacks already grant it.
 - The bundled model catalog moves to the models.dev body observed 2026-12-28 (was 2026-09-03). New Models include
   GPT-6, Claude Sonnet 5.5 and 5.6, Claude Opus 5.5 and 5.6, Claude Haiku 5.5, and Gemini 4, with their Bedrock and
   OpenCode Zen rows. Prices follow the source (for example GPT-5.6). Visible differences:
