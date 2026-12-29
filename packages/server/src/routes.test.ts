@@ -1145,6 +1145,7 @@ const cookieNode = makeGlobalNode({
               ? expiredAttempt
               : loginSession,
         ),
+      derive: () => Redacted.make(new Uint8Array(32)),
     }),
   ),
 })
