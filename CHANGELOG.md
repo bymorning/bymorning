@@ -130,6 +130,10 @@ application carries the version from the root `package.json`
 - The security test report lists the image check for `/config` and counts 131 numbered checks; it still said 121
   after `SEC-OAUTH-01` and `SEC-INST-08` were added. The `/config` check is `SEC-IMG-14`, because `SEC-IMG-13` was
   retired in 1.3.1 and an ID is never reused.
+- The security test report lists `SEC-CRYPT-03` and `SEC-CRYPT-04` as live checks (#95). It called them retired,
+  but the AWS backend has run them since 1.3.1. The AWS check that names only the configured key ARN to KMS Decrypt
+  shared `SEC-CRYPT-11` with the backend contract check and is now `SEC-CRYPT-15`. The report counts 134 numbered
+  checks.
 
 ### Security
 
