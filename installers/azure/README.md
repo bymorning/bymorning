@@ -334,10 +334,10 @@ all for a commercial Region.
    ```
 
 3. Attach this permission policy. The Gateway calls Bedrock Runtime `ConverseStream`
-   (`POST /model/<id>/converse-stream`) for every Bedrock model, which IAM authorizes as
-   `bedrock:InvokeModelWithResponseStream`; `Converse` and `ConverseStream` are API operation names, not
-   IAM actions, and the Gateway never calls the non-streaming `Converse`. Anthropic Messages requests for
-   Claude go to `InvokeModel` (`POST /model/<id>/invoke`), which IAM authorizes as `bedrock:InvokeModel`, or
+   (`POST /model/<id>/converse-stream`) for every Bedrock model except Anthropic Messages requests for Claude.
+   IAM authorizes `ConverseStream` as `bedrock:InvokeModelWithResponseStream`; `Converse` and `ConverseStream`
+   are API operation names, not IAM actions, and the Gateway never calls the non-streaming `Converse`.
+   Anthropic Messages requests for Claude go by default to `InvokeModel` (`POST /model/<id>/invoke`), which IAM authorizes as `bedrock:InvokeModel`, or
    `InvokeModelWithResponseStream` when streamed. Token counts (`/v1/messages/count_tokens`) for Claude call
    CountTokens on the foundation model, which IAM authorizes as `bedrock:CountTokens`
    (`bedrock-mantle:CountTokens` with `BEDROCK_CLAUDE_TRANSPORT=mantle`). Cross-Region
@@ -364,7 +364,8 @@ all for a commercial Region.
 
    Models the catalog serves through Bedrock Mantle (`bedrock-mantle.<region>.api.aws`, `/v1/responses`),
    and Claude when `BEDROCK_CLAUDE_TRANSPORT=mantle` (`/anthropic/v1/messages`), additionally need
-   `bedrock-mantle:CreateInference` on `arn:<partition>:bedrock-mantle:<region>:<account>:project/default`.
+   `bedrock-mantle:CreateInference`, and `bedrock-mantle:CountTokens` for Claude's token counts, on
+   `arn:<partition>:bedrock-mantle:<region>:<account>:project/default`.
 
 4. Regenerate the overlay with the component and apply:
 
@@ -391,6 +392,40 @@ Region comes from `AWS_REGION`. The session model picker hides models released m
 (for example `us.anthropic.claude-haiku-4-5-20251001-v1:0`) is enabled on the Models page but may not be offered in
 the picker. Your IAM policy must allow every model you enable. The catalog has no `us.` profile for Nova Micro; use
 `amazon.nova-micro-v1:0`.
+
+**Claude transport.** Anthropic Messages requests for Claude (Claude Code's `/v1/messages`) go to `InvokeModel` by
+default. Add `BEDROCK_CLAUDE_TRANSPORT=mantle` to the `bymorning-env` literals to send them, and their token counts, to
+Bedrock Mantle instead; any value other than `invoke` or `mantle` refuses startup. Mantle has no FIPS hostname, so in
+GovCloud these requests leave the FIPS boundary, and Bedrock model invocation logging does not record them. The role
+then also needs the `bedrock-mantle` actions above.
+
+## Google Vertex AI
+
+Gemini on Vertex AI is offered as the Google Vertex AI Provider when the `bymorning-env` literals set
+`BYMORNING_VERTEX_PROJECT` (a Google Cloud project ID) and `BYMORNING_VERTEX_LOCATION` (such as `us-east4`, `us`, or
+`global`). Every Workspace uses that one project and location. Without them Vertex is not offered; a partial or
+invalid set refuses startup.
+
+- **Keys only.** With just the two settings, a Workspace admin (or a member, for their own Connection) uploads a
+  service-account JSON key in the Console. The key is stored as a Credential and exchanged only at
+  `oauth2.googleapis.com`. The Installation Policy's `google: { keys: "off" }` hides stored keys and never uses them.
+- **Federation (no stored Google key).** Also set `BYMORNING_VERTEX_AUDIENCE` to the workload identity pool provider
+  (`//iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`). The
+  Gateway federates its AWS identity, so this needs the `bedrock-web-identity` component above (the
+  `bedrock-api-key` component gives it no AWS identity) and its `AWS_REGION`. In Google Cloud, create an AWS provider
+  for the role's account and set its attribute condition to admit only that role's sessions:
+  `assertion.arn.startsWith('arn:<partition>:sts::<account>:assumed-role/<role name>/')`. Optionally set
+  `BYMORNING_VERTEX_SERVICE_ACCOUNT` to a service account to impersonate (grant it Vertex AI User, and the role's
+  principal set Workload Identity User on it; otherwise grant Vertex AI User to the principal set), and
+  `BYMORNING_VERTEX_STS_LOCATION` to a single Google Cloud region to exchange at `sts.<region>.rep.googleapis.com`
+  instead of `sts.googleapis.com`, which an Assured Workloads ITAR data boundary requires. Both need
+  `BYMORNING_VERTEX_AUDIENCE`. Federation is used once a Workspace admin enables the Provider (Provider Activation
+  `enabled`). Keys and federation can be offered together.
+
+The Gateway reaches the Vertex endpoint (`<region>-aiplatform.googleapis.com`, `aiplatform.<us|eu>.rep.googleapis.com`
+for a multi-region, or `aiplatform.googleapis.com` for `global`), the STS endpoint, `iamcredentials.googleapis.com`, and
+`oauth2.googleapis.com` over HTTPS; allow them through your egress firewall. Google publishes no FIPS hostnames for
+these endpoints (POA&M-41).
 
 ## First sign-in
 
@@ -556,6 +591,9 @@ keys:
 | `SETUP_TOKEN`         | Setup token you choose instead of a generated one                                                     |
 | `LOGIN_BANNER`        | System use notification acknowledged before sign-in                                                   |
 | `TLS_CERT`, `TLS_KEY` | PEM listener certificate and key (both or neither). Then switch probes and backend protocol to HTTPS. |
+| `OAUTH_CLIENTS` | Configured Clients, as a JSON array of `{ "id": "ocl_...", "name": "...", "redirectUris": ["..."] }`: OAuth clients that may ask for `scope=api` and act as the member on the Protocol API. Public, so a ConfigMap literal. Removing a client withdraws API access from its grants for good. |
+| `BEDROCK_CLAUDE_TRANSPORT` | `invoke` (default) or `mantle`; see Amazon Bedrock. |
+| `BYMORNING_VERTEX_*` | Google Vertex AI; see Google Vertex AI. |
 
 ### Release evidence
 
