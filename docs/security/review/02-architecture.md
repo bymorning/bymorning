@@ -135,8 +135,8 @@ endpoint, or the regional endpoint of `vertex.sts_location`), and optionally
 impersonates `vertex.service_account`, so no Google key is stored. The
 module's `vertex_attribute_condition` output limits the pool provider to
 sessions of the task role in its partition and account. Federation from
-AWS GovCloud is verified from an assumed-role session, not yet from the task
-role (POA&M-42). Workspaces may also store service-account keys as Credentials,
+AWS GovCloud is verified from the ECS task role and from an assumed-role
+session. Workspaces may also store service-account keys as Credentials,
 with or without an audience, unless the Installation Policy turns stored keys
 off. Access tokens are held only in
 process memory and are added only to requests for the Installation's project

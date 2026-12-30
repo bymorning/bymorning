@@ -23,8 +23,8 @@ application carries the version from the root `package.json`
   uses them, and leaves federation working; the Console's Installation Policy page sets it with the Allow stored Google
   service-account keys switch. The AWS installer takes `vertex` and outputs the pool provider's
   `vertex_attribute_condition`. Google publishes no FIPS hostnames for these endpoints (POA&M-41), and federation from
-  AWS GovCloud is verified from an assumed-role session but not yet from an ECS task role (POA&M-42). New security
-  checks `SEC-VERTEX-01` to `SEC-VERTEX-10`.
+  AWS GovCloud is verified from an ECS task role and an assumed-role session. New security checks `SEC-VERTEX-01` to
+  `SEC-VERTEX-10`.
 
   **Rolling back.** Earlier images cannot decode a stored Vertex key Credential. Once one is saved, an earlier image
   fails every read of all the Credentials it is visible to, such as listing Integrations: for the whole Workspace when
