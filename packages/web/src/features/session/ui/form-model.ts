@@ -84,6 +84,7 @@ export type FormItemMetadata = {
   canGoBack?: boolean | undefined
   nextLabel?: string | undefined
   navigation?: { actionKey?: unknown; backValue?: unknown } | undefined
+  input?: unknown
 }
 
 /** A raw form item as delivered by the server; the projection input. */
@@ -108,6 +109,16 @@ export type FormAuthorization = {
   readonly acceptValue: string
 }
 
+/** A permission approval reduced to its two decisions, with the request it approves. */
+export type FormApproval = {
+  readonly summary: string
+  /** The call's arguments, already formatted for display. */
+  readonly input?: string | undefined
+  readonly actionKey: string
+  readonly allowValue: string
+  readonly denyValue: string
+}
+
 /** Everything the generic form view renders, projected from a raw form item by the session form
  controller. The view reads only these derived values so it stays independent of form metadata. */
 export type FormViewModel = {
@@ -119,6 +130,7 @@ export type FormViewModel = {
   readonly sections: ReadonlyArray<FormSection>
   readonly choicePresentation: "select" | "cards" | "search"
   readonly authorization?: FormAuthorization | undefined
+  readonly approval?: FormApproval | undefined
   /** Field key that renders with a folder icon (the OpenAPI document path). */
   readonly projectPathField?: string | undefined
   readonly canGoBack: boolean

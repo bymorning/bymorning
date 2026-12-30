@@ -263,7 +263,12 @@ carries one, through the Config or MCP server routes; it may keep or remove
 them. A request carrying both the
 cookie and a bearer token is refused. A Tool that requires
 interactive approval is not implicitly authorized for external Tool Gateway
-execution. LLM Gateway requests reserve spend against the Workspace and caller
+execution. An administrator may opt a Workspace in to inbound MCP approvals,
+within the Installation Policy's cap. The member then approves one call at a
+time in a browser Form (`web`) or in the MCP client's own form (`client`).
+The rules and mode are checked again after the answer. A Gateway-only
+token cannot answer the browser Form, but a Configured Client's `api` token
+can, so `web` trusts such a client as `client` does (SEC-MCPASK). LLM Gateway requests reserve spend against the Workspace and caller
 and pass the Limiter before any Provider exchange.
 
 Security-relevant control-plane mutations require the admin Role at the HTTP

@@ -18,7 +18,10 @@ export function FormView(props: {
   readonly onBack?: () => void
   readonly onCancel: () => void
 }): JSX.Element {
-  const [state, setState] = createStore({ validationError: undefined as string | undefined })
+  const [state, setState] = createStore({
+    validationError: undefined as string | undefined,
+    decision: undefined as "allow" | "deny" | undefined,
+  })
   const pending = () => props.pendingAction !== undefined
   const setAnswer = (key: string, value: FormFieldValue | undefined) => {
     setState("validationError", undefined)
@@ -45,7 +48,21 @@ export function FormView(props: {
       <header data-slot="form-view-header">
         <h2 id={`form-title-${props.item.id}`}>{props.item.title}</h2>
       </header>
-      <Show when={props.item.authorization === undefined}>
+      <Show when={props.item.approval}>
+        {(approval) => (
+          <div data-slot="form-view-approval">
+            <p>{approval().summary}</p>
+            <Show when={approval().input}>
+              {(input) => (
+                <pre data-slot="form-view-approval-input" aria-label="Arguments" tabindex="0">
+                  {input()}
+                </pre>
+              )}
+            </Show>
+          </div>
+        )}
+      </Show>
+      <Show when={props.item.authorization === undefined && props.item.approval === undefined}>
         <fieldset disabled={pending()}>
           <legend class="sr-only">{props.item.title}</legend>
           <div data-slot="form-view-scroll">
@@ -95,46 +112,75 @@ export function FormView(props: {
         </Show>
       </div>
       <div data-slot="form-view-actions" role="group" aria-label="Form response">
-        <Button type="button" variant="outline" disabled={pending()} onClick={props.onCancel}>
-          {props.pendingAction === "cancel" ? "Cancelling…" : "Cancel"}
-        </Button>
         <Show
-          when={props.item.authorization}
+          when={props.item.approval}
           fallback={
             <>
-              <Show when={props.item.canGoBack}>
-                <Button type="button" variant="outline" disabled={pending()} onClick={() => props.onBack?.()}>
-                  {props.pendingAction === "back" ? "Going back…" : "Back"}
-                </Button>
-              </Show>
-              <Button type="submit" variant="primary" disabled={pending()}>
-                {props.pendingAction === "submit" ? "Submitting…" : props.item.submitLabel}
+              <Button type="button" variant="outline" disabled={pending()} onClick={props.onCancel}>
+                {props.pendingAction === "cancel" ? "Cancelling…" : "Cancel"}
               </Button>
+              <Show
+                when={props.item.authorization}
+                fallback={
+                  <>
+                    <Show when={props.item.canGoBack}>
+                      <Button type="button" variant="outline" disabled={pending()} onClick={() => props.onBack?.()}>
+                        {props.pendingAction === "back" ? "Going back…" : "Back"}
+                      </Button>
+                    </Show>
+                    <Button type="submit" variant="primary" disabled={pending()}>
+                      {props.pendingAction === "submit" ? "Submitting…" : props.item.submitLabel}
+                    </Button>
+                  </>
+                }
+              >
+                {(authorization) => (
+                  <Button
+                    as="a"
+                    href={authorization().url}
+                    target="_blank"
+                    rel="noreferrer"
+                    variant="primary"
+                    aria-disabled={pending()}
+                    onClick={(event: MouseEvent) => {
+                      if (pending()) {
+                        event.preventDefault()
+                        return
+                      }
+                      props.set(authorization().externalKey, true)
+                      props.set(authorization().actionKey, authorization().acceptValue)
+                      props.onSubmit()
+                    }}
+                  >
+                    {props.pendingAction === "submit" ? "Authorizing…" : "Authorize"}
+                    <span class="sr-only">, opens in a new tab</span>
+                  </Button>
+                )}
+              </Show>
             </>
           }
         >
-          {(authorization) => (
-            <Button
-              as="a"
-              href={authorization().url}
-              target="_blank"
-              rel="noreferrer"
-              variant="primary"
-              aria-disabled={pending()}
-              onClick={(event: MouseEvent) => {
-                if (pending()) {
-                  event.preventDefault()
-                  return
-                }
-                props.set(authorization().externalKey, true)
-                props.set(authorization().actionKey, authorization().acceptValue)
-                props.onSubmit()
-              }}
-            >
-              {props.pendingAction === "submit" ? "Authorizing…" : "Authorize"}
-              <span class="sr-only">, opens in a new tab</span>
-            </Button>
-          )}
+          {(approval) => {
+            // Each button is the whole answer: it sets the decision and submits it.
+            const decide = (decision: "allow" | "deny") => {
+              if (pending()) return
+              setState("decision", decision)
+              props.set(approval().actionKey, decision === "allow" ? approval().allowValue : approval().denyValue)
+              props.onSubmit()
+            }
+            const submitting = (decision: "allow" | "deny") =>
+              props.pendingAction === "submit" && state.decision === decision
+            return (
+              <>
+                <Button type="button" variant="outline" disabled={pending()} onClick={() => decide("deny")}>
+                  {submitting("deny") ? "Denying…" : "Deny"}
+                </Button>
+                <Button type="button" variant="primary" disabled={pending()} onClick={() => decide("allow")}>
+                  {submitting("allow") ? "Allowing…" : "Allow once"}
+                </Button>
+              </>
+            )
+          }}
         </Show>
       </div>
     </form>

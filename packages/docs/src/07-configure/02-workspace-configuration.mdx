@@ -58,7 +58,7 @@ The response is resolved rather than a byte-for-byte copy of the submitted JSON.
 | `permissions`   | Client-writable, defaults to `[]` | Ordered Workspace Permission rules.                                        |
 | `plugins`       | Client-writable, optional         | Ordered server plugin source and selector operations.                      |
 | `tool_output`   | Client-writable, optional         | Model-visible Tool output line and byte limits.                            |
-| `mcp`           | Client-writable, optional         | Outbound MCP server definitions.                                           |
+| `mcp`           | Client-writable, optional         | Outbound MCP server definitions and inbound MCP approvals (`mcp.inbound`, administrators only). |
 | `websearch`     | Client-writable, optional         | Default web-search provider selection or explicit disablement.             |
 | `code_interpreter` | Client-writable, optional      | Explicit code-execution implementation selection.                          |
 | `gateway`       | Client-writable, optional         | Workspace-wide inference models and RPM and TPM activity caps.             |

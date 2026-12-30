@@ -2,6 +2,7 @@ export * as Installation from "./installation.js"
 export * as InstallationSchema from "./installation.js"
 
 import { Schema } from "effect"
+import { ConfigMCP } from "./config/mcp.js"
 import { HostPattern, matchesHost } from "./host-pattern.js"
 import * as Provider from "./provider.js"
 import { WebSearch as WebSearchSchema } from "./websearch.js"
@@ -70,6 +71,33 @@ export const Google = Schema.Struct({
 export interface Google extends Schema.Schema.Type<typeof Google> {}
 
 /**
+ * Installation-wide inbound MCP restriction. `approvals` is the most a Workspace may choose for an inbound MCP call to
+ * a Tool set to Ask, in the order off, web, client: `web` refuses `client`, and `off` refuses approvals altogether.
+ */
+export const Mcp = Schema.Struct({
+  approvals: Schema.optionalKey(ConfigMCP.InboundApprovals),
+})
+
+/** Installation-wide inbound MCP restriction. */
+export interface Mcp extends Schema.Schema.Type<typeof Mcp> {}
+
+/** Order of `mcp.inbound.approvals`, least to most trust in the caller. */
+const approvalRank = { off: 0, web: 1, client: 2 } as const
+
+/** The Workspace's inbound MCP approvals, capped at the Installation's limit. */
+export const inboundApprovals = (
+  workspace: ConfigMCP.InboundApprovals | undefined,
+  limit: ConfigMCP.InboundApprovals | undefined,
+): ConfigMCP.InboundApprovals => {
+  const chosen = workspace ?? "off"
+  return limit !== undefined && approvalRank[chosen] > approvalRank[limit] ? limit : chosen
+}
+
+/** Whether the Installation's limit admits a Workspace choice of inbound MCP approvals. */
+export const admitsApprovals = (policy: Pick<Policy, "mcp">, approvals: ConfigMCP.InboundApprovals): boolean =>
+  inboundApprovals(approvals, policy.mcp?.approvals) === approvals
+
+/**
  * Deployment Admission: the outbound hosts that may be authenticated with the
  * deployment's own cloud identity. A host outside it is never signed with that
  * identity, whatever a Workspace configures.
@@ -98,6 +126,7 @@ export const Policy = Schema.Struct({
   invitations: Schema.optionalKey(Invitations),
   deployment: Schema.optionalKey(Deployment),
   google: Schema.optionalKey(Google),
+  mcp: Schema.optionalKey(Mcp),
 })
 
 /** Installation Policy: the Installation-owned mandatory restriction document. */

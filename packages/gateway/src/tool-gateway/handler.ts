@@ -37,6 +37,8 @@ export const handle = Effect.fn("ToolGateway.handle")(function* (request: HttpSe
     const wrappedOutputs = new Set<string>()
     const elicitation = new URL(webRequest.url).searchParams.get("elicitation")
     const override = elicitation === "model" || elicitation === "browser" ? elicitation : undefined
+    // Opt-in: some clients advertise elicitation.url but do not show URL elicitations to their user.
+    const browserAsURL = elicitation === "url"
     const state = createRequestStateCodec<{
       readonly id: string
       readonly tool: string
@@ -82,6 +84,7 @@ export const handle = Effect.fn("ToolGateway.handle")(function* (request: HttpSe
               round: requestState.round,
               mode: requestState.mode as Member.Pending["mode"],
               ...(response === undefined ? {} : { response }),
+              wait: BROWSER_WAIT,
             }),
           )
           const original = definitions.find((definition) => definition.name === requestState.tool)
@@ -94,7 +97,7 @@ export const handle = Effect.fn("ToolGateway.handle")(function* (request: HttpSe
                   original?.outputSchema as never,
                 )
               : server.projectCallToolResult(
-                  renderResult(outcome.result, false) as never,
+                  renderResult(outcome.result, wrappedOutputs.has(requestState.tool)) as never,
                   original?.outputSchema as never,
                 )
           ) as never
@@ -129,11 +132,20 @@ export const handle = Effect.fn("ToolGateway.handle")(function* (request: HttpSe
               round: requestState.round,
               mode: requestState.mode as Member.Pending["mode"],
               ...(response === undefined ? {} : { response }),
+              wait: BROWSER_WAIT,
             })
         ).pipe(
           Effect.flatMap((outcome): Effect.Effect<any, Tool.Error | Member.RequestError | Member.NotFoundError> => {
             if (outcome.status === "pending") {
-              if (outcome.mode === "form" || outcome.mode === "url") {
+              // With ?elicitation=url a browser round goes to the client as a URL elicitation when it can show
+              // one, so the client, not the model, puts the link in front of the member.
+              const browserURL =
+                outcome.mode === "browser" && browserAsURL && capabilities(context).url
+                  ? new URL(outcome.url!, webRequest.url).toString()
+                  : undefined
+              // A retry that comes back still waiting has already shown the link: the model resumes from here.
+              const repeated = requestState !== undefined && requestState.round === outcome.round
+              if (outcome.mode === "form" || outcome.mode === "url" || (browserURL !== undefined && !repeated)) {
                 const key = "input"
                 const request = outcome.request
                 return Effect.promise(() =>
@@ -153,17 +165,14 @@ export const handle = Effect.fn("ToolGateway.handle")(function* (request: HttpSe
                       requestState: token,
                       inputRequests: {
                         [key]:
-                          outcome.mode === "url" ||
-                          outcome.mode === "browser" ||
-                          (outcome.mode === "model" && request.mode === "url")
-                            ? inputRequired.elicitUrl({
-                                message: request.message,
-                                url: outcome.mode === "browser" ? outcome.url! : (request as any).url,
-                              })
-                            : inputRequired.elicit({
-                                message: request.message,
-                                requestedSchema: formSchema(request) as never,
-                              }),
+                          browserURL !== undefined
+                            ? inputRequired.elicitUrl({ message: browserMessage(request), url: browserURL })
+                            : outcome.mode === "url"
+                              ? inputRequired.elicitUrl({ message: request.message, url: (request as any).url })
+                              : inputRequired.elicit({
+                                  message: request.message,
+                                  requestedSchema: formSchema(request) as never,
+                                }),
                       },
                     }),
                   ),
@@ -253,13 +262,37 @@ const pendingResult = (
         content: [
           {
             type: "text" as const,
-            text: outcome.mode === "browser" ? `Continue in your browser: ${url}` : outcome.request.message,
+            text: outcome.mode === "browser" ? browserInstructions(url!, continuation) : outcome.request.message,
           },
         ],
         structuredContent: pending,
       }
     }),
   )
+
+/**
+ * How long one retry or mcp_resume call waits on a browser Form before it reports the call as still pending. It
+ * stays under the 60 second request timeout that MCP clients commonly use.
+ */
+const BROWSER_WAIT = "45 seconds"
+
+/** The short prompt a client shows before it opens a browser round. The Form itself shows the details. */
+const browserMessage = (request: Tool.ElicitInput) => `${request.title}\n\nOpen ByMorning to answer.`
+
+/**
+ * What a model reads when it must send the member to a browser Form. The link goes on its own line so it is not
+ * wrapped into the surrounding text, and the model learns that it cannot answer for the member.
+ */
+const browserInstructions = (url: string, continuation: string) =>
+  [
+    "This call is waiting for the user to answer in ByMorning. You cannot answer it for them.",
+    "",
+    "Ask the user to open this link and answer there:",
+    url,
+    "",
+    "When the user says they are done, call mcp_resume with this continuation and no response:",
+    continuation,
+  ].join("\n")
 
 const errorResult = (error: unknown) => ({
   content: [{ type: "text" as const, text: error instanceof Error ? error.message : "Tool execution failed" }],
@@ -268,7 +301,13 @@ const errorResult = (error: unknown) => ({
 
 const resumeDefinition = {
   name: "mcp_resume",
-  description: "Resume a pending ByMorning Tool elicitation.",
+  description: [
+    "Resume a ByMorning Tool call that returned a pending result. Pass its continuation.",
+    'For a call waiting in the browser (mode "browser"), call this after the user says they answered, without a',
+    "response: only the user can answer there. If it returns pending again, the user has not answered yet.",
+    'For a question relayed to you (mode "model"), ask the user and pass their answer as response.',
+    "A continuation expires 10 minutes after the call started.",
+  ].join(" "),
   inputSchema: {
     type: "object",
     properties: {

@@ -1,4 +1,4 @@
-import { Context, Deferred, Effect, Exit, Fiber, Layer, Schema, Semaphore } from "effect"
+import { Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Option, Schema, Semaphore } from "effect"
 import type { User } from "@bymorning/schema/user"
 import type { Workspace } from "@bymorning/schema/workspace"
 import { CallID, type Snapshot } from "@bymorning/core/tool"
@@ -40,6 +40,11 @@ export interface ResumeInput {
   /** The signed presentation selected for the pending round. */
   readonly mode?: Pending["mode"]
   readonly response?: Tool.ElicitResult
+  /**
+   * How long a browser round waits for its Form before it reports the round as still pending. Without it the
+   * resume waits until the Form settles or the invocation expires.
+   */
+  readonly wait?: Duration.Input
 }
 
 export type Pending = {
@@ -99,15 +104,25 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
           },
         } as Snapshot
       })
-      const authorize = (request: Tool.PermissionRequest) =>
-        Effect.gen(function* () {
-          const permissions = (yield* config.get).permissions
-          const effects = request.resources.map(
-            (resource) => Permission.evaluate(request.action, resource, permissions).effect,
-          )
-          if (effects.some((effect) => effect !== "allow"))
-            return yield* new Tool.Error({ message: `Permission denied: ${request.action}` })
-        })
+      /** The strictest effect over the request's resources under the current Workspace rules. */
+      const decide = (request: Tool.PermissionRequest) =>
+        config.get.pipe(
+          Effect.map(({ permissions }) => {
+            const effects = request.resources.map(
+              (resource) => Permission.evaluate(request.action, resource, permissions).effect,
+            )
+            return effects.includes("deny") ? "deny" : effects.includes("ask") ? "ask" : "allow"
+          }),
+        )
+      /** Admit an earlier assertion again: `ask` passes only if the member approved it during this call. */
+      const authorize = (admission: Admission) =>
+        decide(admission.request).pipe(
+          Effect.flatMap((effect) =>
+            effect === "allow" || (effect === "ask" && admission.approved)
+              ? Effect.void
+              : Effect.fail(denied(admission.request)),
+          ),
+        )
       const reauthorize = (entry: Entry) => Effect.forEach(entry.admissions, authorize, { discard: true })
 
       const call = Effect.fn("ToolGateway.call")((input: CallInput) =>
@@ -133,54 +148,99 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                 const fiber = yield* Effect.gen(function* () {
                   const prepared = yield* snapshot
                   const definitions = new Map(prepared.definitions.map((definition) => [definition.name, definition]))
+                  /**
+                   * Hold the call pending on one elicitation round. An approval (`approval` set) is answered by
+                   * the member: in the client's own form only when the Workspace trusts clients with approvals
+                   * (`native`) and this one supports forms, otherwise in a browser Form here. Never by the model,
+                   * so `mode: "model"` does not apply to it. A client with Protocol API access can reply to the
+                   * browser Form through the API, so for such a client the browser Form is trusted like `native`.
+                   */
+                  const elicit = (
+                    request: Tool.ElicitInput,
+                    approval?: { readonly request: Tool.PermissionRequest; readonly native: boolean },
+                  ) =>
+                    Effect.gen(function* () {
+                      const response = yield* Deferred.make<Tool.ElicitResult>()
+                      const previous = entry.advance
+                      entry.advance = yield* Deferred.make<Outcome | Tool.Error | RequestError>()
+                      entry.response = response
+                      entry.round++
+                      entry.claimed = false
+                      entry.withdrawn = undefined
+                      const mode =
+                        approval === undefined
+                          ? selectMode(request, input.capabilities, input.mode)
+                          : approval.native && input.mode !== "browser" && input.capabilities?.form
+                            ? "form"
+                            : "browser"
+                      const formID = mode === "browser" ? Form.ID.create() : undefined
+                      entry.formID = formID
+                      const pending = {
+                        status: "pending" as const,
+                        id,
+                        round: entry.round,
+                        request,
+                        mode,
+                        ...(mode === "browser" && formID !== undefined
+                          ? { url: `/w/${workspaceID}/form/${formID}` }
+                          : mode === "url"
+                            ? { url: (request as Extract<Tool.ElicitInput, { readonly mode: "url" }>).url }
+                            : {}),
+                      }
+                      entry.pending = pending
+                      yield* Deferred.succeed(previous, pending)
+                      if (formID !== undefined) {
+                        const form =
+                          approval === undefined
+                            ? browserForm(formID, request)
+                            : approvalForm(formID, approval.request, input)
+                        return yield* forms.ask(form).pipe(
+                          Effect.tap(() => reauthorize(entry)),
+                          Effect.map((state): Tool.ElicitResult => {
+                            if (state.status === "cancelled") return { action: entry.withdrawn ?? "cancel" }
+                            const action = state.answer[BrowserAction]
+                            if (action === "decline") return { action: "decline" }
+                            if (approval !== undefined) return { action: "accept", answer: { [ApprovalKey]: "accept" } }
+                            const answer = { ...state.answer }
+                            delete answer[BrowserAction]
+                            if (request.mode === "url") delete answer[BrowserURL]
+                            return { action: "accept", answer }
+                          }),
+                          Effect.mapError((error) => new Tool.Error({ message: error.message, error })),
+                        )
+                      }
+                      return yield* Deferred.await(response)
+                    })
                   const context = {
                     caller: { type: "gateway", userID },
                     id: id as CallID,
                     progress: () => Effect.void,
                     permission: (request: Tool.PermissionRequest) =>
-                      authorize(request).pipe(Effect.tap(() => Effect.sync(() => entry.admissions.push(request)))),
-                    elicit: (request: Tool.ElicitInput) =>
                       Effect.gen(function* () {
-                        const response = yield* Deferred.make<Tool.ElicitResult>()
-                        const previous = entry.advance
-                        entry.advance = yield* Deferred.make<Outcome | Tool.Error | RequestError>()
-                        entry.response = response
-                        entry.round++
-                        entry.claimed = false
-                        const mode = selectMode(request, input.capabilities, input.mode)
-                        const formID = mode === "browser" ? Form.ID.create() : undefined
-                        entry.formID = formID
-                        const pending = {
-                          status: "pending" as const,
-                          id,
-                          round: entry.round,
-                          request,
-                          mode,
-                          ...(mode === "browser" && formID !== undefined
-                            ? { url: `/w/${workspaceID}/form/${formID}` }
-                            : mode === "url"
-                              ? { url: (request as Extract<Tool.ElicitInput, { readonly mode: "url" }>).url }
-                              : {}),
+                        const effect = yield* decide(request)
+                        if (effect === "deny") return yield* denied(request)
+                        if (effect === "ask") {
+                          // Opt-in: with approvals off, an Ask fails closed as it always has.
+                          const approvals = (yield* config.get).mcp?.inbound?.approvals ?? "off"
+                          if (approvals === "off") return yield* denied(request)
+                          const reply = yield* elicit(approvalRequest(request, input), {
+                            request,
+                            native: approvals === "client",
+                          })
+                          if (reply.action !== "accept" || reply.answer[ApprovalKey] !== "accept")
+                            return yield* denied(request)
+                          // The mode may have changed while the approval waited. This call's fiber alone opens
+                          // rounds, so the current pending round is the one just answered.
+                          const now = (yield* config.get).mcp?.inbound?.approvals ?? "off"
+                          if (now === "off" || (entry.pending?.mode === "form" && now !== "client"))
+                            return yield* denied(request)
                         }
-                        entry.pending = pending
-                        yield* Deferred.succeed(previous, pending)
-                        if (formID !== undefined) {
-                          return yield* forms.ask(browserForm(formID, request)).pipe(
-                            Effect.tap(() => reauthorize(entry)),
-                            Effect.map((state): Tool.ElicitResult => {
-                              if (state.status === "cancelled") return { action: "cancel" }
-                              const action = state.answer[BrowserAction]
-                              if (action === "decline") return { action: "decline" }
-                              const answer = { ...state.answer }
-                              delete answer[BrowserAction]
-                              if (request.mode === "url") delete answer[BrowserURL]
-                              return { action: "accept", answer }
-                            }),
-                            Effect.mapError((error) => new Tool.Error({ message: error.message, error })),
-                          )
-                        }
-                        return yield* Deferred.await(response)
+                        const admission = { request, approved: effect === "ask" }
+                        // The rules may have changed while the approval waited.
+                        yield* authorize(admission)
+                        entry.admissions.push(admission)
                       }),
+                    elicit: (request: Tool.ElicitInput) => elicit(request),
                   } as Tool.Context
                   const result = yield* prepared.execute({
                     call: { type: "tool-call", id: id as CallID, name: input.tool, input: input.input },
@@ -221,10 +281,24 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                   return Effect.succeed(
                     Effect.fail(new RequestError({ message: "Invocation presentation mode does not match" })),
                   )
-                // A browser Form is the only settlement authority. The retry merely
-                // observes its retained execution; its payload is deliberately ignored.
-                if (entry.pending.mode === "browser")
-                  return Effect.succeed(Deferred.await(entry.advance).pipe(Effect.flatMap(toOutcome)))
+                // A browser Form is the only authority that can accept (its reply route admits the member's
+                // cookie and Protocol API tokens, never a Gateway-only token). A retry observes its retained
+                // execution and ignores an accept. It can still withdraw: a decline or cancel (the member
+                // refused the client's URL prompt) cancels the Form, so the round does not wait for it.
+                if (entry.pending.mode === "browser") {
+                  const pending = entry.pending
+                  const settled = Deferred.await(entry.advance)
+                  const observe = (
+                    input.wait === undefined
+                      ? Effect.map(settled, Option.some)
+                      : Effect.timeoutOption(settled, input.wait)
+                  ).pipe(Effect.flatMap(Option.match({ onNone: () => Effect.succeed(pending), onSome: toOutcome })))
+                  const action = input.response?.action
+                  if ((action !== "decline" && action !== "cancel") || entry.formID === undefined)
+                    return Effect.succeed(observe)
+                  entry.withdrawn = action
+                  return forms.cancel(entry.formID).pipe(Effect.ignore, Effect.as(observe))
+                }
                 // Claim this round before releasing the member lock. Concurrent
                 // retries observe the same retained advance rather than applying
                 // a second answer to this (or a later) elicitation.
@@ -307,9 +381,19 @@ interface Entry {
   formID?: Form.ID
   /** One model/native reply has claimed the current pending round. */
   claimed?: boolean
+  /** How the client withdrew from the current browser round, which cancelled its Form. */
+  withdrawn?: "decline" | "cancel"
   timer?: ReturnType<typeof setTimeout>
-  readonly admissions: Tool.PermissionRequest[]
+  readonly admissions: Admission[]
 }
+
+/** A permission assertion this call passed, and whether the member approved it (an `ask`). */
+interface Admission {
+  readonly request: Tool.PermissionRequest
+  readonly approved: boolean
+}
+
+const denied = (request: Tool.PermissionRequest) => new Tool.Error({ message: `Permission denied: ${request.action}` })
 
 const toOutcome = (outcome: Outcome | Tool.Error | RequestError) =>
   outcome instanceof Tool.Error || outcome instanceof RequestError ? Effect.fail(outcome) : Effect.succeed(outcome)
@@ -367,4 +451,64 @@ const browserForm = (id: Form.ID, input: Tool.ElicitInput): Form.CreateInput => 
         )
       : [{ key: BrowserURL, type: "external" as const, url: input.url, title: input.message }]),
   ] as Form.Fields,
+})
+
+const ApprovalKey = "decision"
+const approvalOptions = [
+  { value: "accept", label: "Allow once" },
+  { value: "decline", label: "Deny" },
+]
+const APPROVAL_INPUT_LIMIT = 2_000
+
+/** What the approval is for: the action, its resources, and the MCP Tool that asserted it when that differs. */
+const approvalSummary = (request: Tool.PermissionRequest, call: CallInput) => {
+  const scope = request.resources.every((resource) => resource === "*") ? "" : ` on ${request.resources.join(", ")}`
+  const via = call.tool === request.action ? "" : ` The call came through ${call.tool}.`
+  return `The Workspace asks before ${request.action}${scope} runs.${via} Allow once approves this call only.`
+}
+
+/**
+ * The call's arguments, indented and bounded. A cut says how much is hidden, so the member knows they approve
+ * arguments they have not seen in full.
+ */
+const approvalInput = (call: CallInput) => {
+  const json = JSON.stringify(call.input ?? {}, null, 2) ?? "{}"
+  if (json.length <= APPROVAL_INPUT_LIMIT) return json
+  const count = (value: number) => value.toLocaleString("en-US")
+  const notice = `[Truncated: showing the first ${count(APPROVAL_INPUT_LIMIT)} of ${count(json.length)} characters.]`
+  return `${json.slice(0, APPROVAL_INPUT_LIMIT)}\n\n${notice}`
+}
+
+/**
+ * One approval, asked in the client's own form. A required decision, so a client cannot settle it by accepting an
+ * empty form unseen.
+ */
+const approvalRequest = (request: Tool.PermissionRequest, call: CallInput): Tool.ElicitInput => ({
+  mode: "form",
+  title: `Allow ${request.action}?`,
+  message: `${approvalSummary(request, call)}\n\nArguments:\n${approvalInput(call)}`,
+  fields: [{ key: ApprovalKey, type: "string", title: "Decision", required: true, options: approvalOptions }],
+})
+
+/** The same approval as a browser Form, for clients without form elicitation. */
+const approvalForm = (id: Form.ID, request: Tool.PermissionRequest, call: CallInput): Form.CreateInput => ({
+  id,
+  title: `Allow ${request.action}?`,
+  metadata: {
+    kind: "mcp-permission",
+    action: request.action,
+    resources: request.resources,
+    tool: call.tool,
+    input: approvalInput(call),
+  },
+  fields: [
+    {
+      key: BrowserAction,
+      type: "string",
+      title: "Decision",
+      description: approvalSummary(request, call),
+      required: true,
+      options: approvalOptions,
+    },
+  ],
 })

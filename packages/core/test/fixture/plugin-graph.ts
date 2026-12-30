@@ -52,7 +52,12 @@ export function supervisorGraph(
       get: Effect.sync(() => current.value),
       update: () => Effect.die("unused"),
       refresh: Effect.sync(() => current.value),
-      mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+      mcp: {
+        update: () => Effect.die("unused"),
+        put: () => Effect.die("unused"),
+        remove: () => Effect.die("unused"),
+        configure: () => Effect.die("unused"),
+      },
       modelPolicy: {
         reconcile: () => Effect.die("unused"),
         initialize: () => Effect.die("unused"),

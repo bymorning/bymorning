@@ -106,6 +106,7 @@ const expiredAttempt = WebCookie.Attempt.make({
 })
 let selectedWorkspace: Workspace.ID | undefined
 let selectedRole = "member" as UserSchema.Role
+let installationPolicy = Installation.empty
 let listedWorkspace: Workspace.ID | undefined
 let invitation: { readonly workspaceID: Workspace.ID; readonly input: UserSchema.InviteInput } | undefined
 let invitationFailure: "unavailable" | undefined
@@ -634,7 +635,7 @@ const installationNode = makeGlobalNode({
         revoke: () => Effect.die(new Error("unused")),
       },
       policy: {
-        get: Effect.succeed(Installation.empty),
+        get: Effect.sync(() => installationPolicy),
         update: () => Effect.die(new Error("unused")),
       },
       check: () => Effect.sync(() => selectedRole === "admin"),
@@ -703,6 +704,13 @@ const workspaceMapNode = WorkspaceMap.node({
             const servers = { ...current.mcp?.servers }
             delete servers[name]
             const value = Info.make({ ...current, mcp: { ...current.mcp, servers } })
+            outboundConfigs.set(workspaceID, value)
+            return value
+          }),
+        configure: (approvals) =>
+          Effect.sync(() => {
+            const current = readOutboundConfig()
+            const value = Info.make({ ...current, mcp: { ...current.mcp, inbound: { approvals } } })
             outboundConfigs.set(workspaceID, value)
             return value
           }),
@@ -1911,6 +1919,38 @@ describe("HTTP authentication admission", () => {
         ])
       } finally {
         selectedRole = "member"
+      }
+    }))
+
+  it("[SEC-MCPASK-11] lets administrators set inbound MCP approvals within the Installation Policy", () =>
+    withServer(async (baseURL) => {
+      const headers = { cookie: "__Host-bm_auth=abc", "content-type": "application/json", origin: "https://app.example" }
+      const url = `${baseURL}/api/mcp/inbound?workspace=${workspaceID}`
+      const put = (approvals: string) => fetch(url, { method: "PUT", headers, body: JSON.stringify({ approvals }) })
+      try {
+        outboundConfigs.set(workspaceID, Schema.decodeUnknownSync(Info)({}))
+        expect(await (await fetch(url, { headers })).json()).toEqual({ approvals: "off" })
+
+        // Members read the setting but cannot change it.
+        expect((await put("web")).status).toBe(403)
+
+        selectedRole = "admin"
+        const web = await put("web")
+        expect(web.status).toBe(200)
+        expect(await web.json()).toEqual({ approvals: "web" })
+        expect(outboundConfigs.get(workspaceID)?.mcp?.inbound).toEqual({ approvals: "web" })
+
+        // The Installation Policy caps the choice and is reported as the limit.
+        installationPolicy = { ...Installation.empty, mcp: { approvals: "web" } }
+        const client = await put("client")
+        expect(client.status).toBe(400)
+        expect(await client.text()).toContain("allows inbound MCP approvals up to web")
+        expect(outboundConfigs.get(workspaceID)?.mcp?.inbound).toEqual({ approvals: "web" })
+        expect(await (await fetch(url, { headers })).json()).toEqual({ approvals: "web", limit: "web" })
+        expect((await put("off")).status).toBe(200)
+      } finally {
+        selectedRole = "member"
+        installationPolicy = Installation.empty
       }
     }))
 

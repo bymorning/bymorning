@@ -1,5 +1,5 @@
 import { formNavigation } from "./form-navigation"
-import type { FormItem, FormViewModel } from "./ui/form-model"
+import type { FormApproval, FormItem, FormViewModel } from "./ui/form-model"
 
 /** Field keys the external-server wizard collapses into its settings disclosure. */
 const EXTERNAL_SERVER_ADVANCED_KEYS = ["auth", "clientID", "scope", "codemode"]
@@ -26,6 +26,7 @@ export function projectFormItem(item: FormItem): FormViewModel {
     external?.type === "external" && action?.type === "string"
       ? { url: external.url, externalKey: external.key, actionKey: action.key, acceptValue: "accept" }
       : undefined
+  const approval = metadata?.kind === "mcp-permission" ? permissionApproval(item) : undefined
 
   return {
     id: item.id,
@@ -48,6 +49,7 @@ export function projectFormItem(item: FormItem): FormViewModel {
           ? "cards"
           : "select",
     ...(authorization === undefined ? {} : { authorization }),
+    ...(approval === undefined ? {} : { approval }),
     ...(stage === "openapi" ? { projectPathField: "documentPath" } : {}),
     canGoBack: navigation !== undefined && metadata?.canGoBack === true,
     ...(metadata?.kind === "question" ? { answerRequired: true } : {}),
@@ -57,5 +59,24 @@ export function projectFormItem(item: FormItem): FormViewModel {
         : urlElicitation
           ? "Send response"
           : "Submit",
+  }
+}
+
+/** A gateway permission approval: one decision field with allow and deny options, and the call's arguments. */
+function permissionApproval(item: FormItem): FormApproval | undefined {
+  const decision = item.fields.find(
+    (field) =>
+      field.type === "string" &&
+      field.options?.some((option) => option.value === "accept") &&
+      field.options.some((option) => option.value === "decline"),
+  )
+  if (decision?.type !== "string" || item.fields.length !== 1) return
+  const input = item.metadata?.input
+  return {
+    summary: decision.description ?? "",
+    ...(typeof input === "string" ? { input } : {}),
+    actionKey: decision.key,
+    allowValue: "accept",
+    denyValue: "decline",
   }
 }

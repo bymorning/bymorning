@@ -195,7 +195,12 @@ function testLayer(state: TestState, outcome: "success" | "failure" | "stale") {
       toggle: () => Effect.die("unused"),
       setDefault: () => Effect.die("unused"),
     },
-    mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+    mcp: {
+      update: () => Effect.die("unused"),
+      put: () => Effect.die("unused"),
+      remove: () => Effect.die("unused"),
+      configure: () => Effect.die("unused"),
+    },
     plugin: {
       configure: (_source, id, options) =>
         Ref.modify(state.config, (current) => {

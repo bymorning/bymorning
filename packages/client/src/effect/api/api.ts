@@ -616,6 +616,7 @@ export type Endpoint6_4Output = {
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
   readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   readonly google?: { readonly keys?: "off" }
+  readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
 }
 export type InstallationPolicyGetOperation<E = never> = () => Effect.Effect<Endpoint6_4Output, E>
 
@@ -629,6 +630,7 @@ export type Endpoint6_5Input = {
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
   readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   readonly google?: { readonly keys?: "off" }
+  readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
 }
 export type Endpoint6_5Output = {
   readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -640,6 +642,7 @@ export type Endpoint6_5Output = {
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
   readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
   readonly google?: { readonly keys?: "off" }
+  readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
 }
 export type InstallationPolicyUpdateOperation<E = never> = (
   input?: Endpoint6_5Input,
@@ -1629,6 +1632,7 @@ export type Endpoint10_0Output = {
             }
           | undefined
         readonly activation?: { readonly [x: string]: "enabled" | "disabled" } | undefined
+        readonly inbound?: { readonly approvals?: "off" | "web" | "client" | undefined } | undefined
       }
     | undefined
   readonly websearch?:
@@ -1800,6 +1804,7 @@ export type Endpoint10_1Input = {
       }
     }
     readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+    readonly inbound?: { readonly approvals?: "off" | "web" | "client" }
   }
   readonly websearch?:
     | false
@@ -1953,6 +1958,7 @@ export type Endpoint10_1Output = {
             }
           | undefined
         readonly activation?: { readonly [x: string]: "enabled" | "disabled" } | undefined
+        readonly inbound?: { readonly approvals?: "off" | "web" | "client" | undefined } | undefined
       }
     | undefined
   readonly websearch?:
@@ -2139,6 +2145,7 @@ export type Endpoint10_2Output = {
             }
           | undefined
         readonly activation?: { readonly [x: string]: "enabled" | "disabled" } | undefined
+        readonly inbound?: { readonly approvals?: "off" | "web" | "client" | undefined } | undefined
       }
     | undefined
   readonly websearch?:
@@ -3841,16 +3848,33 @@ export type Endpoint20_0Output =
 export type McpServersUpdateOperation<E = never> = (input: Endpoint20_0Input) => Effect.Effect<Endpoint20_0Output, E>
 
 export type Endpoint20_1Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint20_1Output = ReadonlyArray<{
+export type Endpoint20_1Output = {
+  readonly approvals: "off" | "web" | "client"
+  readonly limit?: "off" | "web" | "client"
+}
+export type McpInboundGetOperation<E = never> = (input?: Endpoint20_1Input) => Effect.Effect<Endpoint20_1Output, E>
+
+export type Endpoint20_2Input = {
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly approvals: "off" | "web" | "client"
+}
+export type Endpoint20_2Output = {
+  readonly approvals: "off" | "web" | "client"
+  readonly limit?: "off" | "web" | "client"
+}
+export type McpInboundUpdateOperation<E = never> = (input: Endpoint20_2Input) => Effect.Effect<Endpoint20_2Output, E>
+
+export type Endpoint20_3Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint20_3Output = ReadonlyArray<{
   readonly server: string
   readonly name: string
   readonly action: string
   readonly description?: string
 }>
-export type McpToolsListOperation<E = never> = (input?: Endpoint20_1Input) => Effect.Effect<Endpoint20_1Output, E>
+export type McpToolsListOperation<E = never> = (input?: Endpoint20_3Input) => Effect.Effect<Endpoint20_3Output, E>
 
-export type Endpoint20_2Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint20_2Output = ReadonlyArray<
+export type Endpoint20_4Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint20_4Output = ReadonlyArray<
   | {
       readonly name: string
       readonly url?: string
@@ -3893,9 +3917,9 @@ export type Endpoint20_2Output = ReadonlyArray<
       readonly integrationID: string
     }
 >
-export type McpServersListOperation<E = never> = (input?: Endpoint20_2Input) => Effect.Effect<Endpoint20_2Output, E>
+export type McpServersListOperation<E = never> = (input?: Endpoint20_4Input) => Effect.Effect<Endpoint20_4Output, E>
 
-export type Endpoint20_3Input = {
+export type Endpoint20_5Input = {
   readonly server: string
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly url: string
@@ -3905,47 +3929,47 @@ export type Endpoint20_3Input = {
   readonly headers?: { readonly [x: string]: string }
   readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
 }
-export type Endpoint20_3Output = void
-export type McpServersPutOperation<E = never> = (input: Endpoint20_3Input) => Effect.Effect<Endpoint20_3Output, E>
+export type Endpoint20_5Output = void
+export type McpServersPutOperation<E = never> = (input: Endpoint20_5Input) => Effect.Effect<Endpoint20_5Output, E>
 
-export type Endpoint20_4Input = { readonly server: string; readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint20_4Output = void
-export type McpServersRemoveOperation<E = never> = (input: Endpoint20_4Input) => Effect.Effect<Endpoint20_4Output, E>
+export type Endpoint20_6Input = { readonly server: string; readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint20_6Output = void
+export type McpServersRemoveOperation<E = never> = (input: Endpoint20_6Input) => Effect.Effect<Endpoint20_6Output, E>
 
-export type Endpoint20_5Input = { readonly server: string; readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint20_5Output = ReadonlyArray<{
+export type Endpoint20_7Input = { readonly server: string; readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint20_7Output = ReadonlyArray<{
   readonly userID: string
   readonly email: string
   readonly connected: boolean
   readonly updated?: string
 }>
-export type McpServersMembersOperation<E = never> = (input: Endpoint20_5Input) => Effect.Effect<Endpoint20_5Output, E>
-
-export type Endpoint20_6Input = {
-  readonly server: string
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly payload?: undefined | { readonly [x: string]: never }
-}
-export type Endpoint20_6Output = void
-export type McpServersConnectOperation<E = never> = (input: Endpoint20_6Input) => Effect.Effect<Endpoint20_6Output, E>
-
-export type Endpoint20_7Input = {
-  readonly server: string
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly payload?: undefined | { readonly [x: string]: never }
-}
-export type Endpoint20_7Output = void
-export type McpServersDisconnectOperation<E = never> = (
-  input: Endpoint20_7Input,
-) => Effect.Effect<Endpoint20_7Output, E>
+export type McpServersMembersOperation<E = never> = (input: Endpoint20_7Input) => Effect.Effect<Endpoint20_7Output, E>
 
 export type Endpoint20_8Input = {
   readonly server: string
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly payload?: undefined | { readonly [x: string]: never }
 }
-export type Endpoint20_8Output = { readonly ok: boolean; readonly error?: string }
-export type McpServersTestOperation<E = never> = (input: Endpoint20_8Input) => Effect.Effect<Endpoint20_8Output, E>
+export type Endpoint20_8Output = void
+export type McpServersConnectOperation<E = never> = (input: Endpoint20_8Input) => Effect.Effect<Endpoint20_8Output, E>
+
+export type Endpoint20_9Input = {
+  readonly server: string
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly payload?: undefined | { readonly [x: string]: never }
+}
+export type Endpoint20_9Output = void
+export type McpServersDisconnectOperation<E = never> = (
+  input: Endpoint20_9Input,
+) => Effect.Effect<Endpoint20_9Output, E>
+
+export type Endpoint20_10Input = {
+  readonly server: string
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly payload?: undefined | { readonly [x: string]: never }
+}
+export type Endpoint20_10Output = { readonly ok: boolean; readonly error?: string }
+export type McpServersTestOperation<E = never> = (input: Endpoint20_10Input) => Effect.Effect<Endpoint20_10Output, E>
 
 export interface McpApi<E = never> {
   readonly servers: {
@@ -3958,6 +3982,7 @@ export interface McpApi<E = never> {
     readonly disconnect: McpServersDisconnectOperation<E>
     readonly test: McpServersTestOperation<E>
   }
+  readonly inbound: { readonly get: McpInboundGetOperation<E>; readonly update: McpInboundUpdateOperation<E> }
   readonly tools: { readonly list: McpToolsListOperation<E> }
 }
 
@@ -4857,6 +4882,7 @@ export type Endpoint26_0Input = {
     | "model.update"
     | "model.delete"
     | "mcp.update"
+    | "mcp.inbound.update"
     | "credential.connect"
     | "credential.update"
     | "credential.remove"
@@ -4926,6 +4952,7 @@ export type Endpoint26_0Output = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"

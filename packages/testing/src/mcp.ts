@@ -15,7 +15,7 @@ export interface ConnectOptions {
   readonly capabilities?: ClientCapabilities
   readonly versionNegotiation?: VersionNegotiationOptions
   /** Deliberately exercise a distinct gateway presentation opt-in. */
-  readonly elicitation?: "browser" | "model"
+  readonly elicitation?: "browser" | "model" | "url"
   /** @deprecated Use `elicitation: "model"`. */
   readonly model?: boolean
   /** Register modern request handlers before the initialization exchange. */

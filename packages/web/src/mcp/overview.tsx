@@ -8,6 +8,7 @@ import { WorkspacePage } from "../home/workspace-page"
 import { showToast } from "../ui/components/toast"
 import { formatRelativeTime } from "../ui/format"
 import { ConnectedSection } from "./connected"
+import { InboundApprovalsSection } from "./inbound-approvals"
 
 type ToolUsageRecord = ToolUsageListOutput["data"][number]
 
@@ -20,6 +21,10 @@ export function MCPOverview(): JSX.Element {
     >
       <div data-component="mcp-server-settings">
         <ConnectedSection />
+
+        <div data-slot="mcp-divider" />
+
+        <InboundApprovalsSection />
 
         <div data-slot="mcp-divider" />
 

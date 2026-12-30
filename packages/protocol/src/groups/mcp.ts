@@ -1,4 +1,5 @@
 import { AwsRegion } from "@bymorning/schema/aws-region"
+import { ConfigMCP } from "@bymorning/schema/config/mcp"
 import { Schema } from "effect"
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
 import { EmptyPayload, ForbiddenError, InputError, InternalError, McpServerNotFoundError } from "../errors.js"
@@ -68,6 +69,18 @@ export const McpServerMember = Schema.Struct({
 })
 export interface McpServerMember extends Schema.Schema.Type<typeof McpServerMember> {}
 
+/**
+ * How inbound MCP calls to Tools set to Ask are approved in this Workspace. `approvals` is the effective choice, already
+ * capped at `limit`, the most the Installation Policy allows when it sets one.
+ */
+export const McpInbound = Schema.Struct({
+  approvals: ConfigMCP.InboundApprovals,
+  limit: Schema.optionalKey(ConfigMCP.InboundApprovals),
+})
+export interface McpInbound extends Schema.Schema.Type<typeof McpInbound> {}
+
+const InboundInput = Schema.Struct({ approvals: ConfigMCP.InboundApprovals })
+
 /** Outcome of a one-shot outbound MCP connection test. */
 export const McpServerTest = Schema.Struct({
   ok: Schema.Boolean,
@@ -83,6 +96,20 @@ export const McpSettingsGroup = HttpApiGroup.make("api.mcp")
       payload: ActivationInput,
       success: McpServer,
       error: [InputError, ForbiddenError, McpServerNotFoundError, InternalError],
+    }),
+  )
+  .add(
+    HttpApiEndpoint.get("mcp.inbound.get", "/mcp/inbound", {
+      query: WorkspaceQuery,
+      success: McpInbound,
+    }),
+  )
+  .add(
+    HttpApiEndpoint.put("mcp.inbound.update", "/mcp/inbound", {
+      query: WorkspaceQuery,
+      payload: InboundInput,
+      success: McpInbound,
+      error: [InputError, ForbiddenError, InternalError],
     }),
   )
   .add(

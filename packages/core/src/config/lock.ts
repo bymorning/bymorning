@@ -40,6 +40,16 @@ const lockWebSearch = (
   })
 }
 
+/** Cap the Workspace's inbound MCP approvals at the Installation's limit; an absent choice stays absent (off). */
+const lockInboundApprovals = (mcp: Config.Info["mcp"], restriction: Installation.Policy["mcp"]): Config.Info["mcp"] => {
+  const approvals = mcp?.inbound?.approvals
+  if (approvals === undefined || restriction?.approvals === undefined) return mcp
+  return {
+    ...mcp,
+    inbound: { ...mcp?.inbound, approvals: Installation.inboundApprovals(approvals, restriction.approvals) },
+  }
+}
+
 /**
  * Apply the Installation Policy lock to a resolved Workspace Config: a locked
  * capability is a mandatory installation restriction, so the Workspace view is
@@ -65,6 +75,7 @@ export const applyLock = (info: Config.Info, policy: Installation.Policy): Confi
   }
   if (policy.share === "off") plugins = (plugins ?? []).filter((entry) => !sharePlugin(pluginPackage(entry)))
   const websearch = lockWebSearch(info.websearch, policy.websearch)
+  const mcp = lockInboundApprovals(info.mcp, policy.mcp)
   // Model Denial comes only from the Installation Policy, never from the Workspace's own document.
   const { denied: _, ...modelPolicy } = info.model_policy
   const deny = policy.models?.deny
@@ -74,5 +85,6 @@ export const applyLock = (info: Config.Info, policy: Installation.Policy): Confi
     ...(providers === undefined ? {} : { providers }),
     ...(plugins === undefined ? {} : { plugins }),
     ...(websearch === undefined ? {} : { websearch }),
+    ...(mcp === undefined ? {} : { mcp }),
   }
 }

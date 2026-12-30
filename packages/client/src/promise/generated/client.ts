@@ -161,6 +161,10 @@ import type {
   ModelDeleteOutput,
   McpServersUpdateInput,
   McpServersUpdateOutput,
+  McpInboundGetInput,
+  McpInboundGetOutput,
+  McpInboundUpdateInput,
+  McpInboundUpdateOutput,
   McpToolsListInput,
   McpToolsListOutput,
   McpServersListInput,
@@ -1001,6 +1005,7 @@ export function make(options: ClientOptions) {
                 ...(input?.["invitations"] === undefined ? {} : { invitations: input?.["invitations"] }),
                 ...(input?.["deployment"] === undefined ? {} : { deployment: input?.["deployment"] }),
                 ...(input?.["google"] === undefined ? {} : { google: input?.["google"] }),
+                ...(input?.["mcp"] === undefined ? {} : { mcp: input?.["mcp"] }),
               },
               successStatus: 200,
               empty: false,
@@ -1966,6 +1971,33 @@ export function make(options: ClientOptions) {
               params: { server: input["server"] },
               query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
               body: input["payload"],
+              successStatus: 200,
+              empty: false,
+            },
+            requestOptions,
+          ),
+      },
+      inbound: {
+        get: (input?: McpInboundGetInput, requestOptions?: RequestOptions) =>
+          request<McpInboundGetOutput>(
+            {
+              schemaKey: '["api.mcp","mcp.inbound.get"]',
+              method: "GET",
+              path: (params, wildcard) => `/api/mcp/inbound`,
+              query: { ...(input?.["workspace"] === undefined ? {} : { workspace: input?.["workspace"] }) },
+              successStatus: 200,
+              empty: false,
+            },
+            requestOptions,
+          ),
+        update: (input: McpInboundUpdateInput, requestOptions?: RequestOptions) =>
+          request<McpInboundUpdateOutput>(
+            {
+              schemaKey: '["api.mcp","mcp.inbound.update"]',
+              method: "PUT",
+              path: (params, wildcard) => `/api/mcp/inbound`,
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: { approvals: input["approvals"] },
               successStatus: 200,
               empty: false,
             },
