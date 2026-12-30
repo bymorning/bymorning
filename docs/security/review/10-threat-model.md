@@ -43,6 +43,21 @@ the only scope Mantle offers. Runaway spend is bounded by Spend Limits
 reserved before invocation and Limiter request and token rates, with
 estimate-versus-settle overshoot as the residual.
 
+B3 also covers the Gateway to Google Vertex AI, when the deployment sets a
+Vertex project and location. Two credentials cross it: a federation proof,
+which exchanges the deployment's AWS identity for a Google token, and stored
+service-account keys, which are long-lived Google secrets. Every token is
+added only to requests for the Installation's project and location, so no
+Catalog, Plugin, or Workspace input can redirect it, and a key is exchanged
+only at `oauth2.googleapis.com` whatever its `token_uri` says. The deployment
+identity federates only once a Workspace admin enables the Provider, the
+Installation Policy's `google.keys` off hides stored keys and never uses
+them, and a refused exchange fails closed (SEC-VERTEX-01…10). Google
+publishes no FIPS hostnames for these endpoints (POA&M-41), and federation
+from AWS GovCloud is verified from an assumed-role session but not yet from
+the task role (POA&M-42). The CUI configuration admits Vertex only where the
+customer authorizes it (§6.3).
+
 B4, Gateway to the Code Interpreter (execution plane): on AWS, malicious
 generated code is contained by AgentCore VPC mode with a no-rule security
 group and a task role scoped to the one interpreter ARN. Public DNS names still
@@ -74,7 +89,20 @@ registration validates redirect URIs, PKCE S256 is the only challenge method,
 and a consent screen binds each grant. Access and refresh tokens are
 SHA-256-hashed at rest, refresh tokens expire at 30 days with rotation reuse
 detection revoking the grant family, and the endpoints are rate-limited
-(SEC-RATE). Public clients rely on PKCE plus consent.
+(SEC-RATE). Public clients rely on PKCE plus consent. Each grant has an
+Audience. Only a Configured Client, which the installation declares in
+`OAUTH_CLIENTS`, may be granted the Protocol API; any other client asking for
+it gets `invalid_scope`, and its tokens reach only the Gateways. A Configured
+Client's token reaches only its grant's Workspace and never Account,
+installation, Key, Credential, or Integration routes, so it cannot mint access
+that outlives its revocation. It is exempt from the `Origin` check because a
+browser never attaches `Authorization` itself, and a request carrying both a
+cookie and a bearer token is refused. Removing the client from `OAUTH_CLIENTS`
+withdraws Protocol API access until a new consent (SEC-OAUTH-API-01…07).
+Loopback redirect URIs match on any port (RFC 8252), so a different local
+process listening on another loopback port can receive the authorization
+code; PKCE binds the code to the client that started the flow, and the member
+still approves the consent.
 
 B8, anonymous Share plane: absent in the CUI profile, which does not load the
 Share plugin. Where enabled, a Share is a 256-bit-class unguessable token, one
@@ -92,9 +120,9 @@ Audit trail records each admin mutation with its principal (SEC-AUDIT).
 
 | # | Category | Threat in ByMorning | Existing controls | Residual risk | POA&M |
 | - | -------- | ------------------- | ----------------- | ------------- | ----- |
-| LLM01 | Prompt injection | Indirect injection via WebFetch results, MCP outputs, or files steering the model to exfiltrate or act | Permission rules gate side-effecting Tools; unattended Scheduled Tasks deny `ask`; Instructions are admin-only | Model-level injection cannot be eliminated by the platform; deny-unmatched baseline recommended (§6) | POA&M-22 |
+| LLM01 | Prompt injection | Indirect injection via WebFetch results, MCP outputs, files, or web search results the LLM Gateway inserts into a Claude conversation on Bedrock, steering the model to exfiltrate or act | Permission rules gate side-effecting Tools; unattended Scheduled Tasks deny `ask`; Instructions are admin-only; Gateway web search runs only for user callers and only queries their Permission rules allow, and resent results the Gateway did not sign are refused (SEC-GWSEARCH) | Model-level injection cannot be eliminated by the platform; deny-unmatched baseline recommended (§6) | POA&M-22 |
 | LLM02 | Sensitive information disclosure | CUI in prompts and responses; Share links; provider egress | `providers.allow` at Workspace and Installation Policy levels; Installation Policy Model Denial (`models.deny`) by upstream model name (SEC-INST-09); Share not loaded; logs avoid secrets | Provider egress is an admin-authorized decision (§6.3). Model Denial matches names, so an alias such as a Bedrock application inference profile reaches a denied model unless IAM or an SCP also denies it | — |
-| LLM03 | Supply chain | Model, provider, plugin, or dependency compromise | Pinned model catalog; digest-pinned image; keyless signatures with a pinned signer identity, SLSA provenance, SBOMs, and CI scans (§8, §10.3) | Pre-release dependencies (Effect RC, Drizzle RC) | POA&M-13 |
+| LLM03 | Supply chain | Model, provider, plugin, or dependency compromise | Pinned model catalog; digest-pinned image; keyless signatures with a pinned signer identity, SLSA provenance, SBOMs, and CI scans (§8, §10.3) | One pre-release dependency (Drizzle ORM RC) | POA&M-13 |
 | LLM04 | Data and model poisoning | Poisoned training or retrieval content | No training or fine-tuning; no persistent embedding store; Instructions admin-only | — | n/a |
 | LLM05 | Improper output handling | Stored XSS via rendered model output | UI sanitizes rendered content (DOMPurify); strict CSP (SEC-HDR) | Review sanitizer coverage per release | — |
 | LLM06 | Excessive agency | Model invokes high-impact Tools | Permission rules per Tool; `ask` requires human approval; unattended runs deny asks; the Tool Gateway does not implicitly authorize approval-requiring Tools; toolkit mutations enforce the admin Role (SEC-TOOLAUTHZ) | Default-allow for unmatched actions unless the baseline is set (§6) | — |

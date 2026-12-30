@@ -36,8 +36,10 @@ and confirm `terraform plan` shows no drift.
 | `fips_endpoints` (module argument) | Unset: always on in AWS GovCloud (US), on by default in US commercial Regions; never `false` | FIPS endpoints for S3, KMS, Bedrock, and AgentCore, and the FIPS load balancer TLS policy | #2 |
 | `cui_profile`, `code_interpreter` | `true`, `true` | Loads the CUI installation document: AgentCore only, no Share or Google plugin | #5 |
 | `installation_config` | Unset, so the packaged CUI document loads. Where the deployment needs other approved plugins, the full document instead of `cui_profile`, reviewed like the Azure installer's ConfigMap: no Share plugin, and only plugins the Installation Policy admits | The document decides which plugins load and whether public Session links exist | #5 |
-| `web_search` | `true` where AgentCore Web Search is offered, otherwise `false` (default) | AWS serves the search; the task role may invoke only the module's gateway. Gateways have no FIPS hostname | plan |
+| `web_search` | `true` where AgentCore Web Search is offered, otherwise `false` (default) | AWS serves the search; the task role may invoke only the module's gateway. Gateways have no FIPS hostname (POA&M-43) | plan |
 | `vertex` | Unset (default). Only where the customer authorizes Google Vertex AI under §6.3: `location = "us"`, `audience` set so no key is stored, `sts_location` set to a US region such as `us-west1`, and `service_account` unset (the federated principal holds the Vertex role directly). The Assured Workloads ITAR data boundary covers Vertex only at `aiplatform.us.rep.googleapis.com` and workload identity federation only at the regional STS endpoints, and does not list IAM Credentials. Federation from GovCloud is verified from an assumed-role session, not yet from the task role (POA&M-42) | Gemini inference in the customer's Google Cloud project; no FIPS hostnames (POA&M-41) | plan |
+| `claude_transport` | Unset (default) or `"invoke"` | Sets `BEDROCK_CLAUDE_TRANSPORT`. `"mantle"` sends Anthropic Messages requests to Claude to Bedrock Mantle, which has no FIPS endpoint (POA&M-35) and is not in the Bedrock model invocation log | plan |
+| `oauth_clients` | Empty (default), or only clients the customer has vetted | Sets `OAUTH_CLIENTS`. A Configured Client's token acts as the member on the Protocol API of its grant's Workspace; removing a client withdraws that access from its grants | plan |
 | `bedrock_model_arns` | An explicit list of approved model and inference-profile ARNs | The task role may invoke only these; wildcards are refused | plan |
 | `database.deletion_protection` | `true` (default) | Prevents accidental deletion | #7 |
 | `database.backup_retention_days` | `7` (default) or longer per policy | Point-in-time recovery window | #7 |
@@ -131,6 +133,8 @@ resolves against; a Workspace may tighten it, never loosen it (SEC-INST).
 | `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_TIMEOUT` | Defaults of 15 minutes and 12 hours, or shorter | Login Session limits (3.1.10, 3.1.11) (SEC-SESS) |
 | `AUDIT_RETENTION_DAYS` | Default 365, or longer per policy | Audit Entry retention in the database |
 | `BYMORNING_EVALUATION` | Unset or `false` | Evaluation installations are outside the CUI profile |
+| `BEDROCK_CLAUDE_TRANSPORT` (AWS: `claude_transport`) | Unset or `invoke` | `mantle` leaves the FIPS boundary for Anthropic Messages requests to Claude (POA&M-35), and Bedrock model invocation logging does not record Mantle calls |
+| `OAUTH_CLIENTS` (AWS: `oauth_clients`) | Unset, or only clients the customer has vetted | Each Configured Client may be granted the Protocol API as the member, without a cookie or `Origin` check (SEC-OAUTH-API) |
 
 The AWS installer passes no session-timeout or audit-retention variables, so
 the defaults apply unless the customer extends the module's container

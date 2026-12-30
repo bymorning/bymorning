@@ -48,6 +48,7 @@ application passwords, so phishing resistance rides on identity provider MFA.
 | Review the Audit trail: Workspace administrators for their own Workspace in the Console, the Installation Admin installation-wide. Ingest the Audit lines into the SIEM. | `AUDIT_RETENTION_DAYS` (default 365); keep `AUDIT_STDOUT` on so every Entry mirrors to the log stream as one JSON line (`type=audit.entry`). |
 | Enable account-level audit and detection, none of which the installer configures: CloudTrail (including S3 data events), load balancer access logs, GuardDuty, AWS Config, Security Hub, and VPC flow logs. | None; use the queries in §14.6. |
 | Alert on logging pipeline failure and on service health; the installer creates no alarms or notification topics. | None; the Audit trail fails closed, so a mutation whose Entry cannot persist is rolled back (SEC-AUDIT). |
+| Handle the member email in the Bedrock model invocation log as PII, with the same handling and retention as the `account` table (§3.4). The log is in the AWS account whose credentials the Bedrock Connection uses: the customer's account for the task role, possibly another account for a Workspace's stored Bedrock credential. | None; Bedrock records the request metadata, including the member's account email, only where that account turns on model invocation logging. |
 | Restrict audit-log and KMS administration to named individuals in IAM. | In-app Audit reads are limited to Workspace administrators and the Installation Admin. |
 
 ## 5.4 Configuration Management (3.4)
