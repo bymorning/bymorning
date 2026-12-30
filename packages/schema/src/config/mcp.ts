@@ -244,8 +244,25 @@ export const restore = <T extends HeaderSource>(config: T, stored: HeaderSource)
     value === redacted ? (stored.mcp?.servers?.[server]?.headers?.[header] ?? value) : value,
   )
 
+/**
+ * How the Tool Gateway (inbound MCP) handles a call that Workspace permissions mark Ask: deny it, ask the member in a
+ * browser Form at this origin, or ask in the MCP client's own form.
+ */
+export const InboundApprovals = Schema.Literals(["off", "web", "client"])
+export type InboundApprovals = typeof InboundApprovals.Type
+
+/** Workspace settings for the Tool Gateway, the inbound MCP endpoint. */
+export const Inbound = Schema.Struct({
+  approvals: InboundApprovals.pipe(optional).annotate({
+    description:
+      'How an inbound MCP call to an Ask tool is handled. "off" (default) denies it. "web" asks the member to approve each call in a browser Form signed in to ByMorning; a client with API access (scope=api) can also reply to that Form. "client" asks in the MCP client\'s own form, or in a browser Form when the client has none; ByMorning then trusts the client to show the question to its user and not answer it itself.',
+  }),
+})
+export interface Inbound extends Schema.Schema.Type<typeof Inbound> {}
+
 export const Info = Schema.Struct({
   servers: Schema.Record(Schema.String, Remote).pipe(optional),
   activation: Schema.Record(Schema.String, Activation).pipe(optional),
+  inbound: Inbound.pipe(optional),
 })
 export interface Info extends Schema.Schema.Type<typeof Info> {}

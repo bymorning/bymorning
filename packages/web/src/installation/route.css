@@ -66,3 +66,11 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Radio group titles read as field labels, like the text fields and switches around them. */
+[data-component="installation-region"] [data-component="radio"] > [data-slot="radio-label"] {
+  color: var(--color-text-base);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}

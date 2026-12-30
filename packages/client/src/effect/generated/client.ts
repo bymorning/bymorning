@@ -180,6 +180,10 @@ import type {
   Endpoint20_7Output,
   Endpoint20_8Input,
   Endpoint20_8Output,
+  Endpoint20_9Input,
+  Endpoint20_9Output,
+  Endpoint20_10Input,
+  Endpoint20_10Output,
   Endpoint21_0Input,
   Endpoint21_0Output,
   Endpoint21_1Input,
@@ -410,6 +414,7 @@ const Endpoint1_6 = (raw: RawClient["auth"]) => (input?: Endpoint1_6Input) =>
         code: input?.["code"],
         error: input?.["error"],
         error_description: input?.["error_description"],
+        iss: input?.["iss"],
       },
     }).pipe(Effect.mapError(mapClientError)),
   )
@@ -563,6 +568,7 @@ const Endpoint6_5 = (raw: RawClient["api.installation"]) => (input?: Endpoint6_5
         invitations: input?.["invitations"],
         deployment: input?.["deployment"],
         google: input?.["google"],
+        mcp: input?.["mcp"],
       },
     }).pipe(Effect.mapError(mapClientError)),
   )
@@ -1128,16 +1134,29 @@ const Endpoint20_0 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_0Input) =
 
 const Endpoint20_1 = (raw: RawClient["api.mcp"]) => (input?: Endpoint20_1Input) =>
   preserveEffect<Endpoint20_1Output>()(
+    raw["mcp.inbound.get"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint20_2 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_2Input) =>
+  preserveEffect<Endpoint20_2Output>()(
+    raw["mcp.inbound.update"]({
+      query: { workspace: input["workspace"] },
+      payload: { approvals: input["approvals"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint20_3 = (raw: RawClient["api.mcp"]) => (input?: Endpoint20_3Input) =>
+  preserveEffect<Endpoint20_3Output>()(
     raw["mcp.tools.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint20_2 = (raw: RawClient["api.mcp"]) => (input?: Endpoint20_2Input) =>
-  preserveEffect<Endpoint20_2Output>()(
+const Endpoint20_4 = (raw: RawClient["api.mcp"]) => (input?: Endpoint20_4Input) =>
+  preserveEffect<Endpoint20_4Output>()(
     raw["mcp.servers.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint20_3 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_3Input) =>
-  preserveEffect<Endpoint20_3Output>()(
+const Endpoint20_5 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_5Input) =>
+  preserveEffect<Endpoint20_5Output>()(
     raw["mcp.servers.put"]({
       params: { server: input["server"] },
       query: { workspace: input["workspace"] },
@@ -1152,62 +1171,63 @@ const Endpoint20_3 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_3Input) =
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint20_4 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_4Input) =>
-  preserveEffect<Endpoint20_4Output>()(
+const Endpoint20_6 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_6Input) =>
+  preserveEffect<Endpoint20_6Output>()(
     raw["mcp.servers.remove"]({ params: { server: input["server"] }, query: { workspace: input["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint20_5 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_5Input) =>
-  preserveEffect<Endpoint20_5Output>()(
+const Endpoint20_7 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_7Input) =>
+  preserveEffect<Endpoint20_7Output>()(
     raw["mcp.servers.members"]({ params: { server: input["server"] }, query: { workspace: input["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-type Endpoint20_6Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.connect"]>[0], "responseMode">
-const Endpoint20_6 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_6Input) =>
-  preserveEffect<Endpoint20_6Output>()(
-    raw["mcp.servers.connect"]<"decoded-only">({
-      params: { server: input["server"] },
-      query: { workspace: input["workspace"] },
-      payload: input["payload"],
-    } as Endpoint20_6Request).pipe(Effect.mapError(mapClientError)),
-  )
-
-type Endpoint20_7Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.disconnect"]>[0], "responseMode">
-const Endpoint20_7 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_7Input) =>
-  preserveEffect<Endpoint20_7Output>()(
-    raw["mcp.servers.disconnect"]<"decoded-only">({
-      params: { server: input["server"] },
-      query: { workspace: input["workspace"] },
-      payload: input["payload"],
-    } as Endpoint20_7Request).pipe(Effect.mapError(mapClientError)),
-  )
-
-type Endpoint20_8Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.test"]>[0], "responseMode">
+type Endpoint20_8Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.connect"]>[0], "responseMode">
 const Endpoint20_8 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_8Input) =>
   preserveEffect<Endpoint20_8Output>()(
-    raw["mcp.servers.test"]<"decoded-only">({
+    raw["mcp.servers.connect"]<"decoded-only">({
       params: { server: input["server"] },
       query: { workspace: input["workspace"] },
       payload: input["payload"],
     } as Endpoint20_8Request).pipe(Effect.mapError(mapClientError)),
   )
 
+type Endpoint20_9Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.disconnect"]>[0], "responseMode">
+const Endpoint20_9 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_9Input) =>
+  preserveEffect<Endpoint20_9Output>()(
+    raw["mcp.servers.disconnect"]<"decoded-only">({
+      params: { server: input["server"] },
+      query: { workspace: input["workspace"] },
+      payload: input["payload"],
+    } as Endpoint20_9Request).pipe(Effect.mapError(mapClientError)),
+  )
+
+type Endpoint20_10Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.test"]>[0], "responseMode">
+const Endpoint20_10 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_10Input) =>
+  preserveEffect<Endpoint20_10Output>()(
+    raw["mcp.servers.test"]<"decoded-only">({
+      params: { server: input["server"] },
+      query: { workspace: input["workspace"] },
+      payload: input["payload"],
+    } as Endpoint20_10Request).pipe(Effect.mapError(mapClientError)),
+  )
+
 const adaptGroup20 = (raw: RawClient["api.mcp"]) => ({
   servers: {
     update: Endpoint20_0(raw),
-    list: Endpoint20_2(raw),
-    put: Endpoint20_3(raw),
-    remove: Endpoint20_4(raw),
-    members: Endpoint20_5(raw),
-    connect: Endpoint20_6(raw),
-    disconnect: Endpoint20_7(raw),
-    test: Endpoint20_8(raw),
+    list: Endpoint20_4(raw),
+    put: Endpoint20_5(raw),
+    remove: Endpoint20_6(raw),
+    members: Endpoint20_7(raw),
+    connect: Endpoint20_8(raw),
+    disconnect: Endpoint20_9(raw),
+    test: Endpoint20_10(raw),
   },
-  tools: { list: Endpoint20_1(raw) },
+  inbound: { get: Endpoint20_1(raw), update: Endpoint20_2(raw) },
+  tools: { list: Endpoint20_3(raw) },
 })
 
 const Endpoint21_0 = (raw: RawClient["api.websearch"]) => (input?: Endpoint21_0Input) =>

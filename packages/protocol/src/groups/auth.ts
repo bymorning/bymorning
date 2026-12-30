@@ -29,6 +29,7 @@ export const IntegrationCallbackQuery = Schema.Struct({
   code: Schema.optionalKey(Schema.String).annotate({ description: "Provider authorization code." }),
   error: Schema.optionalKey(Schema.String).annotate({ description: "Provider OAuth error code." }),
   error_description: Schema.optionalKey(Schema.String).annotate({ description: "Provider OAuth error description." }),
+  iss: Schema.optionalKey(Schema.String).annotate({ description: "Authorization server issuer (RFC 9207)." }),
 })
 
 /** Origin declaration shared by unsafe cookie-authenticated operations. */

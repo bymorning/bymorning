@@ -23,14 +23,15 @@ import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/ap
 import { Actor } from "./actor.js"
 
 export class StorageError extends Schema.TaggedError<StorageError>()("Config.StorageError", {
-  operation: Schema.Literals(["provider.update", "mcp.update", "model.put", "model.remove"]),
+  operation: Schema.Literals(["provider.update", "mcp.update", "mcp.configure", "model.put", "model.remove"]),
   message: Schema.String,
 }) {}
 
 /**
  * Workspace Config sections that decide where member data flows or what code runs:
  * risky Provider admission, model rewrites, Plugin installation, execution and
- * egress selection, and Workspace-wide activity caps. Members may read the whole
+ * egress selection, Workspace-wide activity caps, and whether inbound MCP calls may
+ * run Ask tools on approval. Members may read the whole
  * document but never change these (NIST 3.1.5 least privilege, 3.1.7 privileged
  * functions). `compaction` stays member-writable; `default_model`,
  * `model_policy`, and custom `models` are server-owned and stripped from the
@@ -45,6 +46,7 @@ const adminSections = [
   ["Code Interpreter selection", (info: Config.Info) => info.code_interpreter ?? null],
   ["Tool output limits", (info: Config.Info) => info.tool_output ?? null],
   ["default Agent", (info: Config.Info) => info.default_agent ?? null],
+  ["Inbound MCP approvals", (info: Config.Info) => info.mcp?.inbound ?? null],
 ] satisfies ReadonlyArray<readonly [section: string, select: (info: Config.Info) => unknown]>
 
 /** Refuse a non-administrator's mutation of an admin-only Config section, evaluated against the transaction's own current document. */
@@ -122,6 +124,11 @@ export interface Interface {
     readonly update: (name: string, activation: ConfigMCP.Activation, actor: Actor.Info) => Effect.Effect<Config.Info, StorageError | Actor.ForbiddenError>
     readonly put: (name: string, server: ConfigMCP.Remote, actor: Actor.Info) => Effect.Effect<Config.Info, Actor.ForbiddenError>
     readonly remove: (name: string, actor: Actor.Info) => Effect.Effect<Config.Info, Actor.ForbiddenError>
+    /** Choose how inbound MCP calls to Tools set to Ask are approved, leaving the rest of the document as it is. */
+    readonly configure: (
+      approvals: ConfigMCP.InboundApprovals,
+      actor: Actor.Info,
+    ) => Effect.Effect<Config.Info, StorageError | Actor.ForbiddenError>
   }
   readonly plugin: {
     readonly configure: (
@@ -488,6 +495,19 @@ export const layer = (workspaceID: Workspace.ID, defaults: readonly Config.Entry
                   },
                 })).pipe(
                   Effect.catchCause((cause) => new StorageError({ operation: "mcp.update", message: String(cause) })),
+                  Effect.flatMap(locked),
+                ),
+              ),
+            ),
+          ),
+          configure: Effect.fn("Config.mcp.configure")((approvals, actor: Actor.Info) =>
+            Actor.requireAdmin(actor, "Only Workspace administrators can change Inbound MCP approvals").pipe(
+              Effect.andThen(
+                patch((current) => ({
+                  ...current,
+                  mcp: { ...current.mcp, inbound: { ...current.mcp?.inbound, approvals } },
+                })).pipe(
+                  Effect.catchCause((cause) => new StorageError({ operation: "mcp.configure", message: String(cause) })),
                   Effect.flatMap(locked),
                 ),
               ),

@@ -545,7 +545,12 @@ function config(value: ConfigSchema.Info, directory?: string): Config.Interface 
     get: Effect.succeed(value),
     update: () => Effect.die("unused"),
     refresh: Effect.succeed(value),
-    mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+    mcp: {
+      update: () => Effect.die("unused"),
+      put: () => Effect.die("unused"),
+      remove: () => Effect.die("unused"),
+      configure: () => Effect.die("unused"),
+    },
     modelPolicy: {
       reconcile: () => Effect.die("unused"),
       initialize: () => Effect.die("unused"),

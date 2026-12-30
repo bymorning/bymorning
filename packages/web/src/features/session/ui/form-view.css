@@ -136,6 +136,34 @@
   text-decoration: none;
 }
 
+[data-component="form-view"] [data-slot="form-view-approval"] {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+}
+
+[data-component="form-view"] [data-slot="form-view-approval"] > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-base);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+[data-component="form-view"] [data-slot="form-view-approval-input"] {
+  max-height: min(40vh, 360px);
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--color-border-muted);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-layer-1);
+  color: var(--color-text-base);
+  font: 12px/1.5 var(--font-mono);
+  white-space: pre;
+}
+
 [data-component="form-view"] [data-slot="form-view-message"] {
   min-height: calc(12px * 1.4);
 }

@@ -25,22 +25,71 @@ The client receives access only to the Workspace you select. An unavailable, inv
 | Effect | Inbound behavior |
 | --- | --- |
 | **Allow** | The action is allowed at resource `*`. A resource-specific rule can still change the result. |
-| **Ask** | The Tool may be advertised, but its assertion fails because inbound MCP cannot open a pending approval. |
+| **Ask** | The assertion fails, unless the Workspace turns on [approvals](#approvals). Then each call waits for an approval. |
 | **Deny** | The protected operation fails. A wholly denied Code Mode Tool is omitted from `execute`; direct Tools are filtered independently. |
 
-An unmatched Permission defaults to **Allow**. Inbound MCP cannot pause for approval, so every **Ask** assertion fails closed. Code Mode calls also require permission for the outer `execute` action.
+An unmatched Permission defaults to **Allow**. By default every **Ask** assertion fails closed. Code Mode calls also require permission for the outer `execute` action.
 
 Set Tool rules through [Workspace configuration](/configure/permissions), or use the Tool permission controls on **Integrations**. Workspace administrators can edit the Workspace default or select one member. Saving a selected member's displayed value creates or updates that member's wildcard rule. The current API cannot remove a member override.
 
 <Callout type="warning">
-  Inbound MCP uses the Workspace Tool rules captured for the request, but not Agent rules, User rules, saved grants, pending approvals, or persisted Sessions. Every **Ask** or **Deny** permission assertion prevents the protected operation. Custom host Tools must call `context.permission` before sensitive side effects.
+  Inbound MCP uses the Workspace Tool rules, but not Agent rules, User rules, saved grants, or persisted Sessions. Every **Deny** permission assertion prevents the protected operation, and so does every **Ask** unless the member approves it. Custom host Tools must call `context.permission` before sensitive side effects.
+</Callout>
+
+### Approvals
+
+A Workspace administrator can let members approve **Ask** calls. Choose the mode under **Integrations**, in **Inbound MCP approvals**. Members can see the setting there but not change it. The mode is the Workspace configuration value `mcp.inbound.approvals`:
+
+```json title="Workspace configuration"
+{
+  "mcp": {
+    "inbound": { "approvals": "web" }
+  }
+}
+```
+
+| `mcp.inbound.approvals` | Who answers | Behavior |
+| --- | --- | --- |
+| `off` (default) | Nobody | Every **Ask** assertion fails with `Permission denied`. |
+| `web` | The member, signed in to ByMorning | The call waits on a browser Form, as for a [browser elicitation](#elicitation). The client receives the Form URL. A reply to the Form approves the call; nothing the client sends to `/mcp`, and nothing the model sends, can approve it. A client with API access can reply to the Form itself (see below). |
+| `client` | The MCP client, for the member | When the client advertises `elicitation.form`, ByMorning sends the approval to the client as a form elicitation, and accepts the client's answer. Otherwise it uses the browser Form, as for `web`. |
+
+In both `web` and `client`, the question shows the action, the Tool, and the call's arguments. Arguments longer than 2,000 characters are cut, and the question says how many characters it does not show. Deny a call whose arguments you cannot see in full if the hidden part matters. **Allow once** continues the call. **Deny**, decline, cancel, or expiry fails it with `Permission denied`. The model relay never receives an approval: `?elicitation=model` does not apply to it.
+
+An approval allows one call. ByMorning does not save it, and the next call asks again. After the answer, ByMorning evaluates the Workspace rules again: if a rule now denies the action, the call fails. It also reads the mode again: the call fails if approvals are now `off`, or if the answer came from the client's own form and the mode is no longer `client`.
+
+Only Workspace administrators can change `mcp.inbound`. The API is `GET /api/mcp/inbound`, which returns `approvals` and the Installation `limit` when there is one, and `PUT /api/mcp/inbound` with `{ "approvals": "web" }`. Each change is recorded in the audit log as `mcp.inbound.update`.
+
+An Installation Admin can cap the mode for every Workspace on the **Installation Policy** page. The Installation Policy value is `mcp.approvals`:
+
+| Installation Policy `mcp.approvals` | Workspaces may choose |
+| --- | --- |
+| Not set (**Unrestricted**) | `off`, `web`, or `client` |
+| `web` (**ByMorning only**) | `off` or `web` |
+| `off` | `off` only |
+
+A Workspace value above the cap works as the cap: with `web` in the Installation Policy, a Workspace set to `client` asks in the browser Form. `PUT /api/mcp/inbound` refuses a value above the cap.
+
+<Callout type="warning">
+  With `client`, ByMorning cannot tell whether a person saw the question. It trusts the MCP client to show the approval to its user and to send **Allow once** only when that user chose it. A client that answers elicitations itself, lets its model answer them, or has an auto-approve setting turned on approves every **Ask** call with nobody seeing it. That makes **Ask** the same as **Allow** for that client.
+
+  The approval form has one required **Decision** field, so a client that accepts empty forms unseen cannot approve a call by accident. This does not stop a client that fills in the form itself.
+
+  Use `client` only when every MCP client that members connect to the Workspace shows elicitations to its user. Otherwise use `web`: there a client without API access cannot answer for the member.
+</Callout>
+
+<Callout type="warning">
+  With `web`, ByMorning trusts a client that has API access the same way as with `client`. A [Configured Client](/configure/server-runtime#oauth-clients) that the member granted API access (`scope=api`) holds a token that also works on Workspace routes, including the Form reply `POST /api/form/{formID}/reply`. Such a client can read the Form's ID from the URL it receives and approve the call itself. A token that reaches only the Gateways is refused there, so its client cannot approve: that covers every client that registered itself, a Configured Client the member did not grant API access, and every Key. A Configured Client removed from `OAUTH_CLIENTS` loses API access, and with it the Form reply.
 </Callout>
 
 ## Elicitation
 
 ByMorning selects native MCP elicitation per request when the client advertises a matching `elicitation.form` or `elicitation.url` capability. Native forms require a representable field shape. Native responses use the MCP SDK `inputRequired` protocol.
 
-Legacy, stateless, and otherwise unsupported clients use an authenticated browser Form. The initial `tools/call` result is:
+When a request cannot go to the client as a native form, ByMorning asks in an authenticated browser Form. Approvals with `web`, and with `client` when the client has no form support, also use it.
+
+- With `/mcp?elicitation=url`, a client that advertises `elicitation.url` receives the Form link as a URL elicitation. The client shows the link to its user and opens it with their consent. This is opt-in because some clients advertise `elicitation.url` but do not show URL elicitations. If the user refuses, the client declines, ByMorning cancels the Form, and the request is declined. When the user accepts, the client retries the call, which waits for the member's reply in the Form.
+- Otherwise the client receives a pending `tools/call` result. Its text tells the model to give the user the link, that it cannot answer for them, and to call `mcp_resume` with the continuation when the user is done:
 
 ```json
 {
@@ -51,7 +100,7 @@ Legacy, stateless, and otherwise unsupported clients use an authenticated browse
 }
 ```
 
-The browser Form is the only way to answer a browser request. Its `response` payload cannot settle the request.
+The browser Form is the only way to accept a browser request. A `response` payload sent through `/mcp` cannot accept it; a decline or cancel withdraws it. A client with API access can still reply to the Form through the API, as [above](#approvals). A retry or `mcp_resume` call waits up to 45 seconds for the Form. If the member has not answered by then, it returns the pending result again, so the model can call `mcp_resume` later.
 
 Use `/mcp?elicitation=model` to return a model-handled pending result:
 

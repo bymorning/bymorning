@@ -134,7 +134,7 @@ The capability that owns the authoritative accounting of Model consumption, incl
 
 ## Tool Gateway
 
-The capability through which an authorized external caller discovers and invokes the Tools exposed to that caller. Tool Gateway owns the exposed catalog, external invocation policy, and member-bound invocation orchestration. It consumes shared Tool registration, permission evaluation, and execution capabilities. A Tool requiring interactive approval is not implicitly authorized for external execution. Tool Gateway exposes Tools to callers; external capabilities may supply Tools to ByMorning. Neither gateway is a persisted aggregate.
+The capability through which an authorized external caller discovers and invokes the Tools exposed to that caller. Tool Gateway owns the exposed catalog, external invocation policy, and member-bound invocation orchestration. It consumes shared Tool registration, permission evaluation, and execution capabilities. A Tool requiring interactive approval is not implicitly authorized for external execution. A Workspace may let the member approve one such call, in ByMorning or, if the Workspace trusts the caller's client, in that client; an approval never becomes a rule. Tool Gateway exposes Tools to callers; external capabilities may supply Tools to ByMorning. Neither gateway is a persisted aggregate.
 
 ## Workspace
 

@@ -3,7 +3,7 @@ import { Effect } from "effect"
 import { createServer } from "node:http"
 
 /** A real Streamable HTTP MCP peer; authentication failures happen at HTTP, not in an SDK double. */
-export const server = (options: { readonly reject?: number; readonly rejectMessage?: string; readonly rejectStatus?: number; readonly requireToken?: string; readonly rejectMethod?: string; readonly rejectAfterCall?: boolean; readonly refresh?: boolean; readonly authorize?: boolean; readonly confidential?: { readonly client_id: string; readonly client_secret: string; readonly expiresIn?: number; readonly method?: "client_secret_basic" | "client_secret_post" }; readonly token?: (form: URLSearchParams) => Promise<{ readonly status: number; readonly body: unknown }> } = {}) =>
+export const server = (options: { readonly reject?: number; readonly rejectMessage?: string; readonly rejectStatus?: number; readonly requireToken?: string; readonly rejectMethod?: string; readonly rejectAfterCall?: boolean; readonly refresh?: boolean; readonly authorize?: boolean; readonly confidential?: { readonly client_id: string; readonly client_secret: string; readonly expiresIn?: number; readonly method?: "client_secret_basic" | "client_secret_post"; readonly issParameter?: boolean }; readonly token?: (form: URLSearchParams) => Promise<{ readonly status: number; readonly body: unknown }> } = {}) =>
   Effect.acquireRelease(
     Effect.promise(async () => {
       let rejects = options.reject ?? 0
@@ -36,6 +36,8 @@ export const server = (options: { readonly reject?: number; readonly rejectMessa
             issuer: origin, authorization_endpoint: `${origin}/authorize`, token_endpoint: `${origin}/token`,
             response_types_supported: ["code"], code_challenge_methods_supported: ["S256"],
             token_endpoint_auth_methods_supported: [confidential.method ?? "client_secret_basic"],
+            // Google's also advertises RFC 9207, so its callbacks carry `iss`.
+            ...(confidential.issParameter ? { authorization_response_iss_parameter_supported: true } : {}),
           })
         if (incoming.url === "/register" && confidential !== undefined) {
           registrations++

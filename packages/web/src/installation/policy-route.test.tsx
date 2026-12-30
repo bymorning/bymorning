@@ -166,3 +166,17 @@ it("round-trips the denied Model patterns and omits the field when cleared", asy
   await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
   expect(update).toHaveBeenLastCalledWith(expect.not.objectContaining({ models: expect.anything() }))
 })
+
+it("limits inbound MCP approvals and omits the field when unrestricted", async () => {
+  const { update } = mount({ mcp: { approvals: "web" } })
+  const approvals = within(await screen.findByRole("radiogroup", { name: "Inbound MCP approvals" }))
+  expect(approvals.getByRole("radio", { name: /ByMorning only/ })).toBeChecked()
+
+  await userEvent.click(approvals.getByRole("radio", { name: /Off/ }))
+  await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
+  expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ mcp: { approvals: "off" } }))
+
+  await userEvent.click(approvals.getByRole("radio", { name: /Unrestricted/ }))
+  await userEvent.click(await screen.findByRole("button", { name: "Save policy" }))
+  expect(update.mock.lastCall?.[0]).not.toHaveProperty("mcp")
+})

@@ -59,6 +59,7 @@ describe("toolkit.mcp configuration", () => {
               return info
             }),
           remove: () => Effect.die("unused"),
+          configure: () => Effect.die("unused"),
         },
         modelPolicy: {
           reconcile: () => Effect.die("unused"),

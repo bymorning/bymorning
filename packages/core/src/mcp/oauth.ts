@@ -1,6 +1,8 @@
 import {
   auth,
+  IssuerMismatchError,
   UnauthorizedError,
+  validateAuthorizationResponseIssuer,
   type OAuthClientInformationMixed,
   type OAuthClientProvider,
   type OAuthDiscoveryState,
@@ -10,7 +12,7 @@ import type { ConfigMCP } from "@bymorning/schema/config/mcp"
 import { ID, OAuth } from "@bymorning/schema/credential"
 import type { Form } from "@bymorning/schema/form"
 import { Integration } from "@bymorning/schema/integration"
-import { Effect, FiberSet, Schema } from "effect"
+import { Cause, Effect, FiberSet, Schema } from "effect"
 import { request } from "./http.js"
 import { createHash } from "node:crypto"
 import { AsyncLocalStorage } from "node:async_hooks"
@@ -26,6 +28,44 @@ class ProviderError extends Schema.TaggedError<ProviderError>()("McpOAuth.Provid
   override get message() {
     return this.cause instanceof Error ? this.cause.message : String(this.cause)
   }
+}
+
+/**
+ * The attempt's failure message when a callback's RFC 9207 issuer is missing or
+ * wrong. In a mix-up the received issuer is attacker-controlled, so it never
+ * reaches the member, the toolkit status, or the agent.
+ */
+const issuerRefused = "The authorization server's response did not name the expected issuer"
+
+const callbackError = (cause: Cause.UnknownError) =>
+  new ProviderError({
+    cause:
+      cause.cause instanceof IssuerMismatchError && cause.cause.kind === "authorization_response"
+        ? new Error(issuerRefused)
+        : cause,
+  })
+
+/**
+ * An error callback, checked like a code (RFC 9207 §2.4) against the issuer
+ * recorded when authorization started. Until the issuer passes, the callback's
+ * error text is attacker-controllable in a mix-up and is not shown.
+ */
+const callbackRefusal = (
+  state: ProviderState,
+  response: { readonly error: string; readonly errorDescription?: string; readonly iss?: string },
+) => {
+  const metadata = state.discoveryState?.authorizationServerMetadata
+  return Effect.try({
+    try: () =>
+      validateAuthorizationResponseIssuer({
+        iss: response.iss,
+        expectedIssuer: metadata?.issuer,
+        issParameterSupported: metadata?.authorization_response_iss_parameter_supported === true,
+      }),
+    catch: () => new ProviderError({ cause: new Error(issuerRefused) }),
+  }).pipe(
+    Effect.andThen(Effect.fail(new ProviderError({ cause: new Error(response.errorDescription ?? response.error) }))),
+  )
 }
 
 export const identity = (name: string, url: string) =>
@@ -105,15 +145,17 @@ export const register = Effect.fn("McpOAuth.register")(function* (
             callback: callback.wait.pipe(
               Effect.flatMap((response) =>
                 "error" in response
-                  ? Effect.fail(new ProviderError({ cause: new Error(response.errorDescription ?? response.error) }))
+                  ? callbackRefusal(state, response)
                   : Effect.tryPromise(() =>
                       auth(provider, {
                         serverUrl: config.url,
                         authorizationCode: response.code,
+                        // The SDK refuses a code whose server advertises RFC 9207 unless its issuer comes back.
+                        ...(response.iss === undefined ? {} : { iss: response.iss }),
                         scope: oauthConfig(config)?.scope,
                         fetchFn: request,
                       }),
-                    ).pipe(Effect.mapError((cause) => new ProviderError({ cause }))),
+                    ).pipe(Effect.mapError(callbackError)),
               ),
               Effect.flatMap(() =>
                 state.tokens === undefined

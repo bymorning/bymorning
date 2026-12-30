@@ -15,7 +15,12 @@ describe("OutboundMCPSettings", () => {
       model: { put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
       get: Effect.die("unused"), update: () => Effect.die("unused"), refresh: Effect.die("unused"),
       modelPolicy: { reconcile: () => Effect.die("unused"), toggle: () => Effect.die("unused"), setDefault: () => Effect.die("unused") },
-      mcp: { update: () => Effect.die("unused"), put: (name, server) => Effect.sync(() => { writes.push([name, server]); return {} as never }), remove: () => Effect.die("unused") },
+      mcp: {
+        update: () => Effect.die("unused"),
+        put: (name, server) => Effect.sync(() => { writes.push([name, server]); return {} as never }),
+        remove: () => Effect.die("unused"),
+        configure: () => Effect.die("unused"),
+      },
       plugin: Config.pluginUnavailable, entries: () => Effect.die("unused"), changes: () => Stream.never,
     }
     const result = await Effect.runPromise(OutboundMCPSettings.put(config, { name: " server ", url: "https://example.com" }, system))

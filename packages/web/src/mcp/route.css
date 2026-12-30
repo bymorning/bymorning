@@ -28,6 +28,18 @@
   gap: 10px;
 }
 
+[data-component="mcp-server-settings"] [data-slot="mcp-inbound-approvals"] {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+[data-component="mcp-server-settings"] [data-slot="mcp-inbound-hint"] {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
 [data-component="mcp-server-settings"] [data-slot="mcp-section-heading"] {
   display: flex;
   align-items: center;

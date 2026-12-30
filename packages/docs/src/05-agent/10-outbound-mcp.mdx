@@ -132,7 +132,7 @@ ByMorning does not automatically resend a Tool call after a post-send `401` or `
 
 Use Workspace Permission rules to set **Allow**, **Ask**, or **Deny** for each imported Tool action. `codemode: false` exposes an imported Tool directly; other imported Tools use the shared Code Mode `execute` catalog.
 
-ByMorning checks the canonical `<server>_<tool>` action immediately before every remote call. **Ask** opens the Session approval flow when a Session invokes the Tool. **Deny** blocks the call. The same setting fails closed for [inbound MCP](/agent/inbound-mcp).
+ByMorning checks the canonical `<server>_<tool>` action immediately before every remote call. **Ask** opens the Session approval flow when a Session invokes the Tool. **Deny** blocks the call. For [inbound MCP](/agent/inbound-mcp), **Ask** fails closed unless the Workspace turns on [approvals](/agent/inbound-mcp#approvals).
 
 ## Behavior
 

@@ -4,6 +4,7 @@ import { createStore } from "solid-js/store"
 import { describe, expect, it, vi } from "vitest"
 import type { FormField, FormFieldValue, FormViewModel } from "./form-model"
 import { FormView } from "./form-view"
+import { projectFormItem } from "../form-presenter"
 
 function viewItem(fields: ReadonlyArray<FormField>, overrides: Partial<FormViewModel> = {}): FormViewModel {
   return {
@@ -433,6 +434,59 @@ describe("FormView", () => {
     expect(submit).toHaveBeenCalledOnce()
     await fireEvent.click(current.getByRole("button", { name: "Cancel" }))
     expect(cancel).toHaveBeenCalledOnce()
+  })
+
+  it("reduces a gateway permission approval to its arguments and Deny and Allow once", async () => {
+    // The Form as the Tool Gateway creates it for an inbound MCP call to a Tool set to Ask.
+    const approval = projectFormItem({
+      id: "frm_approval",
+      title: "Allow linear_create_issue?",
+      metadata: {
+        kind: "mcp-permission",
+        input: '{\n  "title": "Fix login"\n}',
+      },
+      fields: [
+        {
+          key: "__bymorning_gateway_action",
+          type: "string",
+          title: "Decision",
+          description: "The Workspace asks before linear_create_issue runs. Allow once approves this call only.",
+          required: true,
+          options: [
+            { value: "accept", label: "Allow once" },
+            { value: "decline", label: "Deny" },
+          ],
+        },
+      ],
+    })
+    for (const [button, value] of [
+      ["Deny", "decline"],
+      ["Allow once", "accept"],
+    ] as const) {
+      const set = vi.fn()
+      const submit = vi.fn()
+      const view = render(() => (
+        <FormView
+          item={approval}
+          answers={{}}
+          set={set}
+          pendingAction={undefined}
+          error={undefined}
+          onSubmit={submit}
+          onCancel={vi.fn()}
+        />
+      ))
+      const current = within(view.container)
+      expect(current.getByText(/asks before linear_create_issue runs/)).toBeInTheDocument()
+      expect(current.getByLabelText("Arguments").textContent).toBe('{\n  "title": "Fix login"\n}')
+      expect(current.queryByRole("radio")).not.toBeInTheDocument()
+      expect(current.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument()
+      expect(current.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument()
+      await fireEvent.click(current.getByRole("button", { name: button }))
+      expect(set).toHaveBeenCalledWith("__bymorning_gateway_action", value)
+      expect(submit).toHaveBeenCalledOnce()
+      view.unmount()
+    }
   })
 
   it("exposes a focus target when the first question allows multiple answers", () => {

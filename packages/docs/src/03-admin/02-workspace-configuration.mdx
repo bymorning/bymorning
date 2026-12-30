@@ -293,6 +293,8 @@ These MCP defaults apply at runtime. Omitted MCP fields remain omitted in `GET /
 - `GET /api/config` returns shared header values to Workspace administrators only; every other caller reads them as `[redacted]`, and returning a redacted document unchanged does not change them. Header text that refers to member values (`${NAME}`, `${member.email}`) stays visible. Treat headers as configuration, not as a secret store. Member values are not part of configuration: each member saves them encrypted through **Connect integration**.
 - Updating configuration reloads the outbound server inventory. Refreshing does so when the persisted value differs from the active value.
 
+`mcp.inbound.approvals` decides what happens to an inbound MCP call to a Tool set to **Ask**. `off` (default) denies it. `web` asks the member to approve it in a browser Form, signed in to ByMorning. `client` asks in the MCP client's own form when the client supports one: ByMorning then trusts the client to show the question to its user, so a client that answers for itself makes **Ask** the same as **Allow**. Only Workspace administrators can change `mcp.inbound`, on the **Integrations** page or in the configuration. The Installation Policy can cap the mode for every Workspace (`mcp.approvals`). See [Inbound MCP approvals](/agent/inbound-mcp#approvals).
+
 Use the MCP management UI for connect, disconnect, retry, authentication, and removal workflows. See [Outbound MCP](/agent/outbound-mcp) and [Integrations](/configure/integrations) for server fields, Tool naming, and collisions.
 
 ## Providers
