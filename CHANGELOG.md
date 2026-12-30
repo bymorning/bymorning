@@ -104,6 +104,13 @@ application carries the version from the root `package.json`
   container writes the document to `/config/bymorning.jsonc` and the Gateway reads it there. The image declares
   `/config` as a volume owned by its runtime user, so on ECS no container runs as root (image security check
   `SEC-IMG-14`). `installation_config` cannot be combined with `cui_profile`.
+- The AWS installer takes `oauth_clients` and `claude_transport`. `oauth_clients` lists the Configured Clients (`id`,
+  `name`, `redirect_uris`) and reaches the task as `OAUTH_CLIENTS`, in plain environment because it holds no secret;
+  the module refuses an `id` that does not start with `ocl_` or is longer than 30 characters, an `id` declared twice,
+  and a redirect URI that is not absolute or has a fragment. `claude_transport` is `invoke` or `mantle` and sets
+  `BEDROCK_CLAUDE_TRANSPORT`; unset, the Gateway uses `invoke`. The task role already allows Bedrock Mantle whenever
+  `bedrock_model_arns` is set. The Azure installer and Helm chart READMEs describe both settings, and the Azure README
+  describes the `BYMORNING_VERTEX_*` settings.
 - Web search through Amazon Bedrock AgentCore Web Search (#68), which AWS serves from its own index, including in
   AWS GovCloud (US). The new bundled plugin `@bymorning/plugin-websearch-agentcore` registers the `agentcore`
   provider. It sends each query to an AgentCore Gateway as one MCP `tools/call`, signed with SigV4 using the AWS SDK
@@ -220,6 +227,8 @@ application carries the version from the root `package.json`
   fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
   those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next
   Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
+- The AWS installer accepts `web_search` with an `installation_config` and without `code_interpreter`. It required
+  `code_interpreter` even when your own document, which can load the AgentCore Web Search plugin, replaces the image's.
 - The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
   was treated as a server route; only the Vite dev server served it.
 - The security test report lists the image check for `/config` and counts 131 numbered checks; it still said 121
