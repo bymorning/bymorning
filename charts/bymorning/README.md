@@ -82,6 +82,12 @@ To offer Google Vertex AI, add `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_
 with `AWS_REGION` set, instead of storing keys; the [AWS installer](../../installers/aws#google-vertex-ai) describes the pool provider and its
 attribute condition.
 
+`OAUTH_CLIENTS` in `config` declares the Configured Clients that may act as the member on the Protocol API: a JSON array
+of `{ "id": "ocl_...", "name": "...", "redirectUris": ["..."] }`, with no secrets.
+
+`BEDROCK_CLAUDE_TRANSPORT: mantle` in `config` sends Claude's Anthropic Messages requests to Bedrock Mantle instead of
+InvokeModel (the default, `invoke`); Mantle has no FIPS endpoint and is not in the Bedrock invocation log.
+
 The IAM role or managed identity, the bucket or storage account, the key, and the database are yours to create. The
 [AWS](../../installers/aws) and [Azure](../../installers/azure) installers show what each needs. Then open the origin and
 follow [First sign-in](https://bymorning.ai/docs/deploy/first-run). The Setup token is written inside the pod; read it

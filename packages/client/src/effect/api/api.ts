@@ -98,6 +98,7 @@ export type Endpoint1_6Input = {
   readonly code?: string
   readonly error?: string
   readonly error_description?: string
+  readonly iss?: string
 }
 export type Endpoint1_6Output = void
 export type AuthIntegrationCallbackOperation<E = never> = (

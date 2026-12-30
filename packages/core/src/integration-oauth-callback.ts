@@ -9,8 +9,10 @@ import { LayerNode } from "@bymorning/util/effect/layer-node"
 
 const callbackPath = "/auth/integration/callback"
 
+/** `iss` is the authorization server's RFC 9207 issuer, checked on codes and errors alike. */
 export type ProviderResponse =
-  { readonly code: string } | { readonly error: string; readonly errorDescription?: string }
+  | { readonly code: string; readonly iss?: string }
+  | { readonly error: string; readonly errorDescription?: string; readonly iss?: string }
 
 export interface Owner {
   readonly accountID: Account.ID
@@ -34,6 +36,7 @@ export interface Interface {
     readonly code?: string
     readonly error?: string
     readonly errorDescription?: string
+    readonly iss?: string
   }) => Effect.Effect<boolean>
 }
 
@@ -90,8 +93,10 @@ export const layer = (appOrigin: URL, lifetimeMs = 10 * 60 * 1_000) =>
         readonly code?: string
         readonly error?: string
         readonly errorDescription?: string
+        readonly iss?: string
       }) {
-        if (!input.state || input.state.length > 4096) return false
+        if (!input.state || input.state.length > 4096 || (input.iss?.length ?? 0) > 4096) return false
+        const iss = input.iss === undefined ? {} : { iss: input.iss }
         const response =
           input.error &&
           input.error.length <= 4096 &&
@@ -99,9 +104,10 @@ export const layer = (appOrigin: URL, lifetimeMs = 10 * 60 * 1_000) =>
             ? {
                 error: input.error,
                 ...(input.errorDescription === undefined ? {} : { errorDescription: input.errorDescription }),
+                ...iss,
               }
             : !input.error && input.code && input.code.length <= 4096
-              ? { code: input.code }
+              ? { code: input.code, ...iss }
               : undefined
         if (!response) return false
         const now = yield* Clock.currentTimeMillis

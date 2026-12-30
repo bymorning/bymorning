@@ -740,6 +740,305 @@
       "status": "affected",
       "action_statement": "zlib1g 1.3.1: heap overflow in gz_write after an underlying write() fails, in the calling process. Accepted with compensating controls: the execution image runs model-generated code by design, as uid 1000 in a fresh single-use pod with privilege escalation disabled (setuid binaries confer nothing), all capabilities dropped, a read-only root filesystem, RuntimeDefault seccomp, no service-account token, and a deny-all NetworkPolicy, so the flaw grants nothing beyond the code execution the sandbox already allows. No fixed Debian 13 package is published; picked up by the first base-image refresh that carries one.",
       "action_statement_timestamp": "2026-11-06T00:00:00Z"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-25mm-r35j-6hgm"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: UnpackSync never finishing a synchronous extraction after a failing entry. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-343g-5v7x-x325"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: an uncapped linkpath driving quadratic path reservation during async extraction. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-3wwj-8j6r-q339"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: chained symlinks escaping the extraction directory in tar.x(). tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-4pf9-5fpx-xmr6"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: an in-archive symlink chain escaping the extraction directory. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-5qxq-cgm8-6j7r"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: a deep symlink linkpath exhausting the heap during async extraction. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-6wwr-g865-f46r"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: a nested symlink target escaping the extraction root. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-72fp-85cc-g945"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: an uncaught exception on a zstd magic header when Node lacks native zstd. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-7c32-79xj-j3jp"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: a small archive exhausting memory or CPU through path-reservation bookkeeping. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-9239-v992-p74f"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: unbounded memory allocation that bypasses maxDecompressionRatio. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-98v3-7xjr-fg83"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: async extraction deadlocking on a linkpath that is a hierarchical relative of its own path. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-9hmx-4f52-v64x"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: decompressed data and zero-size entries buffered without backpressure. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-ffhw-4r4q-5cwv"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: a global PAX header injecting a linkpath into tar.Parser entries. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-gvrf-jx37-rjv5"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: a lexical linkpath check letting '..' after an in-archive symlink escape the extraction directory. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-hqgx-p3r3-2cfg"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: a backslash separator differential letting symlink extraction escape on non-Windows hosts. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-jmj2-9c5q-vw73"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: entry paths ending in '/.' bypassing symlink containment. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-mhqm-9wj8-w7r4"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: a nested symlink plus '..' bypassing the lexical linkpath check. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-mpg7-vg3p-wc3m"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: newline injection in PAX records forging entry attributes. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-qv2w-fc3h-pm27"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: an archive framing differential from PAX size applied to meta entries. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-rgjp-p5j7-w36x"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: PAX headers parsed by newline-splitting instead of by length. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-wpwg-r92p-fjjh"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: incomplete NUL-byte truncation in ustar, GNU and PAX names. tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-xm6h-2993-3ch9"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "node-tar: unbounded symlink linkpath depth amplifying memory in PathReservations.getDirs(). tar 7.5.24 enters the lockfile only through @mapbox/node-pre-gyp, under @vercel/nft and @astrojs/vercel in blume, the documentation-site generator; it is in neither image. node-pre-gyp calls tar only from its install and package commands, which nothing runs: @vercel/nft uses only its binary-path helpers, and the documentation build uses no adapter. Every fix is in tar 8, a major version that node-pre-gyp 2.0.3 (tar ^7.4.0) does not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-67qx-9g9r-35qr"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "domutils: Nested feed items multiply media objects in getFeed(). domutils 2.8.0 and 3.2.2 come from css-select, htmlparser2 and node-html-parser under blume, the documentation-site generator, which runs them only on the repository's own pages at build time. The Gateway's web-fetch Tool and HTML-to-Markdown conversion use only htmlparser2's streaming Parser, which builds no DOM and does not call domutils; the shipped bundle contains no domutils code (getFeed, removeSubsets and the rest of its API are absent from every chunk). The fix is domutils 4, a major version that css-select and htmlparser2 do not accept."
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-42h4-gpjh-8xhf"
+      },
+      "products": [
+        {
+          "@id": "pkg:oci/bymorning-gateway?tag=1.3.4"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "domutils: Deeply nested or wide documents make removeSubsets() use excessive CPU. domutils 2.8.0 and 3.2.2 come from css-select, htmlparser2 and node-html-parser under blume, the documentation-site generator, which runs them only on the repository's own pages at build time. The Gateway's web-fetch Tool and HTML-to-Markdown conversion use only htmlparser2's streaming Parser, which builds no DOM and does not call domutils; the shipped bundle contains no domutils code (getFeed, removeSubsets and the rest of its API are absent from every chunk). The fix is domutils 4, a major version that css-select and htmlparser2 do not accept."
     }
   ]
 }

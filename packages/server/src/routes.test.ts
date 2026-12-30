@@ -3808,6 +3808,11 @@ describe("HTTP authentication admission", () => {
       expect(rejected.status).toBe(503)
       expect(rejected.headers.get("location")).toBeNull()
       expect(integrationOAuthCallback).toEqual({ state: "unknown", code: "sensitive-code" })
+      // RFC 9207: the issuer reaches the token exchange, which checks it.
+      await fetch(`${baseURL}/auth/integration/callback?state=unknown&code=sensitive-code&iss=https%3A%2F%2Fissuer.example`, {
+        redirect: "manual",
+      })
+      expect(integrationOAuthCallback).toEqual({ state: "unknown", code: "sensitive-code", iss: "https://issuer.example" })
 
       const page = await fetch(`${baseURL}/auth/integration/callback/complete`)
       expect(page.status).toBe(200)

@@ -557,6 +557,15 @@
               "description": "Provider OAuth error description."
             },
             "required": false
+          },
+          {
+            "name": "iss",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "description": "Authorization server issuer (RFC 9207)."
+            },
+            "required": false
           }
         ],
         "security": [],

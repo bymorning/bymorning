@@ -22,7 +22,12 @@ allowed_cidrs            = ["10.0.0.0/8"]
 # internal         = false            # an internet-facing load balancer (use public subnets above)
 # assign_public_ip = true             # task subnets with an internet gateway and no NAT (such as a default VPC)
 # code_interpreter = true             # check AgentCore availability in your Region first
-# web_search       = true             # AgentCore Web Search; needs code_interpreter
+# web_search       = true             # AgentCore Web Search; needs code_interpreter or installation_config
+# claude_transport = "mantle"         # Claude's Anthropic Messages on Bedrock Mantle: no FIPS endpoint, not in the invocation log
+# Configured Clients that may act as the member on the Protocol API (scope=api); see the README.
+# oauth_clients = [
+#   { id = "ocl_desktop", name = "Terminal client", redirect_uris = ["http://127.0.0.1/callback"] },
+# ]
 # cui_profile      = true             # the CUI profile; needs code_interpreter
 # Gemini on Vertex AI. With audience, the task role is federated to Google (see the README for the
 # pool provider and its attribute condition); without it, Workspaces store service-account keys.

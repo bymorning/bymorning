@@ -2916,25 +2916,36 @@ export type AuthIntegrationCallbackInput = {
     readonly code?: string
     readonly error?: string
     readonly error_description?: string
+    readonly iss?: string
   }["state"]
   readonly code?: {
     readonly state?: string
     readonly code?: string
     readonly error?: string
     readonly error_description?: string
+    readonly iss?: string
   }["code"]
   readonly error?: {
     readonly state?: string
     readonly code?: string
     readonly error?: string
     readonly error_description?: string
+    readonly iss?: string
   }["error"]
   readonly error_description?: {
     readonly state?: string
     readonly code?: string
     readonly error?: string
     readonly error_description?: string
+    readonly iss?: string
   }["error_description"]
+  readonly iss?: {
+    readonly state?: string
+    readonly code?: string
+    readonly error?: string
+    readonly error_description?: string
+    readonly iss?: string
+  }["iss"]
 }
 
 export type AuthIntegrationCallbackOutput = void
