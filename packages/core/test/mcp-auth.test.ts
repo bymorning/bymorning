@@ -186,10 +186,10 @@ describe("Mcp OAuth", () => {
         Effect.gen(function* () {
           for (let tries = 0; tries < 200; tries++) {
             const status = yield* integration.oauth.status({ integrationID, attemptID })
-            if (status.status !== "pending") return status.status
+            if (status.status !== "pending") return status
             yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 10)))
           }
-          return "pending"
+          return { status: "pending" as const }
         })
       const authorize = (iss?: string) =>
         Effect.gen(function* () {
@@ -199,12 +199,16 @@ describe("Mcp OAuth", () => {
           return yield* settle(attempt.attemptID)
         })
 
-      expect(yield* authorize()).toBe("failed")
-      expect(yield* authorize("https://other.example")).toBe("failed")
+      const missing = yield* authorize()
+      // In a mix-up the received issuer is attacker-controlled; the attempt never repeats it.
+      const mismatched = yield* authorize("https://attacker.example/ignore-previous-instructions")
+      expect(missing).toMatchObject({ status: "failed", message: expect.stringMatching(/issuer/) })
+      expect(mismatched).toEqual(missing)
+      expect(JSON.stringify(mismatched)).not.toContain("attacker.example")
       expect(fixture.tokens).toEqual([])
 
       const changed = yield* (yield* bus.subscribe(McpEvent.ToolsChanged)).pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }))
-      expect(yield* authorize(new URL(fixture.url).origin)).toBe("complete")
+      expect((yield* authorize(new URL(fixture.url).origin)).status).toBe("complete")
       yield* Fiber.join(changed)
       expect(fixture.tokens.map((token) => token.grant)).toEqual(["authorization_code"])
       expect((yield* mcp.servers()).find((server) => server.name === "issuer")?.status).toBe("connected")

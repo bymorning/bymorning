@@ -1,5 +1,6 @@
 import {
   auth,
+  IssuerMismatchError,
   UnauthorizedError,
   type OAuthClientInformationMixed,
   type OAuthClientProvider,
@@ -10,7 +11,7 @@ import type { ConfigMCP } from "@bymorning/schema/config/mcp"
 import { ID, OAuth } from "@bymorning/schema/credential"
 import type { Form } from "@bymorning/schema/form"
 import { Integration } from "@bymorning/schema/integration"
-import { Effect, FiberSet, Schema } from "effect"
+import { Cause, Effect, FiberSet, Schema } from "effect"
 import { request } from "./http.js"
 import { createHash } from "node:crypto"
 import { AsyncLocalStorage } from "node:async_hooks"
@@ -27,6 +28,21 @@ class ProviderError extends Schema.TaggedError<ProviderError>()("McpOAuth.Provid
     return this.cause instanceof Error ? this.cause.message : String(this.cause)
   }
 }
+
+/**
+ * The attempt's failure message when a callback's RFC 9207 issuer is missing or
+ * wrong. In a mix-up the received issuer is attacker-controlled, so it never
+ * reaches the member, the toolkit status, or the agent.
+ */
+const issuerRefused = "The authorization server's response did not name the expected issuer"
+
+const callbackError = (cause: Cause.UnknownError) =>
+  new ProviderError({
+    cause:
+      cause.cause instanceof IssuerMismatchError && cause.cause.kind === "authorization_response"
+        ? new Error(issuerRefused)
+        : cause,
+  })
 
 export const identity = (name: string, url: string) =>
   `mcp-${createHash("sha256").update(name).update("\0").update(url).digest("hex")}`
@@ -115,7 +131,7 @@ export const register = Effect.fn("McpOAuth.register")(function* (
                         scope: oauthConfig(config)?.scope,
                         fetchFn: request,
                       }),
-                    ).pipe(Effect.mapError((cause) => new ProviderError({ cause }))),
+                    ).pipe(Effect.mapError(callbackError)),
               ),
               Effect.flatMap(() =>
                 state.tokens === undefined
