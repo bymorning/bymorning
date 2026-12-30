@@ -352,8 +352,9 @@ count_tokens body and answers `{"input_tokens": N}`. It sits behind the same
 Gateway authentication and Model admission as `/v1/messages`, but not the spend
 middleware.
 
-- A Claude model on Amazon Bedrock follows `BEDROCK_CLAUDE_TRANSPORT`, so a FIPS
-  deployment never sends the conversation to Mantle to count it. Both endpoints
+- A Claude model on Amazon Bedrock follows `BEDROCK_CLAUDE_TRANSPORT`, so a
+  deployment on the default `invoke` never sends the conversation to Mantle to
+  count it. Both endpoints
   refuse system-defined inference profile IDs (including `us-gov.`), so the
   request names the foundation model, which has the same tokenizer.
   - `mantle`: Mantle `POST /anthropic/v1/messages/count_tokens` with the
@@ -375,7 +376,7 @@ middleware.
 A count runs no inference: it reserves no spend, records no usage, and does not
 count toward the Limiter's RPM or TPM. It runs the `model.request` Plugin hooks
 first, as `/v1/messages` does, and the count is for the request as the hooks
-leave it. Each caller can make `Limiter.countsPerMinute` (60) counts a minute in
+leave it. Each caller can make `Limiter.countLimit` (60) counts a minute in
 each Workspace; more answer `429 rate_limit_error` with `retry-after`.
 
 ## Inputs, outputs, and typed failures

@@ -22,7 +22,7 @@ export class StoreError extends Schema.TaggedError<StoreError>()("Limiter.StoreE
  * reserves no spend, so this fixed bucket only keeps one caller from using up the Provider's own
  * count rate limit.
  */
-export const countsPerMinute = 60
+export const countLimit = 60
 
 export interface Interface {
   readonly consume: (input: {
@@ -33,7 +33,7 @@ export interface Interface {
     readonly workspaceID: Workspace.ID
     readonly tokens: number
   }) => Effect.Effect<void, LimitError | StoreError, Config.Service>
-  /** Admit one token count for one caller, within `countsPerMinute`. */
+  /** Admit one token count for one caller, within `countLimit`. */
   readonly count: (input: {
     readonly workspaceID: Workspace.ID
     readonly principal: Principal
@@ -117,7 +117,7 @@ export const sharedLayer = Layer.effect(
       count: Effect.fn("Limiter.count")(function* ({ workspaceID, principal }) {
         const caller =
           principal.type === "user" ? `user:${principal.userID}` : `service_account:${principal.serviceAccountID}`
-        yield* use(`workspace:${workspaceID}:count:${caller}`, countsPerMinute, 1, "count", "count")
+        yield* use(`workspace:${workspaceID}:count:${caller}`, countLimit, 1, "count", "count")
       }),
     })
   }),

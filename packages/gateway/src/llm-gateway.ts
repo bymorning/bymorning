@@ -68,7 +68,7 @@ export interface InvokeInput extends ListInput {
 
 /**
  * One Anthropic Messages token count. It runs no inference, so it is neither reserved nor recorded,
- * but `model.request` hooks run on it and each caller has a fixed count rate (`Limiter.countsPerMinute`).
+ * but `model.request` hooks run on it and each caller has a fixed count rate (`Limiter.countLimit`).
  */
 export interface CountInput {
   readonly request: HttpServerRequest.HttpServerRequest

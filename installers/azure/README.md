@@ -338,7 +338,9 @@ all for a commercial Region.
    `bedrock:InvokeModelWithResponseStream`; `Converse` and `ConverseStream` are API operation names, not
    IAM actions, and the Gateway never calls the non-streaming `Converse`. Anthropic Messages requests for
    Claude go to `InvokeModel` (`POST /model/<id>/invoke`), which IAM authorizes as `bedrock:InvokeModel`, or
-   `InvokeModelWithResponseStream` when streamed. Cross-Region
+   `InvokeModelWithResponseStream` when streamed. Token counts (`/v1/messages/count_tokens`) for Claude call
+   CountTokens on the foundation model, which IAM authorizes as `bedrock:CountTokens`
+   (`bedrock-mantle:CountTokens` with `BEDROCK_CLAUDE_TRANSPORT=mantle`). Cross-Region
    inference profiles (IDs such as `us.anthropic.claude-...`) need **both** the inference-profile ARN and
    the foundation-model ARN in every Region the profile routes to
    (`aws bedrock get-inference-profile --inference-profile-identifier <id>` lists them). Missing the second
@@ -350,7 +352,7 @@ all for a commercial Region.
      "Statement": [
        {
          "Effect": "Allow",
-         "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+         "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:CountTokens"],
          "Resource": [
            "arn:<partition>:bedrock:<region>:<account>:inference-profile/<profile-id>",
            "arn:<partition>:bedrock:<region>::foundation-model/<model-id>"

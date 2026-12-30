@@ -672,12 +672,12 @@ describe("LLMGateway", () => {
         const gateway = yield* LLMGateway.Service
         const count = (caller: LLMGateway.CountInput["principal"]) =>
           gateway.count({ workspaceID, principal: caller, request: countRequest() })
-        for (let index = 0; index < Limiter.countsPerMinute; index++) expect((yield* count(principal)).status).toBe(200)
+        for (let index = 0; index < Limiter.countLimit; index++) expect((yield* count(principal)).status).toBe(200)
         const refused = yield* count(principal)
         expect(refused.status).toBe(429)
         expect(Number(refused.headers["retry-after"])).toBeGreaterThan(0)
         expect(yield* json(refused)).toMatchObject({ type: "error", error: { type: "rate_limit_error" } })
-        expect(Ref.getUnsafe(sentRequest)).toHaveLength(Limiter.countsPerMinute)
+        expect(Ref.getUnsafe(sentRequest)).toHaveLength(Limiter.countLimit)
         expect((yield* count({ type: "user", userID: User.ID.make("usr_llm_gateway_other") })).status).toBe(200)
       }),
     )
