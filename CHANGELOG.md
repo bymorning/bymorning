@@ -223,6 +223,8 @@ application carries the version from the root `package.json`
 
 ### Fixed
 
+- Removing an MCP server from the Integrations page or the server's page asks for confirmation again. The confirmation
+  opened from the server's menu closed as soon as the menu finished closing, so the server could not be removed there.
 - The Outbound MCP documentation's AWS SigV4 example puts the server under `mcp.servers`. It put the server directly
   under `mcp`, where ByMorning ignores it.
 - An AWS GovCloud (US) installation now offers `us-gov.anthropic.claude-haiku-5-5` and
