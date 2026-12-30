@@ -223,6 +223,10 @@ application carries the version from the root `package.json`
 
 ### Fixed
 
+- An AWS GovCloud (US) installation now offers `us-gov.anthropic.claude-haiku-5-5` and
+  `us-gov.anthropic.claude-sonnet-5-6`, which AWS documents and serves in both GovCloud Regions. Neither was listed, so
+  Claude Haiku 5.5 and Sonnet 5.6 could not be enabled there. The default is unchanged. To use them with the AWS
+  installer, add their inference profile and foundation-model ARNs to `bedrock_model_arns`.
 - OpenAI Chat, OpenAI Responses, and Google Generate requests translated to a Claude model on Amazon Bedrock no longer
   fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
   those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next
