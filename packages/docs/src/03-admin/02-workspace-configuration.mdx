@@ -70,7 +70,7 @@ Do not move application settings into `plugins[].options`. Keep Plugin-specific 
 
 ## API
 
-Use the authenticated control-plane API. Browser requests use the signed-in cookie. Add `?workspace=<Workspace ID>` to select an exact Workspace membership. If you omit it, the server selects your oldest usable Workspace membership; it does not infer the Workspace from a separate Workspace cookie.
+Use the authenticated Protocol API. Browser requests use the signed-in cookie. Add `?workspace=<Workspace ID>` to select an exact Workspace membership. If you omit it, the server selects your oldest usable Workspace membership; it does not infer the Workspace from a separate Workspace cookie.
 
 - Same-origin browser `fetch` sends the authentication cookie.
 - Non-browser callers must send their authenticated cookie themselves.
