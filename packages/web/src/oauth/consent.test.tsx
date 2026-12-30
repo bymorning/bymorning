@@ -116,7 +116,9 @@ it("tells the member that a Configured Client asks to act as them on the API", a
   await screen.findByRole("heading", { name: "evening wants access to a workspace" })
   const audience = document.querySelector("[data-oauth-audience=api]")
   expect(audience?.textContent).toContain("act as you in the workspace you choose")
-  expect(audience?.textContent).toContain("except managing keys, credentials, and integration connections")
+  expect(audience?.textContent).toContain(
+    "except managing keys, credentials, integration connections, and secret configuration values",
+  )
   expect(document.querySelector("[data-oauth-destination]")?.textContent).not.toContain("chosen by the app itself")
 })
 

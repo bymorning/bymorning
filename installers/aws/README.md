@@ -114,7 +114,9 @@ The example's `terraform.tfvars.example` lists every setting. The ones you are m
 | `allowed_cidrs`                | required       | Who may reach the load balancer on 80 and 443.                                             |
 | `bedrock_model_arns`           | `[]`           | Models and inference profiles the task may invoke. No wildcards.                           |
 | `code_interpreter`             | `false`        | Adds an AgentCore Code Interpreter that opens no network connections (DNS still resolves). |
-| `web_search`                   | `false`        | AgentCore Web Search through an IAM-authorized Gateway; needs `code_interpreter`.          |
+| `web_search`                   | `false`        | AgentCore Web Search; needs `code_interpreter` or an `installation_config` that loads it.  |
+| `claude_transport`             | `invoke`       | `mantle` sends Claude's Anthropic Messages requests to Bedrock Mantle; see below.          |
+| `oauth_clients`                | `[]`           | Configured Clients that may act as the member on the Protocol API; see below.              |
 | `vertex`                       | none           | Gemini on Google Vertex AI in one Google Cloud project and location; see below.            |
 | `cui_profile`                  | `false`        | The CUI profile: AgentCore only, no public Session links or Google plugin.                 |
 | `installation_config`          | none           | Your own installation document instead of the image's. Not with `cui_profile`.             |
@@ -224,9 +226,8 @@ A Workspace admin then enables the Google Vertex AI Provider in that Workspace's
 `enabled`); federation is not used until then. Workspaces can also store service-account keys, with or without
 `audience`, unless the Installation Policy turns stored keys off.
 
-Federation from AWS GovCloud is verified from an assumed-role session, at the global and a regional STS endpoint, but
-not yet from the task role. Google does not document the `aws-us-gov` partition. Before relying on it, run one
-exchange from the GovCloud task role against a test pool.
+Federation from AWS GovCloud is verified from the ECS task role at a regional STS endpoint, and from an assumed-role
+session at the global and a regional STS endpoint. Google does not document the `aws-us-gov` partition.
 
 The task reaches the Vertex endpoint (`<region>-aiplatform.googleapis.com`, `aiplatform.<us|eu>.rep.googleapis.com`
 for a multi-region, or `aiplatform.googleapis.com` for `global`), `sts.googleapis.com` or
@@ -237,6 +238,34 @@ the project in an Assured Workloads folder; the security review package lists wh
 principal set: the [ITAR data boundary](https://docs.cloud.google.com/assured-workloads/docs/data-boundaries/itar)
 covers Vertex only at `aiplatform.us.rep.googleapis.com` and workload identity federation only at the regional STS
 endpoints, and does not list IAM Credentials.
+
+### Claude on Bedrock
+
+The Gateway sends Anthropic Messages requests for Claude (Claude Code's `/v1/messages`) to Bedrock InvokeModel on
+`bedrock-runtime`, and counts their tokens with Bedrock CountTokens. `claude_transport = "mantle"` sends them, and their
+token counts, to Bedrock Mantle (`bedrock-mantle.<region>.api.aws`) instead. Mantle has no FIPS hostname, so with
+`fips_endpoints` on these requests leave the FIPS boundary, and Bedrock model invocation logging does not record them.
+The task role already holds `bedrock-mantle:CreateInference` and `bedrock-mantle:CountTokens` on the `default`
+project whenever `bedrock_model_arns` is set. Left unset, the module sets no `BEDROCK_CLAUDE_TRANSPORT` and the Gateway
+uses InvokeModel.
+
+### Configured Clients
+
+`oauth_clients` declares the installation's Configured Clients: OAuth clients, such as a native desktop or terminal
+client, that may ask for `scope=api` and, after the member consents, act as that member on the Protocol API in one
+Workspace. Other clients reach only the LLM and Tool Gateways.
+
+```hcl
+oauth_clients = [
+  { id = "ocl_terminal", name = "Terminal client", redirect_uris = ["http://127.0.0.1/callback"] },
+]
+```
+
+Each `id` starts with `ocl_`, is at most 30 characters, and appears once. Redirect URIs are absolute and have no
+fragment; a loopback redirect (`http://127.0.0.1` or `http://[::1]`) matches on any port. The list holds no secrets
+and reaches the task as `OAUTH_CLIENTS` in plain environment. Removing a client withdraws API access from its grants for
+good: declaring it again needs each member to consent again. See
+[Server runtime](https://bymorning.ai/docs/configure/server-runtime).
 
 ## Upgrade
 

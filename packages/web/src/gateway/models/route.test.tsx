@@ -167,7 +167,7 @@ describe("Gateway models", () => {
     )
   })
 
-  it("shows a Model the Installation Policy denies as blocked and locks its enablement", async () => {
+  it("shows a Model the Installation Policy denies as blocked and off, and locks its enablement", async () => {
     const toggle = vi.fn().mockResolvedValue(undefined)
     const denied = model(Provider.OpenAI, "denied-model", "Denied model")
     const setDefault = vi.fn().mockResolvedValue(undefined)
@@ -175,11 +175,15 @@ describe("Gateway models", () => {
     renderPage({ items: [denied], providers, toggle, setDefault })
 
     expect(screen.getByText("Blocked by the Installation Policy.")).toBeInTheDocument()
-    expect(screen.getByRole("switch", { name: "Enabled Denied model" })).toBeDisabled()
+    const switchControl = screen.getByRole("switch", { name: "Enabled Denied model" })
+    expect(switchControl).toBeDisabled()
+    expect(switchControl).not.toBeChecked()
+    expect(switchControl.closest("li")).toHaveAttribute("data-enabled", "false")
     await userEvent.click(screen.getByRole("button", { name: "Actions for Denied model" }))
-    expect(menuItem("Disable")).toHaveAttribute("data-disabled")
+    expect(menuItem("Enable")).toHaveAttribute("data-disabled")
     expect(menuItem("Set as default")).toHaveAttribute("data-disabled")
-    await userEvent.click(menuItem("Disable")!)
+    expect(screen.queryByText("Enable the model first to set it as the default.")).not.toBeInTheDocument()
+    await userEvent.click(menuItem("Enable")!)
     expect(toggle).not.toHaveBeenCalled()
     expect(setDefault).not.toHaveBeenCalled()
   })

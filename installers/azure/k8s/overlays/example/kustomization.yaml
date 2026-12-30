@@ -19,6 +19,18 @@ configMapGenerator:
       - STORAGE_ACCOUNT_URL=https://stbymorning1a2b3.blob.core.usgovcloudapi.net
       - STORAGE_CONTAINER=bymorning
       - KEY_VAULT_KEY=https://kv-bymorning-1a2b3.vault.usgovcloudapi.net/keys/bymorning-cipher
+      # Optional (see the README):
+      # Configured Clients that may act as the member on the Protocol API (scope=api).
+      # - 'OAUTH_CLIENTS=[{"id":"ocl_terminal","name":"Terminal client","redirectUris":["http://127.0.0.1/callback"]}]'
+      # Claude's Anthropic Messages on Bedrock Mantle: no FIPS endpoint, not in the invocation log.
+      # - BEDROCK_CLAUDE_TRANSPORT=mantle
+      # Gemini on Vertex AI. AUDIENCE (federation) needs the bedrock-web-identity component;
+      # SERVICE_ACCOUNT and STS_LOCATION need AUDIENCE.
+      # - BYMORNING_VERTEX_PROJECT=my-vertex-project
+      # - BYMORNING_VERTEX_LOCATION=us
+      # - BYMORNING_VERTEX_AUDIENCE=//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-gateway
+      # - BYMORNING_VERTEX_STS_LOCATION=us-west1
+      # - BYMORNING_VERTEX_SERVICE_ACCOUNT=bymorning-vertex@my-vertex-project.iam.gserviceaccount.com
 
 images:
   - name: bymorning

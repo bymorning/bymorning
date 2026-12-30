@@ -42,6 +42,14 @@ locals {
     },
     var.code_interpreter ? { CODE_INTERPRETER_ID = aws_bedrockagentcore_code_interpreter.main[0].code_interpreter_id } : {},
     var.login_banner == "" ? {} : { LOGIN_BANNER = var.login_banner },
+    # Unset, the Gateway sends Claude's Anthropic Messages requests to InvokeModel.
+    var.claude_transport == null ? {} : { BEDROCK_CLAUDE_TRANSPORT = var.claude_transport },
+    # Configured Clients are public: client IDs, names and redirect URIs, never a secret.
+    length(var.oauth_clients) == 0 ? {} : {
+      OAUTH_CLIENTS = jsonencode([
+        for client in var.oauth_clients : { id = client.id, name = client.name, redirectUris = client.redirect_uris }
+      ])
+    },
     # The Installation's Vertex project, location and federation; Core refuses a partial set at startup.
     var.vertex == null ? {} : merge(
       { BYMORNING_VERTEX_PROJECT = var.vertex.project, BYMORNING_VERTEX_LOCATION = var.vertex.location },

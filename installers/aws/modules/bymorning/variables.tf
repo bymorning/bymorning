@@ -98,12 +98,52 @@ variable "code_interpreter" {
 }
 
 variable "web_search" {
-  description = "Create a Bedrock AgentCore Gateway with the AWS Web Search connector and point the AgentCore Web Search plugin at it. Requires code_interpreter, whose installation documents load the plugin. Check that AgentCore Web Search is available in your Region first."
+  description = "Create a Bedrock AgentCore Gateway with the AWS Web Search connector and point the AgentCore Web Search plugin at it. Requires code_interpreter, whose installation documents load the plugin, or an installation_config that loads it. Check that AgentCore Web Search is available in your Region first."
   type        = bool
   default     = false
   validation {
-    condition     = !var.web_search || var.code_interpreter
-    error_message = "web_search requires code_interpreter = true: only the AgentCore installation documents load the web search plugin."
+    condition     = !var.web_search || var.code_interpreter || var.installation_config != null
+    error_message = "web_search requires code_interpreter = true or an installation_config: of the image's installation documents, only the AgentCore ones load the web search plugin."
+  }
+}
+
+variable "claude_transport" {
+  description = "The Bedrock endpoint for Anthropic Messages requests to Claude: \"invoke\" (InvokeModel on bedrock-runtime, the Gateway's default) or \"mantle\" (Bedrock Mantle). Mantle has no FIPS endpoint, and Bedrock model invocation logging does not record its calls. Null leaves BEDROCK_CLAUDE_TRANSPORT unset."
+  type        = string
+  default     = null
+  validation {
+    condition     = var.claude_transport == null || contains(["invoke", "mantle"], coalesce(var.claude_transport, "invoke"))
+    error_message = "claude_transport must be \"invoke\" or \"mantle\"."
+  }
+}
+
+variable "oauth_clients" {
+  description = "Configured Clients: OAuth clients, such as a native desktop or terminal client, that may ask for API access (scope=api) and then act as the member on the Protocol API. Each id starts with ocl_, is at most 30 characters, and appears once; each redirect URI is absolute, without a fragment. Removing a client withdraws API access from its grants for good. No secrets: the list travels as plain environment."
+  type = list(object({
+    id            = string
+    name          = string
+    redirect_uris = list(string)
+  }))
+  default = []
+  validation {
+    condition     = alltrue([for client in var.oauth_clients : can(regex("^ocl_[^\\s]{0,26}$", client.id))])
+    error_message = "Each oauth_clients id must start with ocl_ and be at most 30 characters, without spaces."
+  }
+  validation {
+    condition     = length(distinct([for client in var.oauth_clients : client.id])) == length(var.oauth_clients)
+    error_message = "Each oauth_clients id may appear only once."
+  }
+  validation {
+    condition     = alltrue([for client in var.oauth_clients : trimspace(client.name) != ""])
+    error_message = "Each oauth_clients entry needs a name."
+  }
+  validation {
+    condition = alltrue([
+      for client in var.oauth_clients : length(client.redirect_uris) > 0 && alltrue([
+        for uri in client.redirect_uris : can(regex("^[A-Za-z][A-Za-z0-9+.-]*:[^#\\s]+$", uri))
+      ])
+    ])
+    error_message = "Each oauth_clients entry needs at least one redirect URI, each absolute and without a fragment."
   }
 }
 

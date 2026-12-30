@@ -135,8 +135,8 @@ endpoint, or the regional endpoint of `vertex.sts_location`), and optionally
 impersonates `vertex.service_account`, so no Google key is stored. The
 module's `vertex_attribute_condition` output limits the pool provider to
 sessions of the task role in its partition and account. Federation from
-AWS GovCloud is verified from an assumed-role session, not yet from the task
-role (POA&M-42). Workspaces may also store service-account keys as Credentials,
+AWS GovCloud is verified from the ECS task role and from an assumed-role
+session. Workspaces may also store service-account keys as Credentials,
 with or without an audience, unless the Installation Policy turns stored keys
 off. Access tokens are held only in
 process memory and are added only to requests for the Installation's project
@@ -257,7 +257,10 @@ grant's Workspace only. It is exempt from the `Origin` check: a browser never
 attaches `Authorization` itself, so a cross-site request cannot forge one. It
 never reaches Account, installation, Key, Credential, or Integration routes
 (connecting an Integration creates a Credential), so a token cannot mint
-access that outlives its revocation. A request carrying both the
+access that outlives its revocation. For the same reason it reads shared MCP
+header values redacted and cannot add or change one, or move a server that
+carries one, through the Config or MCP server routes; it may keep or remove
+them. A request carrying both the
 cookie and a bearer token is refused. A Tool that requires
 interactive approval is not implicitly authorized for external Tool Gateway
 execution. LLM Gateway requests reserve spend against the Workspace and caller

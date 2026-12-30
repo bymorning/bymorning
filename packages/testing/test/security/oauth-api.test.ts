@@ -2,8 +2,8 @@
  * OAuth access tokens on the Protocol API. A token's Audience is fixed at consent: `gateway` (LLM and Tool
  * Gateways) for any client, `api` (also the Protocol API) only for a Configured Client the installation declares.
  * A bearer request acts as the grant's member in the grant's Workspace and nowhere else, and never reaches the
- * Account routes or the Key, Credential, and Integration routes. Each test carries a stable [SEC-OAUTH-API-nn] identifier for
- * compliance reports.
+ * Account routes or the Key, Credential, and Integration routes, nor stores a shared MCP header value. Each test carries
+ * a stable [SEC-OAUTH-API-nn] identifier for compliance reports.
  */
 import { Auth } from "@bymorning/schema/auth"
 import { Integration } from "@bymorning/schema/integration"
@@ -439,6 +439,103 @@ test("[SEC-OAUTH-API-07] an Audit Entry made through a bearer token names the gr
         userID: data.owner.properties.userID,
         workspaceID,
       })
+    }),
+    signal,
+  )
+}, 90_000)
+
+test("[SEC-OAUTH-API-08] a bearer token cannot add or change a shared MCP header value, but may keep or remove one", async ({
+  signal,
+}) => {
+  await run(
+    Effect.gen(function* () {
+      const app = yield* TestApp.make({ oauthClients: [evening] })
+      const owner = yield* app.login()
+      const workspace = owner.properties.workspaceID
+      const tokens = yield* grant(app, { workspaceID: workspace, clientID: evening.id, scope: "api" })
+      // Nothing listens here; the server only has to be configured, never reached.
+      const url = "http://127.0.0.1:9/mcp"
+      const stored = "Bearer stored-secret"
+      // The administrator's browser session may store a shared header value.
+      yield* Effect.tryPromise(() =>
+        app.client.mcp.servers.put({
+          workspace,
+          server: "vault",
+          url,
+          oauth: false,
+          headers: { authorization: stored },
+        }),
+      )
+      const header = Effect.tryPromise(
+        async () => (await app.client["api.config"].get({ workspace })).mcp?.servers?.vault?.headers?.authorization,
+      )
+
+      // The token reads the value redacted, even though its member is an administrator.
+      type Document = Record<string, unknown> & {
+        mcp: { servers: Record<string, { url: string; headers?: Record<string, string> }> }
+        compaction: { auto: boolean }
+      }
+      const read = yield* Effect.promise(async () => {
+        const response = await api(app, tokens.accessToken, "/api/config")
+        const { default_model: _, model_policy: __, ...document } = (await response.json()) as Document
+        return document as Document
+      })
+      expect(read.mcp.servers.vault?.headers).toEqual({ authorization: "[redacted]" })
+      const write = (document: Document) =>
+        Effect.promise(async () => {
+          const response = await api(app, tokens.accessToken, "/api/config", {
+            method: "PUT",
+            body: JSON.stringify(document),
+          })
+          return { status: response.status, body: (await response.json()) as { message?: string } }
+        })
+      const server = (change: { url?: string; headers?: Record<string, string> }) => ({
+        ...read,
+        mcp: { ...read.mcp, servers: { vault: { ...read.mcp.servers.vault!, ...change } } },
+      })
+
+      // Adding a header, changing a value, or moving the value to another address needs the browser session.
+      for (const document of [
+        server({ headers: { authorization: "[redacted]", "x-api-key": "minted" } }),
+        server({ headers: { authorization: "Bearer minted" } }),
+        server({ url: "http://127.0.0.1:10/mcp" }),
+      ]) {
+        const refused = yield* write(document)
+        expect(refused.status).toBe(403)
+        expect(refused.body.message).toContain("signed-in session")
+      }
+      const put = yield* Effect.promise(() =>
+        api(app, tokens.accessToken, "/api/mcp/server/vault", {
+          method: "PUT",
+          body: JSON.stringify({ url, oauth: false, headers: { authorization: "Bearer minted" } }),
+        }),
+      )
+      expect(put.status).toBe(403)
+      expect(yield* header).toBe(stored)
+
+      // The redacted document round-trips with another edit, and the stored value survives it.
+      const edited = yield* write({ ...read, compaction: { ...read.compaction, auto: !read.compaction.auto } })
+      expect(edited.status).toBe(200)
+      expect(yield* header).toBe(stored)
+
+      // Removing the value is allowed.
+      const removed = yield* write(server({ headers: {} }))
+      expect(removed.status).toBe(200)
+      expect(yield* header).toBeUndefined()
+
+      // The browser session may also set it through the Config document.
+      const config = yield* Effect.tryPromise(() => app.client["api.config"].get({ workspace }))
+      yield* Effect.tryPromise(() =>
+        app.client["api.config"].update({
+          workspace,
+          ...config,
+          mcp: {
+            ...config.mcp,
+            servers: { vault: { type: "remote", url, oauth: false, headers: { authorization: stored } } },
+          },
+        }),
+      )
+      expect(yield* header).toBe(stored)
     }),
     signal,
   )
