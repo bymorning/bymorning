@@ -23,7 +23,7 @@ import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/ap
 import { Actor } from "./actor.js"
 
 export class StorageError extends Schema.TaggedError<StorageError>()("Config.StorageError", {
-  operation: Schema.Literals(["provider.update", "mcp.update", "model.put", "model.remove"]),
+  operation: Schema.Literals(["provider.update", "mcp.update", "mcp.inbound", "model.put", "model.remove"]),
   message: Schema.String,
 }) {}
 
@@ -124,6 +124,11 @@ export interface Interface {
     readonly update: (name: string, activation: ConfigMCP.Activation, actor: Actor.Info) => Effect.Effect<Config.Info, StorageError | Actor.ForbiddenError>
     readonly put: (name: string, server: ConfigMCP.Remote, actor: Actor.Info) => Effect.Effect<Config.Info, Actor.ForbiddenError>
     readonly remove: (name: string, actor: Actor.Info) => Effect.Effect<Config.Info, Actor.ForbiddenError>
+    /** Choose how inbound MCP calls to Tools set to Ask are approved, leaving the rest of the document as it is. */
+    readonly inbound: (
+      approvals: ConfigMCP.InboundApprovals,
+      actor: Actor.Info,
+    ) => Effect.Effect<Config.Info, StorageError | Actor.ForbiddenError>
   }
   readonly plugin: {
     readonly configure: (
@@ -490,6 +495,19 @@ export const layer = (workspaceID: Workspace.ID, defaults: readonly Config.Entry
                   },
                 })).pipe(
                   Effect.catchCause((cause) => new StorageError({ operation: "mcp.update", message: String(cause) })),
+                  Effect.flatMap(locked),
+                ),
+              ),
+            ),
+          ),
+          inbound: Effect.fn("Config.mcp.inbound")((approvals, actor: Actor.Info) =>
+            Actor.requireAdmin(actor, "Only Workspace administrators can change Inbound MCP approvals").pipe(
+              Effect.andThen(
+                patch((current) => ({
+                  ...current,
+                  mcp: { ...current.mcp, inbound: { ...current.mcp?.inbound, approvals } },
+                })).pipe(
+                  Effect.catchCause((cause) => new StorageError({ operation: "mcp.inbound", message: String(cause) })),
                   Effect.flatMap(locked),
                 ),
               ),

@@ -66,6 +66,7 @@ export const Action = Schema.Literals([
   "model.update",
   "model.delete",
   "mcp.update",
+  "mcp.inbound.update",
   "credential.connect",
   "credential.update",
   "credential.remove",

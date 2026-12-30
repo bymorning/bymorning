@@ -3,6 +3,7 @@ import { Credential } from "@bymorning/core/credential"
 import { Audit } from "@bymorning/core/audit"
 import { Mcp } from "@bymorning/core/mcp"
 import { OutboundMCPSettings } from "@bymorning/core/outbound-mcp-settings"
+import { Installation } from "@bymorning/core/installation"
 import { Integration } from "@bymorning/core/integration"
 import { User } from "@bymorning/core/user"
 import { ConfigMCP } from "@bymorning/schema/config/mcp"
@@ -27,6 +28,26 @@ export const McpSettingsHandler = HttpApiBuilder.group(Api, "api.mcp", (handlers
       ),
     )
     .handle("mcp.servers.list", () => Mcp.Service.use((mcp) => mcp.servers()))
+    .handle("mcp.inbound.get", () => inbound)
+    .handle("mcp.inbound.update", ({ payload }) =>
+      Effect.gen(function* () {
+        const actor = yield* requireAdmin
+        const limit = (yield* Installation.Service.use((installation) => installation.policy.get)).mcp?.approvals
+        if (!Installation.admitsInboundApprovals({ mcp: { approvals: limit } }, payload.approvals))
+          return yield* new InputError({
+            error: `The Installation Policy allows inbound MCP approvals up to ${limit}`,
+          })
+        const config = yield* Config.Service
+        yield* Audit.audited(config.mcp.inbound(payload.approvals, actor), {
+          actor: Audit.principal(actor),
+          action: "mcp.inbound.update",
+          workspaceID: actor.properties.workspaceID,
+          detail: { approvals: payload.approvals },
+          outcome: "success",
+        }).pipe(Effect.orDie)
+        return yield* inbound
+      }),
+    )
     .handle("mcp.servers.update", ({ params, payload }) =>
       Effect.gen(function* () {
         const actor = yield* requireAdmin
@@ -187,3 +208,10 @@ const normalizeServerName = (input: string) => {
         }),
       )
 }
+
+/** The Workspace's effective inbound MCP approvals and the Installation's limit on them. */
+const inbound = Effect.gen(function* () {
+  const approvals = (yield* Config.Service.use((config) => config.get)).mcp?.inbound?.approvals ?? "off"
+  const limit = (yield* Installation.Service.use((installation) => installation.policy.get)).mcp?.approvals
+  return { approvals, ...(limit === undefined ? {} : { limit }) }
+})

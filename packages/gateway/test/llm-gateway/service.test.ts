@@ -77,7 +77,12 @@ const configService = (gateway: ConfigGateway.Info | undefined, routing?: Readon
       ),
       update: () => Effect.die(new Error("unused")),
       refresh: Effect.die(new Error("unused")),
-      mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+      mcp: {
+        update: () => Effect.die("unused"),
+        put: () => Effect.die("unused"),
+        remove: () => Effect.die("unused"),
+        inbound: () => Effect.die("unused"),
+      },
       modelPolicy: {
         reconcile: () => Effect.die("unused"),
         toggle: () => Effect.die("unused"),

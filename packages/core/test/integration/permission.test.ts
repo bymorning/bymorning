@@ -120,7 +120,12 @@ const workspaceConfig = (rules: PermissionSchema.Ruleset) => {
         toggle: () => Effect.die("unused"),
         setDefault: () => Effect.die("unused"),
       },
-      mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+      mcp: {
+        update: () => Effect.die("unused"),
+        put: () => Effect.die("unused"),
+        remove: () => Effect.die("unused"),
+        inbound: () => Effect.die("unused"),
+      },
       plugin: Config.pluginUnavailable,
       entries: () => Effect.succeed([{ type: "document", info: value }]),
       changes: () => Stream.never,

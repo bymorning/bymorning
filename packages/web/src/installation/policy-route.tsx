@@ -25,6 +25,13 @@ type PolicyInput = Parameters<ByMorningClient["installation"]["policy"]["update"
 
 type Mode = "unrestricted" | "off" | "allowlist"
 
+/** How far a Workspace may open inbound MCP approvals. */
+type ApprovalsMode = "unrestricted" | "web" | "off"
+
+/** The most permissive limit, client, is the same as no limit. */
+const approvalsMode = (limit: "off" | "web" | "client" | undefined): ApprovalsMode =>
+  limit === undefined || limit === "client" ? "unrestricted" : limit
+
 interface State {
   readonly phase: "loading" | "ready" | "error"
   readonly provisioning: "invite-only" | "open"
@@ -38,6 +45,7 @@ interface State {
   readonly pluginsAllow: string
   readonly invitationDomains: string
   readonly deploymentHosts: string
+  readonly mcpApprovals: ApprovalsMode
   readonly pending: boolean
   /** Serialized form values last loaded or saved, to tell whether the form changed. */
   readonly saved: string
@@ -56,6 +64,7 @@ const snapshot = (state: State) =>
     state.pluginsMode === "allowlist" ? (list(state.pluginsAllow) ?? []) : [],
     list(state.invitationDomains) ?? [],
     list(state.deploymentHosts) ?? [],
+    state.mcpApprovals,
   ])
 
 /** The first Invitation domain that is not a valid email domain, if any. */
@@ -100,6 +109,7 @@ export function InstallationPolicyPage(props: {
     pluginsAllow: "",
     invitationDomains: "",
     deploymentHosts: "",
+    mcpApprovals: "unrestricted",
     pending: false,
     saved: "",
   })
@@ -142,6 +152,7 @@ export function InstallationPolicyPage(props: {
         pluginsAllow: policy.plugins === undefined || policy.plugins === "off" ? "" : policy.plugins.allow.join(", "),
         invitationDomains: (policy.invitations?.domains ?? []).join(", "),
         deploymentHosts: (policy.deployment?.hosts ?? []).join(", "),
+        mcpApprovals: approvalsMode(policy.mcp?.approvals),
       }
       setState({ ...loaded, saved: snapshot({ ...state, ...loaded }) })
     } catch (cause) {
@@ -183,6 +194,7 @@ export function InstallationPolicyPage(props: {
       ...(deploymentHosts === undefined
         ? {}
         : { deployment: { hosts: deploymentHosts as ReadonlyArray<HostPattern> } }),
+      ...(state.mcpApprovals === "unrestricted" ? {} : { mcp: { approvals: state.mcpApprovals } }),
     }
     try {
       await sdk.client.installation.policy.update(policy)
@@ -388,6 +400,27 @@ export function InstallationPolicyPage(props: {
                   )}
                 </Show>
               </div>
+              <RadioGroup
+                label="Inbound MCP approvals"
+                value={state.mcpApprovals}
+                onChange={(value) => setState({ mcpApprovals: value as ApprovalsMode })}
+              >
+                <RadioItem
+                  value="unrestricted"
+                  label="Unrestricted"
+                  description="A Workspace may let members approve Tools set to Ask in ByMorning or in their MCP client."
+                />
+                <RadioItem
+                  value="web"
+                  label="ByMorning only"
+                  description="Members approve Tools set to Ask in ByMorning. No MCP client is trusted to show the approval."
+                />
+                <RadioItem
+                  value="off"
+                  label="Off"
+                  description="MCP clients cannot run Tools set to Ask in any Workspace."
+                />
+              </RadioGroup>
               <div>
                 <Button
                   type="submit"

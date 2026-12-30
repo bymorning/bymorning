@@ -38,7 +38,7 @@ Set Tool rules through [Workspace configuration](/configure/permissions), or use
 
 ### Approvals
 
-A Workspace administrator can let members approve **Ask** calls:
+A Workspace administrator can let members approve **Ask** calls. Choose the mode under **Integrations**, in **Inbound MCP approvals**. Members can see the setting there but not change it. The mode is the Workspace configuration value `mcp.inbound.approvals`:
 
 ```json title="Workspace configuration"
 {
@@ -54,11 +54,21 @@ A Workspace administrator can let members approve **Ask** calls:
 | `web` | The member, signed in to ByMorning | The call waits on a browser Form, as for a [browser elicitation](#elicitation). The client receives the Form URL. Only the member's reply in ByMorning approves the call; nothing the client or the model sends can approve it. |
 | `client` | The MCP client, for the member | When the client advertises `elicitation.form`, ByMorning sends the approval to the client as a form elicitation, and accepts the client's answer. Otherwise it uses the browser Form, as for `web`. |
 
-In both `web` and `client`, the question shows the action, the Tool, and the call's arguments. **Allow once** continues the call. **Deny**, decline, cancel, or expiry fails it with `Permission denied`. The model relay never receives an approval: `?elicitation=model` does not apply to it.
+In both `web` and `client`, the question shows the action, the Tool, and the call's arguments. Arguments longer than 2,000 characters are cut, and the question says how many characters it does not show. Deny a call whose arguments you cannot see in full if the hidden part matters. **Allow once** continues the call. **Deny**, decline, cancel, or expiry fails it with `Permission denied`. The model relay never receives an approval: `?elicitation=model` does not apply to it.
 
 An approval allows one call. ByMorning does not save it, and the next call asks again. After the answer, ByMorning evaluates the Workspace rules again: if a rule now denies the action, the call fails.
 
-Only Workspace administrators can change `mcp.inbound`.
+Only Workspace administrators can change `mcp.inbound`. The API is `GET /api/mcp/inbound`, which returns `approvals` and the Installation `limit` when there is one, and `PUT /api/mcp/inbound` with `{ "approvals": "web" }`. Each change is recorded in the audit log as `mcp.inbound.update`.
+
+An Installation Admin can cap the mode for every Workspace on the **Installation Policy** page. The Installation Policy value is `mcp.approvals`:
+
+| Installation Policy `mcp.approvals` | Workspaces may choose |
+| --- | --- |
+| Not set (**Unrestricted**) | `off`, `web`, or `client` |
+| `web` (**ByMorning only**) | `off` or `web` |
+| `off` | `off` only |
+
+A Workspace value above the cap works as the cap: with `web` in the Installation Policy, a Workspace set to `client` asks in the browser Form. `PUT /api/mcp/inbound` refuses a value above the cap.
 
 <Callout type="warning">
   With `client`, ByMorning cannot tell whether a person saw the question. It trusts the MCP client to show the approval to its user and to send **Allow once** only when that user chose it. A client that answers elicitations itself, lets its model answer them, or has an auto-approve setting turned on approves every **Ask** call with nobody seeing it. That makes **Ask** the same as **Allow** for that client.
@@ -72,7 +82,10 @@ Only Workspace administrators can change `mcp.inbound`.
 
 ByMorning selects native MCP elicitation per request when the client advertises a matching `elicitation.form` or `elicitation.url` capability. Native forms require a representable field shape. Native responses use the MCP SDK `inputRequired` protocol.
 
-Legacy, stateless, and otherwise unsupported clients use an authenticated browser Form. The initial `tools/call` result is:
+When a request cannot go to the client as a native form, ByMorning asks in an authenticated browser Form. Approvals with `web`, and with `client` when the client has no form support, also use it.
+
+- A client that advertises `elicitation.url` receives the Form link as a URL elicitation. The client shows the link to its user and opens it with their consent. If the user refuses, the client declines, ByMorning cancels the Form, and the request is declined. When the user accepts, the client retries the call, which waits for the member's reply in the Form.
+- Other clients receive a pending `tools/call` result. Its text tells the model to give the user the link, that it cannot answer for them, and to call `mcp_resume` with the continuation when the user is done:
 
 ```json
 {
@@ -83,7 +96,7 @@ Legacy, stateless, and otherwise unsupported clients use an authenticated browse
 }
 ```
 
-The browser Form is the only way to answer a browser request. Its `response` payload cannot settle the request.
+The browser Form is the only way to accept a browser request. A `response` payload from the client cannot accept it; a decline or cancel withdraws it. A retry or `mcp_resume` call waits up to 45 seconds for the Form. If the member has not answered by then, it returns the pending result again, so the model can call `mcp_resume` later.
 
 Use `/mcp?elicitation=model` to return a model-handled pending result:
 

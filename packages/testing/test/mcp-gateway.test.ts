@@ -29,6 +29,7 @@ test("uses negotiated modern MCP elicitation for one and consecutive Tool rounds
       const result = yield* Effect.tryPromise(() => mcp.callTool({ name: "fixture_elicit_twice", arguments: {} }))
       expect(result.isError).not.toBe(true)
       expect(JSON.stringify(result.content)).toContain("modern fixture value")
+      expect(result.structuredContent).toEqual({ output: "modern fixture value" })
       expect(requests).toHaveLength(2)
       expect(http.requests()).toHaveLength(1)
     }).pipe(Effect.scoped),
@@ -47,6 +48,11 @@ test("keeps a legacy MCP caller on the authenticated browser Form and resumes on
       const pending = first.structuredContent as { status: string; mode: string; url: string; continuation: string }
       expect(pending).toMatchObject({ status: "pending", mode: "browser" })
       expect(pending.url).toMatch(/^http:\/\//)
+      // The model reads the link on its own line, and the continuation it resumes with.
+      const text = (first.content as Array<{ type: string; text: string }>)[0]!.text
+      expect(text).toContain(`\n${pending.url}\n`)
+      expect(text).toContain("You cannot answer it for them.")
+      expect(text).toContain(`mcp_resume with this continuation and no response:\n${pending.continuation}`)
       const workspace = data.owner.properties.workspaceID
       const formID = Form.ID.make(pending.url.split("/").at(-1)!)
       expect(yield* Effect.tryPromise(() => app.client.form.caller.state({ workspace, formID }))).toEqual({ status: "pending" })
@@ -56,6 +62,7 @@ test("keeps a legacy MCP caller on the authenticated browser Form and resumes on
       const result = yield* Effect.tryPromise(() => mcp.callTool({ name: "mcp_resume", arguments: { continuation: pending.continuation } }))
       expect(result.isError).not.toBe(true)
       expect(JSON.stringify(result.content)).toContain("browser fixture value")
+      expect(result.structuredContent).toEqual({ output: "browser fixture value" })
       expect(http.requests()).toHaveLength(1)
     }).pipe(Effect.scoped),
     { signal },
@@ -183,7 +190,7 @@ test("binds a browser continuation to the authenticated member that received it"
   }).pipe(Effect.scoped), { signal })
 })
 
-test("asks the member to approve an Ask Tool in the client's own form or on the web, as the Workspace chooses", async ({ signal }) => {
+test("asks the member to approve a Tool set to Ask in the client's own form or on the web, as the Workspace chooses", async ({ signal }) => {
   await Effect.runPromise(
     Effect.gen(function* () {
       const http = yield* TestHTTP.make((_request, response) => response.writeHead(200).end("approved fixture value"))
@@ -231,6 +238,7 @@ test("asks the member to approve an Ask Tool in the client's own form or on the 
       const approved = yield* call()
       expect(approved.isError).not.toBe(true)
       expect(JSON.stringify(approved.content)).toContain("approved fixture value")
+      expect(approved.structuredContent).toEqual({ output: "approved fixture value" })
       expect(http.requests()).toHaveLength(1)
       expect(requests).toHaveLength(2)
       expect(requests[1]!.message).toContain("fixture.http")
@@ -254,7 +262,70 @@ test("asks the member to approve an Ask Tool in the client's own form or on the 
       )
       expect(resumed.isError).not.toBe(true)
       expect(JSON.stringify(resumed.content)).toContain("approved fixture value")
+      expect(resumed.structuredContent).toEqual({ output: "approved fixture value" })
       expect(http.requests()).toHaveLength(2)
+    }).pipe(Effect.scoped),
+    { signal },
+  )
+})
+
+test("sends a browser round to a URL-capable client as a URL elicitation that only the member's Form can accept", async ({ signal }) => {
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const http = yield* TestHTTP.make((_request, response) => response.writeHead(200).end("approved fixture value"))
+      const app = yield* TestApp.make({ plugins: [ToolScenario.plugin(http.origin)] })
+      const data = yield* ToolScenario.make(app)
+      const workspace = data.owner.properties.workspaceID
+      const config = yield* Effect.tryPromise(() => app.client["api.config"].get())
+      yield* Effect.tryPromise(() =>
+        app.client["api.config"].update({
+          ...config,
+          permissions: [
+            { action: "execute", resource: "*", effect: "allow" },
+            { action: "fixture.http", resource: "*", effect: "ask" },
+          ],
+          mcp: { ...config.mcp, inbound: { approvals: "web" } },
+        }),
+      )
+      const consents: Array<"decline" | "accept"> = []
+      const requests: Array<{ message: string; url: string }> = []
+      const mcp = yield* TestMCP.connect(app, workspace, {
+        capabilities: { elicitation: { url: {} } },
+        versionNegotiation: { mode: { pin: "2026-07-28" } },
+        configure: (client) => client.setRequestHandler("elicitation/create", async (request) => {
+          if (request.params.mode !== "url") throw new Error("Expected URL elicitation")
+          requests.push({ message: request.params.message, url: request.params.url })
+          const consent = consents.shift()!
+          if (consent === "decline") return { action: "decline" }
+          // The member answers in the browser after the client has already retried.
+          const formID = Form.ID.make(request.params.url.split("/").at(-1)!)
+          setTimeout(() => {
+            void app.client.form.caller.reply({ workspace, formID, answer: { __bymorning_gateway_action: "accept" } })
+          }, 200)
+          return { action: "accept" }
+        }),
+      })
+      const call = () => Effect.tryPromise(() => mcp.callTool({ name: "fixture_http", arguments: {} }))
+
+      // Refusing the client's prompt withdraws: the Form is cancelled and the call is denied.
+      consents.push("decline")
+      const declined = yield* call()
+      expect(declined.isError).toBe(true)
+      expect(JSON.stringify(declined.content)).toContain("Permission denied: fixture.http")
+      expect(requests).toHaveLength(1)
+      expect(requests[0]!.url).toMatch(new RegExp(`^http://.+/w/${workspace}/form/`))
+      expect(requests[0]!.message).toContain("Open ByMorning to answer.")
+      const declinedForm = Form.ID.make(requests[0]!.url.split("/").at(-1)!)
+      const declinedState = yield* Effect.tryPromise(() => app.client.form.caller.state({ workspace, formID: declinedForm }))
+      expect(declinedState).toEqual({ status: "cancelled" })
+
+      // Accepting the prompt only opens the link: the call runs once the member approves in the Form.
+      consents.push("accept")
+      const approved = yield* call()
+      expect(approved.isError).not.toBe(true)
+      expect(approved.structuredContent).toEqual({ output: "approved fixture value" })
+      expect(requests).toHaveLength(2)
+      expect(http.requests()).toHaveLength(1)
     }).pipe(Effect.scoped),
     { signal },
   )

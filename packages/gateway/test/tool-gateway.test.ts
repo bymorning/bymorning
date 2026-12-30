@@ -4,6 +4,7 @@ import { User } from "@bymorning/schema/user"
 import { Workspace } from "@bymorning/schema/workspace"
 import { NodeCrypto } from "@effect/platform-node"
 import { Deferred, Effect, Fiber, Layer, Schema, Scope, Stream } from "effect"
+import { TestClock } from "effect/testing"
 import { Agent } from "@bymorning/core/agent"
 import { Bus } from "@bymorning/core/bus"
 import { CodeInterpreter } from "@bymorning/core/code-interpreter"
@@ -578,6 +579,83 @@ describe("MCPGateway", () => {
     }),
   )
 
+  it.effect("lets a client withdraw from a browser round, which only its Form can accept", () =>
+    Effect.gen(function* () {
+      const effects = { count: 0 }
+      const gates: Deferred.Deferred<Form.TerminalState>[] = []
+      const cancelled: Form.ID[] = []
+      const form = {
+        ask: () =>
+          Effect.gen(function* () {
+            const gate = yield* Deferred.make<Form.TerminalState>()
+            gates.push(gate)
+            return yield* Deferred.await(gate)
+          }),
+        cancel: (id: Form.ID) =>
+          Effect.sync(() => cancelled.push(id)).pipe(
+            Effect.andThen(Deferred.succeed(gates.at(-1)!, { status: "cancelled" })),
+          ),
+      } as unknown as Form.Interface
+      yield* withGateway(
+        askPolicy("web"),
+        Effect.gen(function* () {
+          yield* addWrite(effects)
+          const gateway = yield* MCPGateway.Service
+          const pending = yield* gateway.call({ tool: "write", input: { title: "Draft" }, capabilities: { url: true } })
+          if (pending.status !== "pending") throw new Error("Expected pending")
+          const round = { id: pending.id, round: pending.round, mode: "browser" } as const
+          // An accept from the client cannot settle the round: after the wait it is still pending.
+          const waiting = yield* gateway
+            .resume({ ...round, response: { action: "accept", answer: {} }, wait: "45 seconds" })
+            .pipe(Effect.forkScoped({ startImmediately: true }))
+          yield* TestClock.adjust("45 seconds")
+          expect(yield* Fiber.join(waiting)).toMatchObject({ status: "pending", round: pending.round, mode: "browser" })
+          expect(cancelled).toHaveLength(0)
+          // A decline withdraws: it cancels the Form, and the approval is denied.
+          expect(yield* gateway.resume({ ...round, response: { action: "decline" } }).pipe(Effect.flip)).toMatchObject({
+            _tag: "Tool.Error",
+            message: "Permission denied: write",
+          })
+          expect(cancelled).toHaveLength(1)
+          expect(effects.count).toBe(0)
+        }),
+        form,
+      )
+    }),
+  )
+
+  it.effect("says how much of a large call's arguments the approval hides", () =>
+    Effect.gen(function* () {
+      const asked: Form.CreateInput[] = []
+      const form = {
+        ask: (input: Form.CreateInput) =>
+          Effect.sync(() => {
+            asked.push(input)
+            return { status: "answered", answer: { __bymorning_gateway_action: "decline" } } as Form.TerminalState
+          }),
+      } as unknown as Form.Interface
+      const title = "x".repeat(50_000)
+      const notice = /\[Truncated: showing the first 2,000 of 50,\d{3} characters\.\]$/
+      yield* withGateway(
+        askPolicy(),
+        Effect.gen(function* () {
+          yield* addWrite({ count: 0 })
+          const gateway = yield* MCPGateway.Service
+          const native = yield* gateway.call({ tool: "write", input: { title }, capabilities: { form: true } })
+          if (native.status !== "pending" || native.request.mode !== "form") throw new Error("Expected a form")
+          expect(native.request.message).toMatch(notice)
+          expect(native.request.message.length).toBeLessThan(2_500)
+
+          const browser = yield* gateway.call({ tool: "write", input: { title }, capabilities: { url: true } })
+          if (browser.status !== "pending") throw new Error("Expected pending")
+          yield* gateway.resume({ id: browser.id, round: browser.round, mode: "browser" }).pipe(Effect.flip)
+          expect(asked[0]?.metadata?.input).toMatch(notice)
+        }),
+        form,
+      )
+    }),
+  )
+
   it.effect("rechecks the rules after an approval", () => {
     const effects = { count: 0 }
     const policy = askPolicy()
@@ -662,7 +740,12 @@ const withGateway = <A, E>(
         toggle: () => Effect.die("unused"),
         setDefault: () => Effect.die("unused"),
       },
-      mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+      mcp: {
+        update: () => Effect.die("unused"),
+        put: () => Effect.die("unused"),
+        remove: () => Effect.die("unused"),
+        inbound: () => Effect.die("unused"),
+      },
       plugin: WorkspaceConfig.pluginUnavailable,
       update: () => Effect.die("unused"),
       refresh: Effect.die("unused"),

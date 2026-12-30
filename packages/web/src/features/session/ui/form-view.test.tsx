@@ -437,7 +437,7 @@ describe("FormView", () => {
   })
 
   it("reduces a gateway permission approval to its arguments and Deny and Allow once", async () => {
-    // The Form as the Tool Gateway creates it for an inbound MCP call to an Ask Tool.
+    // The Form as the Tool Gateway creates it for an inbound MCP call to a Tool set to Ask.
     const approval = projectFormItem({
       id: "frm_approval",
       title: "Allow linear_create_issue?",

@@ -122,7 +122,7 @@ Use Permission actions to hide or deny a server's Tools without removing its con
 }
 ```
 
-Outbound MCP Tools run inside a Session and use the normal effective Permission policy. Their action is the normalized `<server>_<tool>` name and their resource is `*`. Inbound MCP evaluates only Workspace rules and fails closed on `ask` and `deny`.
+Outbound MCP Tools run inside a Session and use the normal effective Permission policy. Their action is the normalized `<server>_<tool>` name and their resource is `*`. Inbound MCP evaluates only Workspace rules. It fails closed on `deny`, and on `ask` unless the Workspace turns on [inbound MCP approvals](/agent/inbound-mcp#approvals).
 
 See [Permissions](/configure/permissions) for rule order and [Outbound MCP](/agent/outbound-mcp) for status and Code Mode connect.
 

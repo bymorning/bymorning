@@ -1,4 +1,4 @@
-import { Context, Deferred, Effect, Exit, Fiber, Layer, Schema, Semaphore } from "effect"
+import { Context, Deferred, Duration, Effect, Exit, Fiber, Layer, Option, Schema, Semaphore } from "effect"
 import type { User } from "@bymorning/schema/user"
 import type { Workspace } from "@bymorning/schema/workspace"
 import { CallID, type Snapshot } from "@bymorning/core/tool"
@@ -40,6 +40,11 @@ export interface ResumeInput {
   /** The signed presentation selected for the pending round. */
   readonly mode?: Pending["mode"]
   readonly response?: Tool.ElicitResult
+  /**
+   * How long a browser round waits for its Form before it reports the round as still pending. Without it the
+   * resume waits until the Form settles or the invocation expires.
+   */
+  readonly wait?: Duration.Input
 }
 
 export type Pending = {
@@ -160,6 +165,7 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                       entry.response = response
                       entry.round++
                       entry.claimed = false
+                      entry.withdrawn = undefined
                       const mode =
                         approval === undefined
                           ? selectMode(request, input.capabilities, input.mode)
@@ -190,7 +196,7 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                         return yield* forms.ask(form).pipe(
                           Effect.tap(() => reauthorize(entry)),
                           Effect.map((state): Tool.ElicitResult => {
-                            if (state.status === "cancelled") return { action: "cancel" }
+                            if (state.status === "cancelled") return { action: entry.withdrawn ?? "cancel" }
                             const action = state.answer[BrowserAction]
                             if (action === "decline") return { action: "decline" }
                             if (approval !== undefined) return { action: "accept", answer: { [ApprovalKey]: "accept" } }
@@ -269,10 +275,23 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                   return Effect.succeed(
                     Effect.fail(new RequestError({ message: "Invocation presentation mode does not match" })),
                   )
-                // A browser Form is the only settlement authority. The retry merely
-                // observes its retained execution; its payload is deliberately ignored.
-                if (entry.pending.mode === "browser")
-                  return Effect.succeed(Deferred.await(entry.advance).pipe(Effect.flatMap(toOutcome)))
+                // A browser Form is the only authority that can accept. A retry observes its retained
+                // execution and ignores an accept. It can still withdraw: a decline or cancel (the member
+                // refused the client's URL prompt) cancels the Form, so the round does not wait for it.
+                if (entry.pending.mode === "browser") {
+                  const pending = entry.pending
+                  const settled = Deferred.await(entry.advance)
+                  const observe = (
+                    input.wait === undefined
+                      ? Effect.map(settled, Option.some)
+                      : Effect.timeoutOption(settled, input.wait)
+                  ).pipe(Effect.flatMap(Option.match({ onNone: () => Effect.succeed(pending), onSome: toOutcome })))
+                  const action = input.response?.action
+                  if ((action !== "decline" && action !== "cancel") || entry.formID === undefined)
+                    return Effect.succeed(observe)
+                  entry.withdrawn = action
+                  return forms.cancel(entry.formID).pipe(Effect.ignore, Effect.as(observe))
+                }
                 // Claim this round before releasing the member lock. Concurrent
                 // retries observe the same retained advance rather than applying
                 // a second answer to this (or a later) elicitation.
@@ -355,6 +374,8 @@ interface Entry {
   formID?: Form.ID
   /** One model/native reply has claimed the current pending round. */
   claimed?: boolean
+  /** How the client withdrew from the current browser round, which cancelled its Form. */
+  withdrawn?: "decline" | "cancel"
   timer?: ReturnType<typeof setTimeout>
   readonly admissions: Admission[]
 }
@@ -439,10 +460,16 @@ const approvalSummary = (request: Tool.PermissionRequest, call: CallInput) => {
   return `The Workspace asks before ${request.action}${scope} runs.${via} Allow once approves this call only.`
 }
 
-/** The call's arguments, indented and bounded. */
+/**
+ * The call's arguments, indented and bounded. A cut says how much is hidden, so the member knows they approve
+ * arguments they have not seen in full.
+ */
 const approvalInput = (call: CallInput) => {
   const json = JSON.stringify(call.input ?? {}, null, 2) ?? "{}"
-  return json.length > APPROVAL_INPUT_LIMIT ? `${json.slice(0, APPROVAL_INPUT_LIMIT)}\n...` : json
+  if (json.length <= APPROVAL_INPUT_LIMIT) return json
+  const count = (value: number) => value.toLocaleString("en-US")
+  const notice = `[Truncated: showing the first ${count(APPROVAL_INPUT_LIMIT)} of ${count(json.length)} characters.]`
+  return `${json.slice(0, APPROVAL_INPUT_LIMIT)}\n\n${notice}`
 }
 
 /**

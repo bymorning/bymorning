@@ -71,7 +71,12 @@ const policyTools = (initial: ConfigSchema.Info = configInfo) => {
         return info
       }),
     refresh: Effect.die(new Error("unused")),
-    mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+    mcp: {
+      update: () => Effect.die("unused"),
+      put: () => Effect.die("unused"),
+      remove: () => Effect.die("unused"),
+      inbound: () => Effect.die("unused"),
+    },
     modelPolicy: {
       reconcile: () => Effect.die("unused"),
       initialize: () => Effect.die("unused"),

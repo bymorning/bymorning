@@ -127,16 +127,26 @@ application carries the version from the root `package.json`
 - An installation document reference can name a default: `{ "env": "NAME", "default": "value" }` resolves to the
   default when `NAME` is unset or empty, so a document can name an optional deployment input (#91). A reference
   without a default still stops startup when its variable is unset, and a default that is not a string is refused.
-- Inbound MCP can ask the member to approve a call to an **Ask** Tool (#123). Set `mcp.inbound.approvals` in
-  Workspace configuration. `web` makes the call wait on a browser Form that the member answers signed in to ByMorning.
+- Inbound MCP can ask the member to approve a call to a Tool set to **Ask** (#123). Choose the mode on the
+  **Integrations** page, through `GET`/`PUT /api/mcp/inbound`, or with `mcp.inbound.approvals` in Workspace
+  configuration. `web` makes the call wait on a browser Form that the member answers signed in to ByMorning.
   `client` asks in the MCP client's own form when the client supports forms, and the browser Form otherwise. With
   `client`, ByMorning trusts the client to show the question to its user: a client that answers it itself, or lets
   its model answer, approves every call. The model relay never receives an approval. The question shows the action,
   the Tool, and its arguments. An approval allows one call, and the Workspace rules are evaluated again after the
-  answer. The default, `off`, still denies every **Ask** call. Only Workspace administrators can change `mcp.inbound`.
+  answer. Arguments longer than 2,000 characters are cut, and the question says how much it does not show. The
+  default, `off`, still denies every **Ask** call. Only Workspace administrators can change `mcp.inbound`, and each
+  change is audited as `mcp.inbound.update`. The Installation Policy's new `mcp.approvals` field caps the mode for
+  every Workspace, and the Installation Policy page edits it.
 
 ### Changed
 
+- The Installation Policy page shows radio group titles in the same style as its other field labels.
+- Inbound MCP sends a browser Form to a client that advertises `elicitation.url` as a URL elicitation (#123), so the
+  client, not the model, shows the member the link. A client that declines it cancels the Form. Other clients still
+  receive the pending result, whose text now gives the link on its own line, tells the model that it cannot answer
+  for the member, and gives the continuation for `mcp_resume`. A retry or `mcp_resume` call waits up to 45 seconds
+  for the Form, then returns the pending result again.
 - LLM Gateway Anthropic Messages requests for Claude on Amazon Bedrock are no longer translated to Converse (#79).
   Prompt-cache breakpoints, thinking and effort settings, signed thinking blocks, and context management now reach
   the model, and replies carry thinking signatures and cache token usage, so Claude Code works through the gateway.
@@ -223,6 +233,9 @@ application carries the version from the root `package.json`
 
 ### Fixed
 
+- Inbound MCP `mcp_resume` returns a Tool's non-object output as `{ "output": ... }`, as the Tool's advertised output
+  schema says. It returned the bare value, or `{ "result": ... }` to older clients, so a client that reads
+  `structuredContent` saw a result that did not match the schema.
 - OpenAI Chat, OpenAI Responses, and Google Generate requests translated to a Claude model on Amazon Bedrock no longer
   fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
   those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next

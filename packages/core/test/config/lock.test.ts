@@ -90,3 +90,28 @@ describe("applyLock Model Denial", () => {
     expect(applyLock(loosened, Installation.empty).model_policy).not.toHaveProperty("denied")
   })
 })
+
+describe("applyLock inbound MCP approvals", () => {
+  const choose = (approvals: "off" | "web" | "client"): Config.Info => ({
+    ...minimalConfig,
+    mcp: { inbound: { approvals } },
+  })
+
+  it.each([
+    { workspace: "client", limit: "web", effective: "web" },
+    { workspace: "client", limit: "off", effective: "off" },
+    { workspace: "web", limit: "off", effective: "off" },
+    { workspace: "web", limit: "client", effective: "web" },
+    { workspace: "client", limit: undefined, effective: "client" },
+  ] as const)("caps $workspace at $limit", ({ workspace, limit, effective }) => {
+    const locked = applyLock(
+      choose(workspace),
+      limit === undefined ? Installation.empty : { mcp: { approvals: limit } },
+    )
+    expect(locked.mcp?.inbound?.approvals).toBe(effective)
+  })
+
+  it("leaves a Workspace without approvals off", () => {
+    expect(applyLock(minimalConfig, { mcp: { approvals: "web" } }).mcp?.inbound?.approvals).toBeUndefined()
+  })
+})

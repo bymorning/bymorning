@@ -3164,6 +3164,7 @@ export type InstallationPolicyGetOutput = {
   invitations?: { domains?: Array<string> }
   deployment?: { hosts: Array<string & Brand.Brand<"HostPattern">> }
   google?: { keys?: "off" }
+  mcp?: { approvals?: "off" | "web" | "client" }
 }
 
 export type InstallationPolicyUpdateInput = {
@@ -3177,6 +3178,7 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
     readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
   }["providers"]
   readonly models?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3188,6 +3190,7 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
     readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
   }["models"]
   readonly plugins?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3199,6 +3202,7 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
     readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
   }["plugins"]
   readonly websearch?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3210,6 +3214,7 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
     readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
   }["websearch"]
   readonly share?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3221,6 +3226,7 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
     readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
   }["share"]
   readonly provisioning?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3232,6 +3238,7 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
     readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
   }["provisioning"]
   readonly invitations?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3243,6 +3250,7 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
     readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
   }["invitations"]
   readonly deployment?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3254,6 +3262,7 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
     readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
   }["deployment"]
   readonly google?: {
     readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -3265,7 +3274,20 @@ export type InstallationPolicyUpdateInput = {
     readonly invitations?: { readonly domains?: ReadonlyArray<string> }
     readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
     readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
   }["google"]
+  readonly mcp?: {
+    readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
+    readonly models?: { readonly deny: ReadonlyArray<string> }
+    readonly plugins?: "off" | { readonly allow: ReadonlyArray<string> }
+    readonly websearch?: "off" | { readonly allow: ReadonlyArray<string & Brand.Brand<"WebSearch.ID">> }
+    readonly share?: "off"
+    readonly provisioning?: "open" | "invite-only"
+    readonly invitations?: { readonly domains?: ReadonlyArray<string> }
+    readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+    readonly google?: { readonly keys?: "off" }
+    readonly mcp?: { readonly approvals?: "off" | "web" | "client" }
+  }["mcp"]
 }
 
 export type InstallationPolicyUpdateOutput = {
@@ -3278,6 +3300,7 @@ export type InstallationPolicyUpdateOutput = {
   invitations?: { domains?: Array<string> }
   deployment?: { hosts: Array<string & Brand.Brand<"HostPattern">> }
   google?: { keys?: "off" }
+  mcp?: { approvals?: "off" | "web" | "client" }
 }
 
 export type ApiOauthRequestGetInput = {
@@ -7038,6 +7061,19 @@ export type McpServersUpdateOutput =
       integrationID: string
     }
 
+export type McpInboundGetInput = {
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+}
+
+export type McpInboundGetOutput = { approvals: "off" | "web" | "client"; limit?: "off" | "web" | "client" }
+
+export type McpInboundUpdateInput = {
+  readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
+  readonly approvals: { readonly approvals: "off" | "web" | "client" }["approvals"]
+}
+
+export type McpInboundUpdateOutput = { approvals: "off" | "web" | "client"; limit?: "off" | "web" | "client" }
+
 export type McpToolsListInput = {
   readonly workspace?: { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }["workspace"]
 }
@@ -8105,6 +8141,7 @@ export type ApiAuditListInput = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"
@@ -8156,6 +8193,7 @@ export type ApiAuditListInput = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"
@@ -8207,6 +8245,7 @@ export type ApiAuditListInput = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"
@@ -8258,6 +8297,7 @@ export type ApiAuditListInput = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"
@@ -8309,6 +8349,7 @@ export type ApiAuditListInput = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"
@@ -8360,6 +8401,7 @@ export type ApiAuditListInput = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"
@@ -8411,6 +8453,7 @@ export type ApiAuditListInput = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"
@@ -8462,6 +8505,7 @@ export type ApiAuditListInput = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"
@@ -8533,6 +8577,7 @@ export type ApiAuditListOutput = {
       | "model.update"
       | "model.delete"
       | "mcp.update"
+      | "mcp.inbound.update"
       | "credential.connect"
       | "credential.update"
       | "credential.remove"

@@ -363,7 +363,12 @@ const runWithServices = <A, E>(
       get: Ref.get(config),
       update: () => Effect.die("unused"),
       refresh: Effect.die("unused"),
-      mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+      mcp: {
+        update: () => Effect.die("unused"),
+        put: () => Effect.die("unused"),
+        remove: () => Effect.die("unused"),
+        inbound: () => Effect.die("unused"),
+      },
       modelPolicy: {
         reconcile: () => Effect.die("unused"),
         initialize: () => Effect.die("unused"),

@@ -36,7 +36,12 @@ export const configService = (info: ConfigSchema.Info) =>
     get: Effect.succeed(info),
     update: () => Effect.die(new Error("unused")),
     refresh: Effect.die(new Error("unused")),
-    mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+    mcp: {
+      update: () => Effect.die("unused"),
+      put: () => Effect.die("unused"),
+      remove: () => Effect.die("unused"),
+      inbound: () => Effect.die("unused"),
+    },
     modelPolicy: {
       reconcile: () => Effect.die("unused"),
       toggle: () => Effect.die("unused"),
@@ -58,7 +63,12 @@ export const configFixture = (info: ConfigSchema.Info) =>
       get: Ref.get(current),
       update: () => Effect.die(new Error("unused")),
       refresh: Effect.die(new Error("unused")),
-      mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+      mcp: {
+        update: () => Effect.die("unused"),
+        put: () => Effect.die("unused"),
+        remove: () => Effect.die("unused"),
+        inbound: () => Effect.die("unused"),
+      },
       modelPolicy: {
         reconcile: () => Effect.die("unused"),
         toggle: () => Effect.die("unused"),

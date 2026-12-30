@@ -245,7 +245,12 @@ const config = Layer.succeed(
     get: Effect.succeed(defaultConfig),
     update: (input) => Schema.decodeUnknownEffect(ConfigSchema.Info)(input).pipe(Effect.orDie),
     refresh: Effect.succeed(defaultConfig),
-    mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+    mcp: {
+      update: () => Effect.die("unused"),
+      put: () => Effect.die("unused"),
+      remove: () => Effect.die("unused"),
+      inbound: () => Effect.die("unused"),
+    },
     modelPolicy: {
       reconcile: () => Effect.die("unused"),
       initialize: () => Effect.die("unused"),
@@ -1344,7 +1349,12 @@ describe("PostgreSQL Session Workspace isolation", () => {
         get: Effect.succeed(configured),
         update: () => Effect.die(new Error("unused")),
         refresh: Effect.succeed(configured),
-        mcp: { update: () => Effect.die("unused"), put: () => Effect.die("unused"), remove: () => Effect.die("unused") },
+        mcp: {
+          update: () => Effect.die("unused"),
+          put: () => Effect.die("unused"),
+          remove: () => Effect.die("unused"),
+          inbound: () => Effect.die("unused"),
+        },
         modelPolicy: {
           reconcile: () => Effect.die("unused"),
           initialize: () => Effect.die("unused"),

@@ -2234,6 +2234,16 @@
                         }
                       },
                       "additionalProperties": false
+                    },
+                    "mcp": {
+                      "type": "object",
+                      "properties": {
+                        "approvals": {
+                          "type": "string",
+                          "enum": ["off", "web", "client"]
+                        }
+                      },
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false
@@ -2410,6 +2420,16 @@
                         "keys": {
                           "type": "string",
                           "enum": ["off"]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "mcp": {
+                      "type": "object",
+                      "properties": {
+                        "approvals": {
+                          "type": "string",
+                          "enum": ["off", "web", "client"]
                         }
                       },
                       "additionalProperties": false
@@ -2593,6 +2613,16 @@
                       "keys": {
                         "type": "string",
                         "enum": ["off"]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "mcp": {
+                    "type": "object",
+                    "properties": {
+                      "approvals": {
+                        "type": "string",
+                        "enum": ["off", "web", "client"]
                       }
                     },
                     "additionalProperties": false
@@ -13645,6 +13675,219 @@
         "summary": "Mcp servers update"
       }
     },
+    "/api/mcp/inbound": {
+      "get": {
+        "tags": ["Mcp"],
+        "operationId": "api.mcp.mcp.inbound.get",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^wrk_"
+            },
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "approvals": {
+                      "type": "string",
+                      "enum": ["off", "web", "client"]
+                    },
+                    "limit": {
+                      "type": "string",
+                      "enum": ["off", "web", "client"]
+                    }
+                  },
+                  "required": ["approvals"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ForbiddenError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Mcp inbound get"
+      },
+      "put": {
+        "tags": ["Mcp"],
+        "operationId": "api.mcp.mcp.inbound.update",
+        "parameters": [
+          {
+            "name": "workspace",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^wrk_"
+            },
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "approvals": {
+                      "type": "string",
+                      "enum": ["off", "web", "client"]
+                    },
+                    "limit": {
+                      "type": "string",
+                      "enum": ["off", "web", "client"]
+                    }
+                  },
+                  "required": ["approvals"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Protocol.InputError | InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Protocol.InputErrorEncoded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ForbiddenError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenErrorEncoded"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Protocol.InternalError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Protocol.InternalErrorEncoded"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ServiceUnavailableError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceUnavailableErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "approvals": {
+                    "type": "string",
+                    "enum": ["off", "web", "client"]
+                  }
+                },
+                "required": ["approvals"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        },
+        "summary": "Mcp inbound update"
+      }
+    },
     "/api/mcp/tool": {
       "get": {
         "tags": ["Mcp"],
@@ -18645,6 +18888,7 @@
                 "model.update",
                 "model.delete",
                 "mcp.update",
+                "mcp.inbound.update",
                 "credential.connect",
                 "credential.update",
                 "credential.remove",
@@ -18863,6 +19107,7 @@
                               "model.update",
                               "model.delete",
                               "mcp.update",
+                              "mcp.inbound.update",
                               "credential.connect",
                               "credential.update",
                               "credential.remove",

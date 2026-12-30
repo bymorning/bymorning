@@ -23,7 +23,7 @@ const fixture = (input: {
       update: unused,
       refresh: Effect.die("unused"),
       modelPolicy: { reconcile: unused, toggle: unused, setDefault: unused },
-      mcp: { update: () => Effect.die("unused"), put: unused, remove: unused },
+      mcp: { update: () => Effect.die("unused"), put: unused, remove: unused, inbound: unused },
       plugin: { configure: unused },
       entries: unused,
       changes: () => Stream.empty,
