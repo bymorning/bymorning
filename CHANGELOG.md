@@ -216,6 +216,8 @@ application carries the version from the root `package.json`
 
 ### Fixed
 
+- The Outbound MCP documentation's AWS SigV4 example puts the server under `mcp.servers`. It put the server directly
+  under `mcp`, where ByMorning ignores it.
 - OpenAI Chat, OpenAI Responses, and Google Generate requests translated to a Claude model on Amazon Bedrock no longer
   fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
   those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next
