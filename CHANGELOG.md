@@ -236,6 +236,12 @@ application carries the version from the root `package.json`
 
 ### Security
 
+- The UBI `nodejs-22-minimal` base is re-pinned to the 2026-12-23 build (UBI 9.9), which moves Node from 22.23.2 to
+  22.24.0. Scanned with grype 0.119.0 (database of 2026-12-29), the packages the image ships, leaving out the npm tree
+  it removes, go from 126 to 36 High matches and from 412 to 280 Medium, with none added; none of the 36 has a fix
+  available. The fixes are mostly in `nodejs`, `krb5-libs`, `sqlite-libs`, `glibc`, `openssl` and util-linux. The
+  FIPS provider is unchanged (`openssl-fips-provider` 3.0.7-11.el9_8, CMVP #4857). The base now carries the fixed
+  `libxml2`, so the image no longer updates it at build time.
 - POA&M-13 now lists one pre-release dependency, Drizzle ORM. Effect and the model library are GA releases.
 - DOMPurify is 3.5.0 everywhere, including under `mermaid` and `blume`. The 3.5.0 bumps in `packages/web` and
   `packages/session-ui` had no effect: the root override added for the 1.3.1 advisories still pinned 3.4.17, and

@@ -37,10 +37,11 @@ RUN cat /certs/commercial.pem /certs/govcloud.pem > /certs/rds-global-bundle.pem
 # crypto operation runs on a validated module once the provider is activated.
 # RHEL's Node build refuses --enable-fips/--force-fips; OPENSSL_CONF activation
 # is the supported mechanism and fails closed when the module cannot load.
-# registry.access.redhat.com/ubi9/nodejs-22-minimal:latest (manifest-list digest, 2026-11-02; re-pinned for 1.3.3:
-# one fewer Medium advisory than the 2026-10-27 pin (CVE-2026-8932, curl-minimal and libcurl-minimal); the 1.3.1
-# re-pin cleared a Critical ca-certificates advisory)
-FROM registry.access.redhat.com/ubi9/nodejs-22-minimal@sha256:e32a0985811efc5bbadbe3bf67b8ea71c9d8ea5d0cfcfc9f1264a8e3a428cf5d AS base
+# registry.access.redhat.com/ubi9/nodejs-22-minimal:latest (manifest-list digest, 2026-12-23, UBI 9.9, Node 22.24.0;
+# re-pinned after 1.3.4: clears 90 of the 2026-11-02 pin's 126 High matches in the shipped packages, mostly nodejs,
+# krb5-libs, sqlite-libs, glibc, openssl and util-linux, with the same openssl-fips-provider 3.0.7-11.el9_8; the 1.3.3
+# re-pin cleared CVE-2026-8932 in curl-minimal, and the 1.3.1 re-pin a Critical ca-certificates advisory)
+FROM registry.access.redhat.com/ubi9/nodejs-22-minimal@sha256:3e217273d6b7233367050523e5ef41c418ccd887c7d9fe4d5e521eac6e8df941 AS base
 
 # Release identity, stamped by script/release.ts from the root
 # package.json version and the source commit. SOURCE_DATE_EPOCH is consumed by
@@ -51,16 +52,12 @@ ARG CREATED=1970-01-01T00:00:00Z
 ARG SOURCE_DATE_EPOCH
 
 USER root
-# libxml2: the pinned base (latest as of 2026-09-26) still ships 2.9.13-14.el9_8.4;
-# pull the fixed 2.9.13-14.el9_8.5 from the UBI 9 BaseOS repo to remediate
-# CVE-2026-74860 and CVE-2026-86140 until Red Hat rebuilds the image.
 # The runtime must not ship a JavaScript package manager: `microdnf remove npm`
 # drops the npm/npx entrypoints, but the nodejs RPM still owns npm's bundled
 # dependency tree (pacote, tar, picomatch, @sigstore/*) under
 # /usr/lib/node_modules/npm and nodejs-nodemon ships a second tree; remove both
 # so no development tooling or its flaggable dependencies remain in the image.
-RUN microdnf update -y libxml2 \
-    && microdnf remove -y npm nodejs-nodemon \
+RUN microdnf remove -y npm nodejs-nodemon \
     && rm -rf /usr/lib/node_modules/npm \
     && microdnf clean all
 COPY app/host/openssl-fips.cnf /etc/pki/tls/openssl-fips.cnf
@@ -98,6 +95,6 @@ LABEL org.opencontainers.image.title="ByMorning Gateway" \
       org.opencontainers.image.revision="$REVISION" \
       org.opencontainers.image.created="$CREATED" \
       org.opencontainers.image.base.name="registry.access.redhat.com/ubi9/nodejs-22-minimal" \
-      org.opencontainers.image.base.digest="sha256:e32a0985811efc5bbadbe3bf67b8ea71c9d8ea5d0cfcfc9f1264a8e3a428cf5d"
+      org.opencontainers.image.base.digest="sha256:3e217273d6b7233367050523e5ef41c418ccd887c7d9fe4d5e521eac6e8df941"
 
 CMD ["node", "/app/bymorning.mjs"]
