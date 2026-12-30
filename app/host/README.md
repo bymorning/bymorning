@@ -162,7 +162,7 @@ Local Login signs in `developer@local.test`; any other `APP_ORIGIN` refuses Loca
 and signs in through a seeded (`AUTH_*`) or Setup-registered Auth Provider. `BYMORNING_CONFIG` selects another
 installation document; `bymorning.docker.jsonc` names the execution image in `plugins[].options.image`.
 
-`bun run --cwd app/host build` produces the production bundle the root `Dockerfile` ships (eight plugins, three
+`bun run --cwd app/host build` produces the production bundle the root `Dockerfile` ships (nine plugins, three
 documents, no PGlite); `build:dev` adds the Docker plugin, the development document, and the PGlite runtime files.
 Both write `dist/`; distribute the complete directory and run `node dist/bymorning.mjs` with Node 22+.
 

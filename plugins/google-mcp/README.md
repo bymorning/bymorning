@@ -1,115 +1,109 @@
 # Google Workspace MCP plugin
 
-`@bymorning/plugin-google-mcp` is an opt-in workspace package loaded through the package-plugin loader.
-It registers the official Google-hosted remote MCP servers selected in its configuration via
-`context.mcp.transform`. The host owns the MCP transport, per-member OAuth Connection lookup, and
-Permission assertions. No secret material lives in plugin options, metadata, logs, or errors.
+`@bymorning/plugin-google-mcp` registers the Google-hosted Google Workspace MCP servers selected in its configuration
+via `context.mcp.transform`. The shipped apps package it without enabling it. The host owns the MCP transport, the
+per-member OAuth Connection, and Permission assertions. No secret material lives in plugin options, metadata, logs, or
+errors.
 
 ```jsonc
 { "plugins": [{ "package": "@bymorning/plugin-google-mcp" }] }
 ```
 
-Use `"options"` to select servers, for example `{ "enable-chat": false, "enable-universal": true }`.
-Every product server is enabled by default except Universal Search, which overlaps the product
-servers and stays off unless selected. Use `"-google.workspace-mcp"` in the plugin list to
-disable it. Moving the package does not change plugin or MCP server IDs
-(`google.workspace-mcp.<server>`).
+Use `"options"` to select servers and narrow their scopes, for example
+`{ "enable-chat": false, "enable-universal": true, "scopes-gmail": ["gmail.readonly"] }`. Each server has three
+options:
+
+| Option            | Default                          | Meaning                                                                                         |
+| ----------------- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `enable-<server>` | `true`, Universal Search `false` | Register the server. Universal Search is in Developer Preview and overlaps the product servers. |
+| `url-<server>`    | Google's endpoint                | HTTPS endpoint without credentials, query, or fragment.                                         |
+| `scopes-<server>` | Every scope in the table below   | The scopes a Connection asks for: one or more of the server's own scopes, never another scope.  |
+
+Use `"-google.workspace-mcp"` in the plugin list to disable it. Moving the package does not change plugin or MCP
+server IDs (`google.workspace-mcp.<server>`).
+
+## Google Cloud setup
+
+Google's authorization server registers no clients and accepts only confidential ones, so each Workspace brings its own
+Google Cloud OAuth client. In the Google Cloud project:
+
+1. Enable the product APIs and the MCP services of the servers you register. Tasks needs no product API, and People
+   serves MCP from `people.googleapis.com`. Universal Search needs the project in the Google Workspace Developer
+   Preview Program.
+
+   ```
+   gcloud services enable gmail.googleapis.com gmailmcp.googleapis.com \
+     drive.googleapis.com drivemcp.googleapis.com docs.googleapis.com docsmcp.googleapis.com \
+     sheets.googleapis.com sheetsmcp.googleapis.com slides.googleapis.com slidesmcp.googleapis.com \
+     calendar-json.googleapis.com calendarmcp.googleapis.com chat.googleapis.com chatmcp.googleapis.com \
+     tasksmcp.googleapis.com people.googleapis.com --project=PROJECT_ID
+   ```
+
+2. Add the scopes below to the OAuth consent screen.
+3. Create an OAuth client of type **Web application** with the redirect URI `${APP_ORIGIN}/auth/integration/callback`,
+   and select **Use this client for an AI-powered agent**. Without that setting, Google refuses every request with a
+   generic invalid token error. Use a new client if an existing one cannot take the setting or also serves other
+   features.
+4. For Chat write Tools such as `send_message`, configure a Chat app under Google Chat API > Configuration with
+   interactive features off. Read-only Chat Tools do not need it.
+
+Then a Workspace administrator saves the client ID and secret on each registered server's Integration, named
+`google.workspace-mcp.<server> MCP`. Each server is its own Integration, so the same client is saved once per server.
+ByMorning asks Google for offline access (`access_type=offline`, `prompt=consent`) so a Connection gets a refresh token
+and members do not sign in again every hour.
 
 ## Member Connection flow
 
-Registering this plugin in a Workspace only makes the servers available; it does not authorize
-any Google account. Each member connects their own Google account through the host MCP Connection
-flow (per-member OAuth with the Workspace's Google Cloud OAuth client), and Tools resolve that
-member's active Connection at execution time. One member's Connection is never a fallback for
-another member. A permitted shared Workspace Connection does not apply to these personal-data
-servers.
+Registering this plugin in a Workspace only makes the servers available; it does not authorize any Google account. Each
+member connects their own Google account on each server through the host MCP Connection flow, and Tools resolve that
+member's active Connection at execution time. One member's Connection is never a fallback for another member. A
+permitted shared Workspace Connection does not apply to these personal-data servers.
 
-Before connecting, a Workspace administrator must enable the product APIs plus the matching MCP
-services in the Google Cloud project and register the OAuth consent scopes below:
+Google asks the member to approve sensitive actions through MCP form elicitation on the `/mcp/v1` endpoints, which the
+host supports. People has no elicitation.
 
-```
-gcloud services enable gmailmcp.googleapis.com drivemcp.googleapis.com \
-  docsmcp.googleapis.com sheetsmcp.googleapis.com slidesmcp.googleapis.com \
-  calendarmcp.googleapis.com chatmcp.googleapis.com people.googleapis.com \
-  workspacemcp.googleapis.com --project=PROJECT_ID
-```
+## Servers
 
-Google Chat additionally requires a configured Chat app with interactive features off.
+From Google's [Configure the Google Workspace MCP servers](https://developers.google.com/workspace/guides/configure-mcp-servers)
+and [Universal Search](https://developers.google.com/workspace/guides/universal-search-mcp) guides. Scopes are relative
+to `https://www.googleapis.com/auth/`.
 
-## Endpoint table
+| Server           | MCP endpoint                                 | Status            | OAuth scopes                                                                                                                                                                                                                          |
+| ---------------- | -------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gmail            | `https://gmailmcp.googleapis.com/mcp/v1`     | GA                | `gmail.readonly`, `gmail.compose`, `gmail.modify`, `gmail.settings.basic` (only for `create_filter`)                                                                                                                                  |
+| Drive            | `https://drivemcp.googleapis.com/mcp/v1`     | GA                | `drive.readonly`, `drive.file`                                                                                                                                                                                                        |
+| Docs             | `https://docsmcp.googleapis.com/mcp/v1`      | GA                | `drive.readonly`, `drive.file`, `documents.readonly`, `documents`                                                                                                                                                                     |
+| Sheets           | `https://sheetsmcp.googleapis.com/mcp/v1`    | GA                | `drive.readonly`, `drive.file`, `spreadsheets.readonly`, `spreadsheets`                                                                                                                                                               |
+| Slides           | `https://slidesmcp.googleapis.com/mcp/v1`    | GA                | `drive.readonly`, `drive.file`, `presentations.readonly`, `presentations`                                                                                                                                                             |
+| Calendar         | `https://calendarmcp.googleapis.com/mcp/v1`  | GA                | `calendar.calendarlist.readonly`, `calendar.events.freebusy`, `calendar.events.readonly`, `calendar.events`                                                                                                                           |
+| Chat             | `https://chatmcp.googleapis.com/mcp/v1`      | GA                | `chat.spaces.readonly`, `chat.memberships.readonly`, `chat.messages.readonly`, `chat.messages.create`, `chat.users.readstate`, `chat.users.spacesettings`, `chat.memberships`, `chat.messages.reactions.create`, `chat.spaces.create` |
+| Tasks            | `https://tasksmcp.googleapis.com/mcp/v1`     | GA                | `tasks.readonly`, `tasks`                                                                                                                                                                                                             |
+| People           | `https://people.googleapis.com/mcp/v1`       | GA                | `directory.readonly`, `userinfo.profile`, `contacts.readonly`                                                                                                                                                                         |
+| Universal Search | `https://workspacemcp.googleapis.com/mcp/v1` | Developer Preview | `gmail.readonly`, `drive.readonly`, `calendar.readonly`, `chat.messages.readonly`, `chat.spaces.readonly`, `chat.memberships.readonly`                                                                                                |
 
-All endpoints use HTTP transport with OAuth 2.0. Verified against the official
-[Configure the Google Workspace MCP servers](https://developers.google.com/workspace/guides/configure-mcp-servers)
-and [Universal Search](https://developers.google.com/workspace/guides/universal-search-mcp) guides.
+Universal Search searches only the products whose scopes were granted. Without the Chat spaces and memberships scopes
+it cannot tell who is in a conversation, so Chat results may need confirmation or be filtered out. Google's Classroom
+server is not included: it is in Developer Preview and applies only to Education editions.
 
-| Server           | MCP endpoint                                 | MCP service                                        | OAuth scopes                                                                                                                  |
-| ---------------- | -------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Gmail            | `https://gmailmcp.googleapis.com/mcp/v1`     | `gmailmcp.googleapis.com`                          | `gmail.readonly`, `gmail.compose`                                                                                             |
-| Drive            | `https://drivemcp.googleapis.com/mcp/v1`     | `drivemcp.googleapis.com`                          | `drive.readonly`, `drive.file`                                                                                                |
-| Docs             | `https://docsmcp.googleapis.com/mcp/v1`      | `docsmcp.googleapis.com`                           | `drive.readonly`, `drive.file`, `documents.readonly`, `documents`                                                             |
-| Sheets           | `https://sheetsmcp.googleapis.com/mcp/v1`    | `sheetsmcp.googleapis.com`                         | `drive.readonly`, `drive.file`, `spreadsheets.readonly`, `spreadsheets`                                                       |
-| Slides           | `https://slidesmcp.googleapis.com/mcp/v1`    | `slidesmcp.googleapis.com`                         | `drive.readonly`, `drive.file`, `presentations.readonly`, `presentations`                                                     |
-| Calendar         | `https://calendarmcp.googleapis.com/mcp/v1`  | `calendarmcp.googleapis.com`                       | `calendar.calendarlist.readonly`, `calendar.events.freebusy`, `calendar.events.readonly`                                      |
-| Chat             | `https://chatmcp.googleapis.com/mcp/v1`      | `chatmcp.googleapis.com`                           | `chat.spaces.readonly`, `chat.memberships.readonly`, `chat.messages.readonly`, `chat.messages.create`, `chat.users.readstate` |
-| People           | `https://people.googleapis.com/mcp/v1`       | `people.googleapis.com` (no dedicated `*mcp` host) | `directory.readonly`, `userinfo.profile`, `contacts.readonly`                                                                 |
-| Universal Search | `https://workspacemcp.googleapis.com/mcp/v1` | `workspacemcp.googleapis.com`                      | `gmail.readonly`, `drive.readonly`, `calendar.readonly`, `chat.messages.readonly` (subset narrows search)                     |
+ByMorning lists each server's Tools from the server itself, so the Tools follow Google's releases.
 
-## Tool coverage vs native REST
+## Security
 
-Published MCP tools per server (from the official guides):
-
-- Gmail (10): `create_draft`, `get_message`, `get_thread`, `label_message`, `label_thread`,
-  `list_drafts`, `list_labels`, `search_threads`, `unlabel_message`, `unlabel_thread`.
-- Drive (8): `copy_file`, `create_file`, `download_file_content`, `get_file_metadata`,
-  `get_file_permissions`, `list_recent_files`, `read_file_content`, `search_files`.
-- Docs (2): `read_doc`, `update_doc`.
-- Sheets (6): `get_values`, `get_spreadsheet`, `update_spreadsheet`, `update_values`,
-  `update_formulas`, `insert_dimension`.
-- Slides (2): `read_presentation`, `update_presentation`.
-- Calendar (9): `create_event`, `delete_event`, `get_event`, `list_calendars`, `list_events`,
-  `respond_to_event`, `search_events`, `suggest_time`, `update_event`.
-- Chat (7): `search_conversations`, `list_messages`, `search_messages`, `send_message`,
-  `mark_as_read`, `mark_as_unread`, `list_memberships`.
-- People (3): `get_user_profile`, `search_contacts`, `search_directory_people`.
-- Universal Search (1): `search_corpus` across Gmail, Drive, Calendar, and Chat.
-
-Coverage gaps relative to native REST (absent from the published MCP tool lists):
-
-- Gmail: no message send (drafts only), no trash/delete, no full label CRUD, no history/watch
-  push notifications.
-- Drive: no delete/trash, no export of Google-native formats, no changes/watch feed, no
-  comment/revision management.
-- Docs/Sheets/Slides: structural read plus targeted writes only; no full revision history,
-  comments, or sharing controls (sharing stays in Drive permissions, itself read-scoped).
-- Calendar: event lifecycle is well covered, but there is no calendar-list management, ACL
-  handling, or settings access.
-- Chat: no space creation/deletion, membership management, or app-only webhook flows.
-- People: contacts/directory search and profile only; no contact mutation.
-- Universal Search is read-only by design and returns only products whose scopes were granted.
-
-## Preview limitations
-
-- Every server is Developer Preview under the Google Workspace Developer Preview Program;
-  product availability, scopes, and verification requirements may change.
-- Updated usage quotas apply to new Cloud projects; existing projects keep current quotas.
-- Google Chat requires a Chat app configured in the Cloud project.
-- Claude clients require an Enterprise, Pro, Max, or Team plan for custom connectors.
-- MCP clients inherit the authorizing user's permissions, so untrusted emails, documents, or
-  chat messages reachable through these Tools are a prompt-injection surface. Connect only
-  trusted clients, screen untrusted inputs, and review agent actions. Google recommends Model
+- MCP servers act with the authorizing member's permissions, so untrusted emails, documents, or chat messages that these
+  Tools read are a prompt-injection surface. Screen untrusted inputs and review agent actions; Google recommends Model
   Armor or an equivalent documented control.
+- Narrow `scopes-<server>` to what the Workspace needs. A read-only Gmail, for example, is
+  `"scopes-gmail": ["gmail.readonly"]`.
 
 ## When to use MCP vs native
 
-- Use this MCP plugin when an agent needs standardized, user-delegated access to Workspace
-  data with per-member OAuth, narrow per-product scopes, and no Google API client code to own.
-- Use native REST (for example the `google.gmail.openapi` Tools in `@bymorning/plugin-google`)
-  when the task needs operations outside the MCP tool lists (sending mail, trash/delete,
-  push notifications, revision or ACL management), service-account or domain-wide delegation,
-  background execution without a per-member OAuth Connection, or tighter request-level control
-  over quotas and retries.
-- Use Universal Search when the agent must find context across products first, then use the
-  product server (or native REST) for the follow-up action.
+- Use this MCP plugin when an agent needs standardized, user-delegated access to Workspace data with per-member OAuth,
+  narrow per-product scopes, and no Google API client code to own.
+- Use native REST (for example the `google.gmail.openapi` Tools in `@bymorning/plugin-google`) when the task needs
+  operations outside the MCP Tools, service-account or domain-wide delegation, background execution without a
+  per-member OAuth Connection, or tighter request-level control over quotas and retries.
+- Use Universal Search when the agent must find context across products first, then use the product server (or native
+  REST) for the follow-up action.
 
-The MCP overview lists package plugins alongside MCP servers. Direct Tools and Code Mode
-Tools follow the normal `codemode` presentation and Workspace Permission rules.
+The MCP overview lists package plugins alongside MCP servers. Direct Tools and Code Mode Tools follow the normal
+`codemode` presentation and Workspace Permission rules.

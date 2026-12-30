@@ -18,6 +18,15 @@ application carries the version from the root `package.json`
   name the grant and client (`grantID`, `clientID` on the `user` principal). Token responses and server metadata now
   carry `scope` and `scopes_supported`.
 - Loopback redirect URIs (`http://127.0.0.1`, `http://[::1]`) match on any port (RFC 8252 section 7.3) (#81).
+- The shipped apps package `@bymorning/plugin-google-mcp` without enabling it (#103), so a Workspace can load the
+  Google-hosted Google Workspace MCP servers with `{ "plugins": [{ "package": "@bymorning/plugin-google-mcp" }] }`.
+  The plugin follows Google's general availability: it adds the Tasks server, keeps only Universal Search off by
+  default as Developer Preview, and asks each server for Google's scopes for it instead of every scope the server
+  advertises (for Gmail, no longer the full-access `https://mail.google.com/`). A new `scopes-<server>` option
+  narrows a server's scopes and refuses any other scope. Each server signs in through the Google OAuth client a
+  Workspace administrator saves on its Integration, with offline access so Connections get a refresh token. The
+  plugin README covers the Google Cloud setup: a Web application client with "Use this client for an AI-powered
+  agent" selected and the `${APP_ORIGIN}/auth/integration/callback` redirect URI.
 - A remote MCP server can authenticate as a confidential OAuth client that a Workspace administrator saves (#104),
   for an authorization server without Dynamic Client Registration, such as Google's. Set
   `oauth: { client: "workspace" }`: the server's Integration then asks for `client_id` and `client_secret`, and
