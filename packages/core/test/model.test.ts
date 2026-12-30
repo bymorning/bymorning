@@ -38,7 +38,11 @@ test("discovers every nondeprecated pinned row without requiring an execution bi
   for (const provider of Object.values(pinned)) {
     for (const model of Object.values(provider.models)) {
       const name = provider.id === "fireworks-ai" ? "fireworks" : provider.id
-      expect(identities.has(`${name}/${model.id}`)).toBe(model.status !== "deprecated")
+      // Vertex lists only Gemini; Model Garden partner rows use another package or a path ID.
+      const partner =
+        provider.id === Provider.GoogleVertex &&
+        ((model.provider?.npm ?? provider.npm) !== provider.npm || model.id.includes("/"))
+      expect(identities.has(`${name}/${model.id}`)).toBe(model.status !== "deprecated" && !partner)
     }
   }
   expect(Model.publicID({ provider: Provider.Name.make("groq"), id: "shared-name" })).toBe("groq/shared-name")

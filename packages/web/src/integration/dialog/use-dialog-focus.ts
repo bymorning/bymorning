@@ -63,7 +63,7 @@ export function useDialogFocus(
         queueMicrotask(() => {
           const view = controller.store.view
           if (view === "picker") return
-          if (view === "key") return refs.keyInput?.focus({ preventScroll: true })
+          if (view === "key" || view === "google-key") return refs.keyInput?.focus({ preventScroll: true })
           if (view === "aws-sigv4") return refs.awsInput?.focus({ preventScroll: true })
           if (view === "oauth-client") {
             return (

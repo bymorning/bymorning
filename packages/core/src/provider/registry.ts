@@ -116,6 +116,28 @@ export const registry = [
       ],
     },
   },
+  {
+    // Gemini on Vertex AI. The Installation configures the project, location
+    // and federation; a Workspace enables the Provider or stores a key. An
+    // aggregator listing keeps its public IDs (`google-vertex/<id>`) apart from
+    // the Google Provider's.
+    info: Provider.Info.make({
+      name: Provider.GoogleVertex,
+      displayName: "Google Vertex AI",
+      format: "google",
+      status: "auto",
+    }),
+    endpoint: Provider.EndpointStrategy.make({ _tag: "google-location" }),
+    authentication: "bearer",
+    catalog: "aggregator",
+    package: "@opencode/ai/providers/google-vertex/gemini",
+    settings: {},
+    integration: {
+      key: false,
+      environment: [],
+      methods: [{ id: Integration.VertexMethod, type: "google-key", label: "Service-account key" }],
+    },
+  },
 ] as const satisfies ReadonlyArray<Definition>
 
 export const makeDefinitions = (entries: ReadonlyArray<Definition>) => {

@@ -9,6 +9,29 @@ application carries the version from the root `package.json`
 
 ### Added
 
+- Gemini on Google Vertex AI as the `google-vertex` Provider (#70). The deployment sets one Google Cloud project and
+  location with `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION`, and every Workspace uses them; without them
+  Vertex is not offered, and a partial or invalid set refuses startup. A Workspace admin (or a member, for their own
+  Connection) can upload a service-account JSON key, exchanged only at `oauth2.googleapis.com`. With
+  `BYMORNING_VERTEX_AUDIENCE` (and optionally `BYMORNING_VERTEX_SERVICE_ACCOUNT`), the deployment's AWS identity can
+  also federate through Google workload identity federation; `BYMORNING_VERTEX_STS_LOCATION` exchanges at a regional STS
+  endpoint, which an Assured Workloads ITAR data boundary requires. Federation is used once a Workspace admin enables
+  the Provider (Provider Activation `enabled`); federation then needs `AWS_REGION` or `AWS_DEFAULT_REGION`, or the
+  server refuses to start. Keys and federation can be offered together. The access token is added only to
+  `streamGenerateContent` requests for the Installation's project and location. Model Garden partner Models, such as
+  Claude on Vertex AI, are not listed. The Installation Policy's `google: { keys: "off" }` hides stored keys and never
+  uses them, and leaves federation working; the Console's Installation Policy page sets it with the Allow stored Google
+  service-account keys switch. The AWS installer takes `vertex` and outputs the pool provider's
+  `vertex_attribute_condition`. Google publishes no FIPS hostnames for these endpoints (POA&M-41), and federation from
+  AWS GovCloud is verified from an assumed-role session but not yet from an ECS task role (POA&M-42). New security
+  checks `SEC-VERTEX-01` to `SEC-VERTEX-10`.
+
+  **Rolling back.** Earlier images cannot decode a stored Vertex key Credential. Once one is saved, an earlier image
+  fails every read of all the Credentials it is visible to, such as listing Integrations: for the whole Workspace when
+  the key is shared, and for its member when it is personal. Before re-applying an earlier image, remove every stored
+  Vertex key from the Google Vertex AI Provider's Connections in each Workspace. Stored keys are hidden while the
+  Installation Policy turns keys off, so permit keys first.
+
 - OAuth access tokens on the control-plane API (#81). An installation declares Configured Clients in `OAUTH_CLIENTS`; such
   a client may ask for `scope=api`, and after consent its token acts as the member on Workspace and Session routes
   (`Authorization: Bearer`, no cookie or `Origin` check). The token reaches only its grant's Workspace, and never

@@ -45,6 +45,7 @@ import { Tool } from "../src/tool.js"
 import { PluginHooks } from "../src/plugin/hooks.js"
 import { AppProcess } from "../src/util/process.js"
 import { AwsCredential } from "../src/aws-credential.js"
+import { GoogleCredential } from "../src/google-credential.js"
 
 describe("PluginSupervisor", () => {
   it.live("shares source-driven reconciliation across stable awaitActivationes", () =>
@@ -923,6 +924,7 @@ export default { id: "pre.keep", effect: () => Effect.sync(() => appendFileSync(
           yield* Layer.buildWithScope(
             Integration.layer.pipe(
               Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
+              Layer.provide(GoogleCredential.layer(GoogleCredential.unavailable)),
               Layer.provideMerge(
                 Layer.mergeAll(
                   Layer.succeed(Credential.Service, emptyCredentialService),

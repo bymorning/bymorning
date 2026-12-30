@@ -51,18 +51,29 @@ function mount() {
     integration: {
       ...base.integration,
       list: vi.fn().mockResolvedValue([anthropic, linear, river]),
-      get: vi.fn().mockImplementation(({ integrationID }) =>
-        Promise.resolve([anthropic, linear, river].find((item) => item.id === integrationID)),
-      ),
+      get: vi
+        .fn()
+        .mockImplementation(({ integrationID }) =>
+          Promise.resolve([anthropic, linear, river].find((item) => item.id === integrationID)),
+        ),
       connect: { ...base.integration.connect, values: vi.fn().mockResolvedValue(undefined) },
     },
     mcp: {
       ...base.mcp,
       servers: {
         ...base.mcp.servers,
-        list: vi.fn().mockResolvedValue([
-          { name: "river", url: "https://river.example/mcp", enabled: true, status: "connected", auth: "values", integrationID: riverID },
-        ]),
+        list: vi
+          .fn()
+          .mockResolvedValue([
+            {
+              name: "river",
+              url: "https://river.example/mcp",
+              enabled: true,
+              status: "connected",
+              auth: "values",
+              integrationID: riverID,
+            },
+          ]),
         connect: vi.fn().mockResolvedValue(undefined),
       },
       tools: { ...base.mcp.tools, list: vi.fn().mockResolvedValue([]) },

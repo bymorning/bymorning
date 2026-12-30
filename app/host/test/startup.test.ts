@@ -469,6 +469,36 @@ describe("the production selection", () => {
     }),
   )
 
+  it.effect("[SEC-VERTEX-06] a partial or invalid Vertex configuration refuses to start", () =>
+    Effect.gen(function* () {
+      const vertex = { BYMORNING_VERTEX_PROJECT: "acme-vertex", BYMORNING_VERTEX_LOCATION: "us-east4" }
+      for (const [environment, setting] of [
+        [{ BYMORNING_VERTEX_PROJECT: "acme-vertex" }, "BYMORNING_VERTEX_LOCATION"],
+        [{ ...vertex, BYMORNING_VERTEX_LOCATION: "us-east4.attacker.example" }, "BYMORNING_VERTEX_LOCATION"],
+        [
+          { ...vertex, BYMORNING_VERTEX_SERVICE_ACCOUNT: "bymorning-vertex@acme-vertex.iam.gserviceaccount.com" },
+          "BYMORNING_VERTEX_AUDIENCE",
+        ],
+      ] as const) {
+        expect(yield* refuse({ ...aws, ...environment })).toMatchObject({ _tag: "Host.ConfigError", setting })
+      }
+      // Federation signs for the deployment's AWS Region and never assumes one.
+      const audience =
+        "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/bymorning/providers/aws-gov"
+      expect(yield* refuse({ ...azure, ...vertex, BYMORNING_VERTEX_AUDIENCE: audience })).toMatchObject({
+        _tag: "Host.ConfigError",
+        setting: "AWS_REGION",
+      })
+      // The refusal comes before any client is constructed.
+      expect(KMSClient.clients).toHaveLength(0)
+      const logs = captureLogs()
+      yield* resolve({ ...aws, ...vertex }).pipe(Effect.provide(logs.layer))
+      expect(logs.entries.find((entry) => entry.message[0] === "Host resolved")?.message[1]).toMatchObject({
+        vertex: "us-east4",
+      })
+    }),
+  )
+
   it.effect.each(["TRUE", "True", "yes", "1", "enabled", " true"])(
     'AWS_USE_FIPS_ENDPOINT accepts exactly "true" or "false": %j is refused on every selection',
     (value) =>
@@ -517,6 +547,7 @@ describe("the production selection", () => {
         cloud: "-",
         region: "us-gov-west-1",
         fips: "true",
+        vertex: "-",
         claudeTransport: "invoke",
       })
       const azureLogs = captureLogs()
@@ -527,6 +558,7 @@ describe("the production selection", () => {
         cloud: "AzureCloud",
         region: "-",
         fips: "false",
+        vertex: "-",
         claudeTransport: "invoke",
       })
       // No secret reaches the line: the cookie key and database URL are absent from every entry.

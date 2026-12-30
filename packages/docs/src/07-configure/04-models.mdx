@@ -126,7 +126,7 @@ See [Workspace configuration](/configure/workspace-configuration#gateway) for Li
 
 ## Provider
 
-The bundled directory includes OpenAI, Anthropic, Google, OpenCode Zen, Fireworks, and Amazon Bedrock. Plugins and installation sources can add more Providers. Open the **Providers** tab on the Models page to inspect the installed directory.
+The bundled directory includes OpenAI, Anthropic, Google, OpenCode Zen, Fireworks, Amazon Bedrock, and Google Vertex AI. Plugins and installation sources can add more Providers. Open the **Providers** tab on the Models page to inspect the installed directory.
 
 | Provider | Stored connection | Process environment |
 | --- | --- | --- |
@@ -136,6 +136,7 @@ The bundled directory includes OpenAI, Anthropic, Google, OpenCode Zen, Firework
 | OpenCode Zen | API key | `OPENCODE_API_KEY` |
 | Fireworks | API key | `FIREWORKS_API_KEY` |
 | Amazon Bedrock | Bedrock API key or AWS SigV4 credentials, plus region | See [Bedrock](#bedrock). |
+| Google Vertex AI | Service-account key | None. See [Vertex](#vertex). |
 
 Each directory entry reports Provider metadata, configured activation, effective active state, Integration methods, whether at least one Connection is available, and Connection and Model counts.
 
@@ -159,7 +160,7 @@ See [Integration authentication](/developer-reference/integration-authentication
 
 ### Bedrock
 
-Amazon Bedrock supports catalogued language Models through Converse and Mantle. The active Connection's AWS region (commercial or GovCloud) selects the endpoint and signing scope. Choose one authentication form:
+Amazon Bedrock supports catalogued language Models through Converse and Mantle. The active Connection's AWS region (commercial or GovCloud) selects the endpoint and signing scope. A Workspace can use either authentication form, or both:
 
 - a Bedrock API key and region;
 - an AWS access key ID, secret access key, optional session token, and region;
@@ -176,6 +177,27 @@ ByMorning discovers complete environment groups automatically. Set Bedrock activ
 - A failed selected identity never falls back to another identity.
 - Deployment credentials are resolved afresh for each signed request. Set `AWS_REGION` or `AWS_DEFAULT_REGION` to choose their region; the default is `us-east-1`.
 - The task role needs `bedrock:InvokeModelWithResponseStream` for Converse (the Gateway calls `ConverseStream`; `Converse` and `ConverseStream` are not IAM action names), `bedrock-mantle:CreateInference` for Mantle, and `bedrock:InvokeModel` for Claude through InvokeModel. The bundled AWS stacks grant all three.
+
+### Vertex
+
+Google Vertex AI serves catalogued Gemini Models from the Installation's Google Cloud project and location, which the deployment sets (see [Server runtime](/configure/server-runtime#vertex)). Without those settings, Vertex is not offered.
+
+ByMorning uses the name Vertex AI, as Google Cloud's API, IAM roles, and organization policies do, so the Provider is not confused with Google's Gemini API, which is the separate Google Provider.
+
+Choose one authentication form:
+
+- a service-account JSON key, uploaded as a Workspace Connection; or
+- the deployment's AWS identity through Google workload identity federation, when the deployment sets a pool provider audience. A Workspace admin sets Vertex activation to `enabled` to use it.
+
+Vertex Connections follow these rules:
+
+- Only Gemini Models are listed and offered, through `streamGenerateContent`. Partner Models in Model Garden, such as Claude on Vertex AI, are not listed.
+- The Gateway reads only a key's `client_email`, `private_key`, and `private_key_id`. It always exchanges the key at `oauth2.googleapis.com` and never uses the key's `token_uri`.
+- The access token reaches only the Installation's project and location on the Vertex endpoint. A Model whose upstream name is not a plain Gemini ID is refused.
+- When the Installation Policy sets `"google": { "keys": "off" }`, stored keys are hidden and never used. The Connections remain, so turning keys back on restores them.
+- A failed selected identity never falls back to another identity.
+
+Grant the identity the Vertex AI User role (`roles/aiplatform.user`) on the project.
 
 LLM Gateway accepts OpenAI Chat, OpenAI Responses, Anthropic Messages, and Google Generate requests for these Models. It preserves supported messages, tool calls and results, streaming, and usage.
 

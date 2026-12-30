@@ -316,6 +316,8 @@ import type {
   Endpoint30_12Output,
   Endpoint30_13Input,
   Endpoint30_13Output,
+  Endpoint30_14Input,
+  Endpoint30_14Output,
   Endpoint31_0Input,
   Endpoint31_0Output,
   Endpoint31_1Input,
@@ -560,6 +562,7 @@ const Endpoint6_5 = (raw: RawClient["api.installation"]) => (input?: Endpoint6_5
         provisioning: input?.["provisioning"],
         invitations: input?.["invitations"],
         deployment: input?.["deployment"],
+        google: input?.["google"],
       },
     }).pipe(Effect.mapError(mapClientError)),
   )
@@ -1773,6 +1776,15 @@ const Endpoint30_4 = (raw: RawClient["api.integration"]) => (input: Endpoint30_4
 
 const Endpoint30_5 = (raw: RawClient["api.integration"]) => (input: Endpoint30_5Input) =>
   preserveEffect<Endpoint30_5Output>()(
+    raw["integration.connect.googleKey"]({
+      params: { integrationID: input["integrationID"] },
+      query: { workspace: input["workspace"] },
+      payload: { key: input["key"], label: input["label"], scope: input["scope"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_6 = (raw: RawClient["api.integration"]) => (input: Endpoint30_6Input) =>
+  preserveEffect<Endpoint30_6Output>()(
     raw["integration.oauth.client.put"]({
       params: { integrationID: input["integrationID"], methodID: input["methodID"] },
       query: { workspace: input["workspace"] },
@@ -1780,16 +1792,16 @@ const Endpoint30_5 = (raw: RawClient["api.integration"]) => (input: Endpoint30_5
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint30_6 = (raw: RawClient["api.integration"]) => (input: Endpoint30_6Input) =>
-  preserveEffect<Endpoint30_6Output>()(
+const Endpoint30_7 = (raw: RawClient["api.integration"]) => (input: Endpoint30_7Input) =>
+  preserveEffect<Endpoint30_7Output>()(
     raw["integration.oauth.client.remove"]({
       params: { integrationID: input["integrationID"], methodID: input["methodID"] },
       query: { workspace: input["workspace"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint30_7 = (raw: RawClient["api.integration"]) => (input: Endpoint30_7Input) =>
-  preserveEffect<Endpoint30_7Output>()(
+const Endpoint30_8 = (raw: RawClient["api.integration"]) => (input: Endpoint30_8Input) =>
+  preserveEffect<Endpoint30_8Output>()(
     raw["integration.oauth.connect"]({
       params: { integrationID: input["integrationID"] },
       query: { workspace: input["workspace"] },
@@ -1797,16 +1809,16 @@ const Endpoint30_7 = (raw: RawClient["api.integration"]) => (input: Endpoint30_7
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint30_8 = (raw: RawClient["api.integration"]) => (input: Endpoint30_8Input) =>
-  preserveEffect<Endpoint30_8Output>()(
+const Endpoint30_9 = (raw: RawClient["api.integration"]) => (input: Endpoint30_9Input) =>
+  preserveEffect<Endpoint30_9Output>()(
     raw["integration.oauth.status"]({
       params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
       query: { workspace: input["workspace"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint30_9 = (raw: RawClient["api.integration"]) => (input: Endpoint30_9Input) =>
-  preserveEffect<Endpoint30_9Output>()(
+const Endpoint30_10 = (raw: RawClient["api.integration"]) => (input: Endpoint30_10Input) =>
+  preserveEffect<Endpoint30_10Output>()(
     raw["integration.oauth.complete"]({
       params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
       query: { workspace: input["workspace"] },
@@ -1814,16 +1826,16 @@ const Endpoint30_9 = (raw: RawClient["api.integration"]) => (input: Endpoint30_9
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint30_10 = (raw: RawClient["api.integration"]) => (input: Endpoint30_10Input) =>
-  preserveEffect<Endpoint30_10Output>()(
+const Endpoint30_11 = (raw: RawClient["api.integration"]) => (input: Endpoint30_11Input) =>
+  preserveEffect<Endpoint30_11Output>()(
     raw["integration.oauth.cancel"]({
       params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
       query: { workspace: input["workspace"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint30_11 = (raw: RawClient["api.integration"]) => (input: Endpoint30_11Input) =>
-  preserveEffect<Endpoint30_11Output>()(
+const Endpoint30_12 = (raw: RawClient["api.integration"]) => (input: Endpoint30_12Input) =>
+  preserveEffect<Endpoint30_12Output>()(
     raw["integration.command.connect"]({
       params: { integrationID: input["integrationID"] },
       query: { workspace: input["workspace"] },
@@ -1831,16 +1843,16 @@ const Endpoint30_11 = (raw: RawClient["api.integration"]) => (input: Endpoint30_
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint30_12 = (raw: RawClient["api.integration"]) => (input: Endpoint30_12Input) =>
-  preserveEffect<Endpoint30_12Output>()(
+const Endpoint30_13 = (raw: RawClient["api.integration"]) => (input: Endpoint30_13Input) =>
+  preserveEffect<Endpoint30_13Output>()(
     raw["integration.command.status"]({
       params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
       query: { workspace: input["workspace"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint30_13 = (raw: RawClient["api.integration"]) => (input: Endpoint30_13Input) =>
-  preserveEffect<Endpoint30_13Output>()(
+const Endpoint30_14 = (raw: RawClient["api.integration"]) => (input: Endpoint30_14Input) =>
+  preserveEffect<Endpoint30_14Output>()(
     raw["integration.command.cancel"]({
       params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
       query: { workspace: input["workspace"] },
@@ -1850,15 +1862,20 @@ const Endpoint30_13 = (raw: RawClient["api.integration"]) => (input: Endpoint30_
 const adaptGroup30 = (raw: RawClient["api.integration"]) => ({
   list: Endpoint30_0(raw),
   get: Endpoint30_1(raw),
-  connect: { key: Endpoint30_2(raw), values: Endpoint30_3(raw), awsSigV4: Endpoint30_4(raw) },
-  oauth: {
-    client: { put: Endpoint30_5(raw), remove: Endpoint30_6(raw) },
-    connect: Endpoint30_7(raw),
-    status: Endpoint30_8(raw),
-    complete: Endpoint30_9(raw),
-    cancel: Endpoint30_10(raw),
+  connect: {
+    key: Endpoint30_2(raw),
+    values: Endpoint30_3(raw),
+    awsSigV4: Endpoint30_4(raw),
+    googleKey: Endpoint30_5(raw),
   },
-  command: { connect: Endpoint30_11(raw), status: Endpoint30_12(raw), cancel: Endpoint30_13(raw) },
+  oauth: {
+    client: { put: Endpoint30_6(raw), remove: Endpoint30_7(raw) },
+    connect: Endpoint30_8(raw),
+    status: Endpoint30_9(raw),
+    complete: Endpoint30_10(raw),
+    cancel: Endpoint30_11(raw),
+  },
+  command: { connect: Endpoint30_12(raw), status: Endpoint30_13(raw), cancel: Endpoint30_14(raw) },
 })
 
 const Endpoint31_0 = (raw: RawClient["api.credential"]) => (input: Endpoint31_0Input) =>

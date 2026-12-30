@@ -7,6 +7,7 @@ import { ascending } from "./identifier.js"
 import { NonNegativeInt, statics } from "./schema.js"
 import { Form } from "./form.js"
 import { AwsRegion } from "./aws-region.js"
+import { GoogleLocation, GoogleProject } from "./google-location.js"
 import { brand } from "./brand.js"
 
 export const ID = Schema.String.pipe(
@@ -71,7 +72,30 @@ export const Values = Schema.Struct({
 }).annotate({ identifier: "Credential.Values" })
 export interface Values extends Schema.Schema.Type<typeof Values> {}
 
-export const Value = Schema.Union([OAuth, Key, AwsSigV4, Values])
+/** A Google service-account key (its JSON), used only for Vertex AI. */
+export const GoogleKey = Schema.Struct({
+  type: Schema.Literal("google-key"),
+  key: Schema.NonEmptyString,
+}).annotate({ identifier: "Credential.GoogleKey" })
+export interface GoogleKey extends Schema.Schema.Type<typeof GoogleKey> {}
+
+export const Value = Schema.Union([OAuth, Key, AwsSigV4, Values, GoogleKey])
   .pipe(Schema.toTaggedUnion("type"))
   .annotate({ identifier: "Credential.Value" })
 export type Value = Schema.Schema.Type<typeof Value>
+
+/**
+ * A short-lived Google access token for the Installation's Vertex project and
+ * location. Only resolved, never stored, so it is not a `Value`.
+ */
+export const GoogleToken = Schema.Struct({
+  type: Schema.Literal("google-token"),
+  project: GoogleProject,
+  location: GoogleLocation,
+  token: Schema.Redacted(Schema.String),
+  expires: Schema.Number,
+}).annotate({ identifier: "Credential.GoogleToken" })
+export interface GoogleToken extends Schema.Schema.Type<typeof GoogleToken> {}
+
+/** Credential material a Connection resolves to: a stored value or a resolved Google token. */
+export type Resolved = Value | GoogleToken

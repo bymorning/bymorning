@@ -10,9 +10,20 @@ import { useIntegration, type Integration } from "../../context/integration"
 import { useSDK } from "../../context/sdk"
 import { useWorkspace } from "../../context/workspace"
 import { defaults, fieldActive, normalize, validate } from "../form"
+import { deploymentActivation } from "../providers/deployment"
 
 /** Why the dialog reported a change, so consumers can skip refreshes the change cannot affect. */
 export type ChangeReason = "activate" | "connect" | "disconnect" | "rename"
+
+type Method = IntegrationInfo["methods"][number]
+type ConnectableMethod = Exclude<Method, { readonly type: "env" | "env-group" | "values" }>
+
+/** Methods a person connects here; Vertex keys only where the Installation accepts them. */
+const connectable = (method: Method): method is ConnectableMethod =>
+  method.type !== "env" &&
+  method.type !== "env-group" &&
+  method.type !== "values" &&
+  (method.type !== "google-key" || method.keys)
 
 export function createIntegrationDialogController(
   initialIntegration?: IntegrationInfo,
@@ -30,9 +41,18 @@ export function createIntegrationDialogController(
   const currentEditor = (generation: number) => !disposed && generation === editorGeneration
   const [store, setStore] = createStore({
     view: (initialIntegration ? "connection" : "picker") as
-      "picker" | "connection" | "method" | "key" | "aws-sigv4" | "oauth" | "oauth-client" | "command" | "success",
+      | "picker"
+      | "connection"
+      | "method"
+      | "key"
+      | "aws-sigv4"
+      | "google-key"
+      | "oauth"
+      | "oauth-client"
+      | "command"
+      | "success",
     selectedID: initialIntegration?.id as IntegrationInfo["id"] | undefined,
-    methodType: undefined as "key" | "aws-sigv4" | "oauth" | "command" | undefined,
+    methodType: undefined as "key" | "aws-sigv4" | "google-key" | "oauth" | "command" | undefined,
     methodID: undefined as string | undefined,
     scope: "workspace" as Credential.Scope,
     key: "",
@@ -107,24 +127,27 @@ export function createIntegrationDialogController(
   const connectionLabel = () => (providerOnly ? undefined : store.label.trim() || undefined)
   const credentials = createMemo(
     () =>
-      selected()?.connections.filter((item) => item.type === "credential" || item.type === "regional-credential") ?? [],
+      selected()?.connections.filter(
+        (item) => item.type === "credential" || item.type === "regional-credential" || item.type === "google-key",
+      ) ?? [],
   )
   const activeCredentialID = createMemo(() => credentials()[0]?.id)
-  const isPrimary = (connection: Extract<ConnectionInfo, { type: "credential" | "regional-credential" }>) =>
-    connection.active ?? connection.id === activeCredentialID()
+  const isPrimary = (
+    connection: Extract<ConnectionInfo, { type: "credential" | "regional-credential" | "google-key" }>,
+  ) => connection.active ?? connection.id === activeCredentialID()
   const displayConnections = createMemo(() => [
     ...credentials().toSorted(
       (left, right) => left.label.localeCompare(right.label) || left.id.localeCompare(right.id),
     ),
     ...(selected()?.connections.filter(
-      (item) => item.type === "env" || item.type === "regional-env" || item.type === "regional-deployment",
+      (item) =>
+        item.type === "env" ||
+        item.type === "regional-env" ||
+        item.type === "regional-deployment" ||
+        item.type === "google-deployment",
     ) ?? []),
   ])
-  const methods = createMemo(
-    () => selected()?.methods.filter(
-        (method) => method.type !== "env" && method.type !== "env-group" && method.type !== "values",
-      ) ?? [],
-  )
+  const methods = createMemo(() => selected()?.methods.filter(connectable) ?? [])
   const selectedMethod = createMemo(() =>
     selected()?.methods.find((method) => {
       if (method.type !== store.methodType) return false
@@ -202,6 +225,7 @@ export function createIntegrationDialogController(
       store.view === "oauth" ||
       store.view === "oauth-client" ||
       store.view === "aws-sigv4" ||
+      store.view === "google-key" ||
       store.view === "command"
     ) {
       const clientConfiguration = integration.clientMutation()
@@ -282,7 +306,9 @@ export function createIntegrationDialogController(
     })
   }
   const add = () => {
-    if (methods().length !== 1) {
+    // A Provider the deployment can authenticate offers that beside its methods, so show the chooser.
+    const deployment = providerOnly && deploymentActivation(selected()?.id ?? "", selected()?.methods ?? [])
+    if (methods().length !== 1 || deployment) {
       setStore("view", "method")
       return
     }
@@ -355,6 +381,23 @@ export function createIntegrationDialogController(
     const server = servers.find((item) => item.integrationID === integrationID)
     if (server === undefined) return
     await sdk.client.mcp.servers.connect({ server: server.name, workspace: scope }).catch(() => undefined)
+  }
+  const submitGoogleKey = async (event: SubmitEvent) => {
+    const generation = editorGeneration
+    event.preventDefault()
+    const method = selectedMethod()
+    if (!store.selectedID || method?.type !== "google-key") return
+    if (!store.key.trim()) {
+      setStore("validationMessage", "Choose a service-account key file.")
+      return
+    }
+    const label = connectionLabel()
+    const input = { key: store.key.trim(), scope: connectionScope(), ...(label ? { label } : {}) }
+    clearTransient()
+    if (!(await integration.connectGoogleKey(store.selectedID, input))) return
+    if (!currentEditor(generation)) return
+    setStore("view", "success")
+    notifyChange("connect")
   }
   const submitCommand = async (event: SubmitEvent) => {
     event.preventDefault()
@@ -521,7 +564,7 @@ export function createIntegrationDialogController(
         return
       }
       if (store.management) return
-      if (!state.data.methods.some((method) => method.type !== "env")) return
+      if (!state.data.methods.some(connectable)) return
       add()
     }),
   )
@@ -623,6 +666,7 @@ export function createIntegrationDialogController(
     choose,
     submit,
     submitAws,
+    submitGoogleKey,
     submitCommand,
     completeOAuth,
     activate,

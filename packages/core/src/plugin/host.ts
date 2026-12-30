@@ -34,6 +34,7 @@ import { Mcp } from "../mcp.js"
 import { Form } from "../form.js"
 import {
   AwsSigV4MethodDefinition,
+  GoogleMethodDefinition,
   CommandMethodDefinition,
   EnvMethodDefinition,
   EnvGroupMethodDefinition,
@@ -322,13 +323,21 @@ export function make(
       connection: {
         active: (id) => services.integration.connection.active(ID.make(id)),
         resolve: (connection) => {
-          // Regional connections are display-only for external plugins; AWS credential material stays host-owned.
-          if (connection.type === "regional-credential" || connection.type === "regional-env") {
+          // Regional and Vertex connections are display-only for external plugins; AWS credential
+          // material and Google keys and tokens stay host-owned.
+          if (
+            connection.type === "regional-credential" ||
+            connection.type === "regional-env" ||
+            connection.type === "google-key" ||
+            connection.type === "google-deployment"
+          ) {
             return Effect.succeed(Option.getOrUndefined(Option.none<Credential.Value>()))
           }
-          return services.integration.connection.resolve(
-            connection.type === "credential" ? { ...connection, id: Credential.ID.make(connection.id) } : connection,
-          )
+          return services.integration.connection
+            .resolve(
+              connection.type === "credential" ? { ...connection, id: Credential.ID.make(connection.id) } : connection,
+            )
+            .pipe(Effect.map((value) => (value?.type === "google-token" ? undefined : value)))
         },
       },
       transform: (callback) => {
@@ -358,7 +367,9 @@ export function make(
                           authKind: method.authKind,
                           available: false,
                         }
-                      : method,
+                      : method.type === "google-key"
+                        ? { ...method, keys: false, federation: false }
+                        : method,
                   ),
                 update: (input) => {
                   const implementation = methodImplementation(
@@ -608,7 +619,7 @@ function methodImplementation(
     | IntegrationMethodRegistration
     | {
         readonly integrationID: string
-        readonly method: Integration.AwsSigV4Method | Integration.EnvGroupMethod
+        readonly method: Integration.AwsSigV4Method | Integration.EnvGroupMethod | Integration.GoogleMethod
       },
   pluginID: string,
   allowHostOwned = false,
@@ -624,11 +635,14 @@ function methodImplementation(
     `${definition} method${typeof id === "string" ? ` ${id}` : ""} for integration ${integrationID}`
   switch (type) {
     case "aws-sigv4":
-    case "env-group": {
+    case "env-group":
+    case "google-key": {
       if (!allowHostOwned) throw reject(`Integration method type "${type}" is host-owned; plugin ${pluginID} cannot register it`)
-      return type === "aws-sigv4"
-        ? { integrationID, method: admit(pluginID, method("AWS SigV4"), AwsSigV4MethodDefinition, input.method) }
-        : { integrationID, method: admit(pluginID, method("Environment group"), EnvGroupMethodDefinition, input.method) }
+      if (type === "aws-sigv4")
+        return { integrationID, method: admit(pluginID, method("AWS SigV4"), AwsSigV4MethodDefinition, input.method) }
+      if (type === "google-key")
+        return { integrationID, method: admit(pluginID, method("Google key"), GoogleMethodDefinition, input.method) }
+      return { integrationID, method: admit(pluginID, method("Environment group"), EnvGroupMethodDefinition, input.method) }
     }
     case "oauth": {
       if (!("authorize" in input) || typeof field(input, "authorize") !== "function")

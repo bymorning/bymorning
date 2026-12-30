@@ -10,6 +10,7 @@ import { Application } from "../../../packages/server/src/application.js"
 import { LocalWebProvider } from "../../../packages/server/src/application/adapters/identity-local.js"
 import { credential, kms, s3 } from "./aws.js"
 import { blob, keyvault } from "./azure.js"
+import { credential as googleCredential } from "./google.js"
 import { Host } from "./host.js"
 import { filesystem, supplied } from "./local.js"
 
@@ -18,6 +19,7 @@ export const selection = {
   storage: { s3, "azure-blob": blob },
   cipher: { kms, keyvault },
   awsCredential: credential,
+  googleCredential,
   identity: Host.identity,
 } satisfies Host.Selection
 
@@ -36,6 +38,7 @@ export const evaluation = {
   storage: { ...selection.storage, filesystem },
   cipher: { ...selection.cipher, local: supplied },
   awsCredential: selection.awsCredential,
+  googleCredential: selection.googleCredential,
   identity: LocalWebProvider.node(identity),
   local: identity,
   evaluation: true,

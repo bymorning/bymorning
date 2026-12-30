@@ -20,6 +20,7 @@
     "@azure/storage-blob": "^12.34.0",
     "@bymorning/backend-aws": "workspace:*",
     "@bymorning/backend-azure": "workspace:*",
+    "@bymorning/backend-google": "workspace:*",
     "@bymorning/core": "workspace:*",
     "@bymorning/plugin-atlassian": "workspace:*",
     "@bymorning/plugin-code-interpreter-agentcore": "workspace:*",

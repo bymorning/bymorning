@@ -26,4 +26,6 @@ regexes = [
   '''GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305''',
   # Allowlist regexes match the extracted secret, which is the bare fingerprint.
   '''^7169605F62C751356D054A26A821E680E5FA6305$''',
+  # Fake Google access token returned by the stubbed regional STS in the Vertex credential test.
+  '''^ya29\.regional$''',
 ]

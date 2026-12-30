@@ -40,6 +40,8 @@ export interface Settings {
   readonly cipher: Cipher.Backend
   /** The deployment's own AWS credential source; defaults to unavailable (no deployment Connections resolve). */
   readonly awsCredential?: AwsCredential.Source
+  /** The deployment's Google token source; defaults to unavailable (no Vertex Connections resolve). */
+  readonly googleCredential?: GoogleCredential.Source
   readonly directory?: string
   readonly installPackage?: boolean
   /** Fixed Local Login identity. Honored only on loopback app origins. */
@@ -68,6 +70,7 @@ import { Auth } from "@bymorning/core/auth"
 import { AuthProvider } from "@bymorning/core/auth-provider"
 import { Installation } from "@bymorning/core/installation"
 import { AwsCredential } from "@bymorning/core/aws-credential"
+import { GoogleCredential } from "@bymorning/core/google-credential"
 import { Cipher } from "@bymorning/core/cipher"
 import { Project } from "@bymorning/core/project"
 import { Workspace } from "@bymorning/core/workspace"
@@ -110,6 +113,8 @@ export interface Config {
   readonly cipher: Cipher.Backend
   /** The deployment's own AWS credential source; defaults to unavailable (no deployment Connections resolve). */
   readonly awsCredential?: AwsCredential.Source
+  /** The deployment's Google token source; defaults to unavailable (no Vertex Connections resolve). */
+  readonly googleCredential?: GoogleCredential.Source
   /** System use notification text shown on the sign-in page; requires acknowledgment before continuing. */
   readonly banner?: string
   /** Proxy IPs or CIDRs whose X-Forwarded-For chains are trusted when throttling public auth endpoints. */
@@ -225,6 +230,9 @@ export const process = <EDatabase = never, EStorage = never, EIdentity = never, 
     storageBinding,
     Cipher.node.replace(Cipher.configured(config.cipher)),
     AwsCredential.node.replace(AwsCredential.configured(config.awsCredential ?? AwsCredential.unavailable)),
+    GoogleCredential.node.replace(
+      GoogleCredential.configured(config.googleCredential ?? GoogleCredential.unavailable),
+    ),
     identityBinding,
     cookieBinding,
     LLMGateway.lease.replace(LLMGatewayLease.node(pluginRuntime)),

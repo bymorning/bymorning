@@ -32,8 +32,9 @@ const protocolFor = (format: Provider.Format): LLMGateway.Protocol | undefined =
   if (format === "google") return "google-generate"
 }
 
+// Bedrock and Vertex executions authenticate in-process, so every protocol is translated to them.
 const supports = (execution: CoreCatalog.Execution, protocol: LLMGateway.Protocol) =>
-  execution.routing.type === "aws-bedrock" || protocolFor(execution.selection.format) === protocol
+  execution.routing.type !== "fixed" || protocolFor(execution.selection.format) === protocol
 
 export const layer = Layer.effect(
   Service,

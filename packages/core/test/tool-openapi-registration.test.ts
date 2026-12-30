@@ -42,6 +42,7 @@ const fixture = Effect.gen(function* () {
       resolve: () => Effect.sync(() => { calls.credentialRead++; return undefined }),
       key: forbidden,
       awsSigV4: forbidden,
+      googleKey: forbidden,
       values: forbidden,
       activate: forbidden,
       update: forbidden,

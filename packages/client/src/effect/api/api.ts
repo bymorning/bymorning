@@ -614,6 +614,7 @@ export type Endpoint6_4Output = {
   readonly provisioning?: "open" | "invite-only"
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
   readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+  readonly google?: { readonly keys?: "off" }
 }
 export type InstallationPolicyGetOperation<E = never> = () => Effect.Effect<Endpoint6_4Output, E>
 
@@ -626,6 +627,7 @@ export type Endpoint6_5Input = {
   readonly provisioning?: "open" | "invite-only"
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
   readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+  readonly google?: { readonly keys?: "off" }
 }
 export type Endpoint6_5Output = {
   readonly providers?: { readonly allow?: ReadonlyArray<string & Brand.Brand<"Provider.Name">> }
@@ -636,6 +638,7 @@ export type Endpoint6_5Output = {
   readonly provisioning?: "open" | "invite-only"
   readonly invitations?: { readonly domains?: ReadonlyArray<string> }
   readonly deployment?: { readonly hosts: ReadonlyArray<string & Brand.Brand<"HostPattern">> }
+  readonly google?: { readonly keys?: "off" }
 }
 export type InstallationPolicyUpdateOperation<E = never> = (
   input?: Endpoint6_5Input,
@@ -733,6 +736,7 @@ export type Endpoint9_0Output = ReadonlyArray<{
           readonly _tag: "aws-regional"
           readonly partitions: readonly ["aws" | "aws-us-gov", ...Array<"aws" | "aws-us-gov">]
         }
+      | { readonly _tag: "google-location" }
     readonly format: "anthropic" | "bedrock-converse" | "google" | "openai" | "oa-compat"
     readonly status: "auto" | "enabled" | "disabled"
   }
@@ -1485,6 +1489,13 @@ export type Endpoint9_0Output = ReadonlyArray<{
           readonly fields: readonly [string, ...Array<string>]
           readonly saved: ReadonlyArray<string>
         }
+      | {
+          readonly id: string & Brand.Brand<"Integration.MethodID">
+          readonly type: "google-key"
+          readonly label: string
+          readonly keys: boolean
+          readonly federation: boolean
+        }
     >
     readonly connections: ReadonlyArray<
       | {
@@ -1514,6 +1525,19 @@ export type Endpoint9_0Output = ReadonlyArray<{
           readonly authKind: "sigv4"
           readonly region: string & Brand.Brand<"AwsRegion">
         }
+      | {
+          readonly type: "google-key"
+          readonly id: string & Brand.Brand<"Credential.ID">
+          readonly label: string
+          readonly scope?: "member" | "workspace"
+          readonly active?: boolean
+        }
+      | {
+          readonly type: "google-deployment"
+          readonly project: string & Brand.Brand<"GoogleProject">
+          readonly location: string & Brand.Brand<"GoogleLocation">
+          readonly serviceAccount?: string & Brand.Brand<"GoogleServiceAccount">
+        }
     >
   }
   readonly active: boolean
@@ -1538,6 +1562,7 @@ export type Endpoint9_1Output = {
         readonly _tag: "aws-regional"
         readonly partitions: readonly ["aws" | "aws-us-gov", ...Array<"aws" | "aws-us-gov">]
       }
+    | { readonly _tag: "google-location" }
   readonly format: "anthropic" | "bedrock-converse" | "google" | "openai" | "oa-compat"
   readonly status: "auto" | "enabled" | "disabled"
 }
@@ -7548,6 +7573,13 @@ export type Endpoint30_0Output = ReadonlyArray<{
         readonly fields: readonly [string, ...Array<string>]
         readonly saved: ReadonlyArray<string>
       }
+    | {
+        readonly id: string & Brand.Brand<"Integration.MethodID">
+        readonly type: "google-key"
+        readonly label: string
+        readonly keys: boolean
+        readonly federation: boolean
+      }
   >
   readonly connections: ReadonlyArray<
     | {
@@ -7576,6 +7608,19 @@ export type Endpoint30_0Output = ReadonlyArray<{
         readonly type: "regional-deployment"
         readonly authKind: "sigv4"
         readonly region: string & Brand.Brand<"AwsRegion">
+      }
+    | {
+        readonly type: "google-key"
+        readonly id: string & Brand.Brand<"Credential.ID">
+        readonly label: string
+        readonly scope?: "member" | "workspace"
+        readonly active?: boolean
+      }
+    | {
+        readonly type: "google-deployment"
+        readonly project: string & Brand.Brand<"GoogleProject">
+        readonly location: string & Brand.Brand<"GoogleLocation">
+        readonly serviceAccount?: string & Brand.Brand<"GoogleServiceAccount">
       }
   >
 }>
@@ -8335,6 +8380,13 @@ export type Endpoint30_1Output =
             readonly fields: readonly [string, ...Array<string>]
             readonly saved: ReadonlyArray<string>
           }
+        | {
+            readonly id: string & Brand.Brand<"Integration.MethodID">
+            readonly type: "google-key"
+            readonly label: string
+            readonly keys: boolean
+            readonly federation: boolean
+          }
       >
       readonly connections: ReadonlyArray<
         | {
@@ -8363,6 +8415,19 @@ export type Endpoint30_1Output =
             readonly type: "regional-deployment"
             readonly authKind: "sigv4"
             readonly region: string & Brand.Brand<"AwsRegion">
+          }
+        | {
+            readonly type: "google-key"
+            readonly id: string & Brand.Brand<"Credential.ID">
+            readonly label: string
+            readonly scope?: "member" | "workspace"
+            readonly active?: boolean
+          }
+        | {
+            readonly type: "google-deployment"
+            readonly project: string & Brand.Brand<"GoogleProject">
+            readonly location: string & Brand.Brand<"GoogleLocation">
+            readonly serviceAccount?: string & Brand.Brand<"GoogleServiceAccount">
           }
       >
     }
@@ -8413,12 +8478,13 @@ export type IntegrationConnectAwsSigV4Operation<E = never> = (
 
 export type Endpoint30_5Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
-  readonly methodID: string & Brand.Brand<"Integration.MethodID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
+  readonly key: string
+  readonly label?: string | undefined
+  readonly scope?: ("member" | "workspace") | undefined
 }
 export type Endpoint30_5Output = void
-export type IntegrationOauthClientPutOperation<E = never> = (
+export type IntegrationConnectGoogleKeyOperation<E = never> = (
   input: Endpoint30_5Input,
 ) => Effect.Effect<Endpoint30_5Output, E>
 
@@ -8426,13 +8492,24 @@ export type Endpoint30_6Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly methodID: string & Brand.Brand<"Integration.MethodID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
 }
 export type Endpoint30_6Output = void
-export type IntegrationOauthClientRemoveOperation<E = never> = (
+export type IntegrationOauthClientPutOperation<E = never> = (
   input: Endpoint30_6Input,
 ) => Effect.Effect<Endpoint30_6Output, E>
 
 export type Endpoint30_7Input = {
+  readonly integrationID: string & Brand.Brand<"Integration.ID">
+  readonly methodID: string & Brand.Brand<"Integration.MethodID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+}
+export type Endpoint30_7Output = void
+export type IntegrationOauthClientRemoveOperation<E = never> = (
+  input: Endpoint30_7Input,
+) => Effect.Effect<Endpoint30_7Output, E>
+
+export type Endpoint30_8Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly methodID: string & Brand.Brand<"Integration.MethodID">
@@ -8440,7 +8517,7 @@ export type Endpoint30_7Input = {
   readonly label?: string | undefined
   readonly scope?: ("member" | "workspace") | undefined
 }
-export type Endpoint30_7Output = {
+export type Endpoint30_8Output = {
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly url: string
   readonly instructions: string
@@ -8448,15 +8525,15 @@ export type Endpoint30_7Output = {
   readonly time: { readonly created: number; readonly expires: number }
 }
 export type IntegrationOauthConnectOperation<E = never> = (
-  input: Endpoint30_7Input,
-) => Effect.Effect<Endpoint30_7Output, E>
+  input: Endpoint30_8Input,
+) => Effect.Effect<Endpoint30_8Output, E>
 
-export type Endpoint30_8Input = {
+export type Endpoint30_9Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint30_8Output =
+export type Endpoint30_9Output =
   | { readonly status: "pending"; readonly time: { readonly created: number; readonly expires: number } }
   | { readonly status: "complete"; readonly time: { readonly created: number; readonly expires: number } }
   | {
@@ -8466,17 +8543,6 @@ export type Endpoint30_8Output =
     }
   | { readonly status: "expired"; readonly time: { readonly created: number; readonly expires: number } }
 export type IntegrationOauthStatusOperation<E = never> = (
-  input: Endpoint30_8Input,
-) => Effect.Effect<Endpoint30_8Output, E>
-
-export type Endpoint30_9Input = {
-  readonly integrationID: string & Brand.Brand<"Integration.ID">
-  readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly code?: string | undefined
-}
-export type Endpoint30_9Output = void
-export type IntegrationOauthCompleteOperation<E = never> = (
   input: Endpoint30_9Input,
 ) => Effect.Effect<Endpoint30_9Output, E>
 
@@ -8484,33 +8550,44 @@ export type Endpoint30_10Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly code?: string | undefined
 }
 export type Endpoint30_10Output = void
-export type IntegrationOauthCancelOperation<E = never> = (
+export type IntegrationOauthCompleteOperation<E = never> = (
   input: Endpoint30_10Input,
 ) => Effect.Effect<Endpoint30_10Output, E>
 
 export type Endpoint30_11Input = {
+  readonly integrationID: string & Brand.Brand<"Integration.ID">
+  readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+}
+export type Endpoint30_11Output = void
+export type IntegrationOauthCancelOperation<E = never> = (
+  input: Endpoint30_11Input,
+) => Effect.Effect<Endpoint30_11Output, E>
+
+export type Endpoint30_12Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly methodID: string & Brand.Brand<"Integration.MethodID">
   readonly label?: string | undefined
   readonly scope?: ("member" | "workspace") | undefined
 }
-export type Endpoint30_11Output = {
+export type Endpoint30_12Output = {
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly time: { readonly created: number; readonly expires: number }
 }
 export type IntegrationCommandConnectOperation<E = never> = (
-  input: Endpoint30_11Input,
-) => Effect.Effect<Endpoint30_11Output, E>
+  input: Endpoint30_12Input,
+) => Effect.Effect<Endpoint30_12Output, E>
 
-export type Endpoint30_12Input = {
+export type Endpoint30_13Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint30_12Output =
+export type Endpoint30_13Output =
   | {
       readonly status: "pending"
       readonly message?: string | undefined
@@ -8524,18 +8601,18 @@ export type Endpoint30_12Output =
     }
   | { readonly status: "expired"; readonly time: { readonly created: number; readonly expires: number } }
 export type IntegrationCommandStatusOperation<E = never> = (
-  input: Endpoint30_12Input,
-) => Effect.Effect<Endpoint30_12Output, E>
+  input: Endpoint30_13Input,
+) => Effect.Effect<Endpoint30_13Output, E>
 
-export type Endpoint30_13Input = {
+export type Endpoint30_14Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint30_13Output = void
+export type Endpoint30_14Output = void
 export type IntegrationCommandCancelOperation<E = never> = (
-  input: Endpoint30_13Input,
-) => Effect.Effect<Endpoint30_13Output, E>
+  input: Endpoint30_14Input,
+) => Effect.Effect<Endpoint30_14Output, E>
 
 export interface IntegrationApi<E = never> {
   readonly list: IntegrationListOperation<E>
@@ -8544,6 +8621,7 @@ export interface IntegrationApi<E = never> {
     readonly key: IntegrationConnectKeyOperation<E>
     readonly values: IntegrationConnectValuesOperation<E>
     readonly awsSigV4: IntegrationConnectAwsSigV4Operation<E>
+    readonly googleKey: IntegrationConnectGoogleKeyOperation<E>
   }
   readonly oauth: {
     readonly client: {

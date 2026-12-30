@@ -295,6 +295,8 @@ import type {
   IntegrationConnectValuesOutput,
   IntegrationConnectAwsSigV4Input,
   IntegrationConnectAwsSigV4Output,
+  IntegrationConnectGoogleKeyInput,
+  IntegrationConnectGoogleKeyOutput,
   IntegrationOauthClientPutInput,
   IntegrationOauthClientPutOutput,
   IntegrationOauthClientRemoveInput,
@@ -997,6 +999,7 @@ export function make(options: ClientOptions) {
                 ...(input?.["provisioning"] === undefined ? {} : { provisioning: input?.["provisioning"] }),
                 ...(input?.["invitations"] === undefined ? {} : { invitations: input?.["invitations"] }),
                 ...(input?.["deployment"] === undefined ? {} : { deployment: input?.["deployment"] }),
+                ...(input?.["google"] === undefined ? {} : { google: input?.["google"] }),
               },
               successStatus: 200,
               empty: false,
@@ -2870,6 +2873,25 @@ export function make(options: ClientOptions) {
                 ...(input["label"] === undefined ? {} : { label: input["label"] }),
                 ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
                 ...(input["methodID"] === undefined ? {} : { methodID: input["methodID"] }),
+              },
+              successStatus: 204,
+              empty: true,
+            },
+            requestOptions,
+          ),
+        googleKey: (input: IntegrationConnectGoogleKeyInput, requestOptions?: RequestOptions) =>
+          request<IntegrationConnectGoogleKeyOutput>(
+            {
+              schemaKey: '["api.integration","integration.connect.googleKey"]',
+              method: "POST",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/google-key`,
+              params: { integrationID: input["integrationID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: {
+                key: input["key"],
+                ...(input["label"] === undefined ? {} : { label: input["label"] }),
+                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
               },
               successStatus: 204,
               empty: true,

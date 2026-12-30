@@ -5,6 +5,7 @@ import { ConfigProvider, Effect, Layer } from "effect"
 import { HttpClientRequest, HttpClientResponse } from "effect/http"
 import { expect, test } from "vitest"
 import { AwsCredential } from "../src/aws-credential.js"
+import { GoogleCredential } from "../src/google-credential.js"
 import { Integration } from "../src/integration.js"
 import { Credential } from "../src/credential.js"
 import { Bus } from "../src/bus.js"
@@ -29,6 +30,7 @@ const integrations = (source: AwsCredential.Source) =>
         Layer.provide(
           Layer.mergeAll(
             AwsCredential.layer(source),
+            GoogleCredential.layer(GoogleCredential.unavailable),
             Layer.mock(Credential.Service, {
               all: () => Effect.succeed([]),
               list: () => Effect.succeed([]),

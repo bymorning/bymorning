@@ -15,6 +15,7 @@ export const offlineIntegration = Layer.succeed(Integration.Service, {
     resolve: () => Effect.succeed(undefined),
     key: unused,
     awsSigV4: unused,
+    googleKey: unused,
     values: unused,
     activate: unused,
     update: unused,

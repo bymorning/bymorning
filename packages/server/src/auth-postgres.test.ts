@@ -981,6 +981,11 @@ Complete the user's search request efficiently and report your findings clearly.
           ],
         },
         {
+          id: "google-vertex",
+          name: "Google Vertex AI",
+          methods: [{ id: "vertex-key", type: "google-key", label: "Service-account key", keys: false, federation: false }],
+        },
+        {
           id: "groq",
           name: "Groq",
           methods: [{ type: "key" }, { type: "env", names: ["GROQ_API_KEY"] }],

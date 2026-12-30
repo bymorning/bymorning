@@ -19,6 +19,7 @@ import { auth } from "@modelcontextprotocol/client"
 import { request } from "../src/mcp/http.js"
 import { AwsCredential } from "../src/aws-credential.js"
 import { installationOf } from "./fixture/installation.js"
+import { GoogleCredential } from "../src/google-credential.js"
 
 /** Saved Workspace OAuth clients, keyed like the real store; a declared client that was never saved is missing. */
 const clients = new Map<string, Credential.ClientKey & { readonly answer: Record<string, string> }>()
@@ -75,6 +76,7 @@ const busLayer = Bus.layer.pipe(Layer.provide(NodeCrypto.layer), Layer.orDie)
 
 const layer = Integration.layer.pipe(
   Layer.provide(AwsCredential.layer(AwsCredential.unavailable)),
+  Layer.provide(GoogleCredential.layer(GoogleCredential.unavailable)),
   Layer.provideMerge(Layer.mergeAll(credentialLayer, busLayer, LayerNode.compile(AppProcess.node))),
 )
 const owner = { accountID: Account.ID.make("acc_mcp_auth"), workspaceID: Workspace.ID.make("wrk_mcp_auth"), pluginID: "test" }

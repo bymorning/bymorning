@@ -149,6 +149,20 @@ const bedrock: IntegrationInfo = {
   ],
   connections: [],
 }
+const vertexKey = (keys: boolean): IntegrationInfo => ({
+  id: Integration.ID.make("google-vertex"),
+  name: "Google Vertex AI",
+  methods: [
+    {
+      id: Integration.MethodID.make("vertex-key"),
+      type: "google-key",
+      label: "Service-account key",
+      keys,
+      federation: false,
+    },
+  ],
+  connections: [],
+})
 const workspace = WorkspaceAccess.Info.make({
   id: Workspace.ID.create(),
   name: "Default",
@@ -404,6 +418,59 @@ describe("IntegrationDialog", () => {
 
     expect(await screen.findByRole("heading", { name: "Saved Amazon Bedrock connection" })).toBeInTheDocument()
     expect(reconnect).not.toHaveBeenCalled()
+  })
+
+  it("uploads a Vertex service-account key file and never shows its contents", async () => {
+    const user = userEvent.setup()
+    const vertex = vertexKey(true)
+    const value = client()
+    vi.mocked(value.integration.list).mockResolvedValue([vertex])
+    vi.mocked(value.integration.get).mockResolvedValue(vertex)
+    const connect = vi.fn().mockResolvedValue(undefined)
+    value.integration.connect.googleKey = connect
+    mount(value)
+
+    await user.click(screen.getByRole("button", { name: "Open integrations" }))
+    await user.click(await screen.findByRole("option", { name: "Google Vertex AI" }))
+    expect(await screen.findByText(/The Installation sets the project and location/)).toBeInTheDocument()
+    const submit = screen.getByRole("button", { name: "Connect" })
+    expect(submit).toBeDisabled()
+    const key = JSON.stringify({
+      type: "service_account",
+      client_email: "a@b.iam.gserviceaccount.com",
+      private_key: "PEM-DO-NOT-SHOW",
+    })
+    await user.upload(
+      screen.getByLabelText("Service-account key file"),
+      new File([key], "key.json", { type: "application/json" }),
+    )
+    await user.type(screen.getByLabelText(/^Label/), "Vertex")
+    await waitFor(() => expect(submit).toBeEnabled())
+    await user.click(submit)
+
+    expect(connect).toHaveBeenCalledWith({
+      scope: "workspace",
+      integrationID: "google-vertex",
+      key,
+      label: "Vertex",
+      workspace: workspace.id,
+    })
+    expect(await screen.findByRole("heading", { name: "Saved Google Vertex AI connection" })).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent("PEM-DO-NOT-SHOW")
+  })
+
+  it("offers no Vertex key form where the Installation refuses keys", async () => {
+    const user = userEvent.setup()
+    const vertex = vertexKey(false)
+    const value = client()
+    vi.mocked(value.integration.list).mockResolvedValue([vertex])
+    vi.mocked(value.integration.get).mockResolvedValue(vertex)
+    mount(value)
+
+    await user.click(screen.getByRole("button", { name: "Open integrations" }))
+    await user.click(await screen.findByRole("option", { name: "Google Vertex AI" }))
+    expect(await screen.findByText("This integration has no supported connection method.")).toBeInTheDocument()
+    expect(screen.queryByLabelText("Service-account key file")).not.toBeInTheDocument()
   })
 
   it("projects saved and grouped environment Bedrock connections as redacted auth kind and region", async () => {

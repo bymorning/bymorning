@@ -47,6 +47,7 @@ module "bymorning" {
   bedrock_model_arns  = var.bedrock_model_arns
   code_interpreter    = var.code_interpreter
   web_search          = var.web_search
+  vertex              = var.vertex
   cui_profile         = var.cui_profile
   installation_config = var.installation_config
   setup_token         = var.setup_token
