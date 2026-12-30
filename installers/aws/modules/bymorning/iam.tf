@@ -78,9 +78,9 @@ locals {
     ],
     length(var.bedrock_model_arns) == 0 ? [] : [
       {
-        Sid       = "BedrockModels"
-        Effect    = "Allow"
-        Resource  = var.bedrock_model_arns
+        Sid      = "BedrockModels"
+        Effect   = "Allow"
+        Resource = var.bedrock_model_arns
         # CountTokens names the foundation model, never the inference profile.
         Action    = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:CountTokens"]
         Condition = null
