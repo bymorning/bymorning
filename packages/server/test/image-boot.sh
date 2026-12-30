@@ -339,12 +339,12 @@ expect_failure() { # id label needle env-file-line-to-remove-or-"" docker-args..
     report "$id" fail "$label: running=$running exit=$code output: $(echo "$output" | head -5 | tr '\n' ' ')"
   fi
 }
-# Installation documents and plugin inventory: the eight production plugins and
+# Installation documents and plugin inventory: the nine production plugins and
 # the three documents; nothing development-only. The leg's document must load
 # the plugins named in $3 and none of those in $4.
 inventory_check() { # id document must-load must-not-load
   packaged=$(node_run --entrypoint sh "$image" -c 'ls /app/node_modules/@bymorning | tr "\n" " "; ls /app/bymorning*.jsonc | tr "\n" " "; ls /app/*.wasm /app/*.data 2>/dev/null | tr "\n" " "')
-  want="plugin-atlassian plugin-code-interpreter-agentcore plugin-code-interpreter-kubernetes plugin-context7 plugin-google plugin-share plugin-slack plugin-websearch-agentcore"
+  want="plugin-atlassian plugin-code-interpreter-agentcore plugin-code-interpreter-kubernetes plugin-context7 plugin-google plugin-google-mcp plugin-share plugin-slack plugin-websearch-agentcore"
   inventory=ok
   for plugin in $want; do case "$packaged" in *"$plugin"*) ;; *) inventory="missing $plugin" ;; esac; done
   case "$packaged" in *plugin-code-interpreter-docker*) inventory="docker Code Interpreter is packaged" ;; esac
