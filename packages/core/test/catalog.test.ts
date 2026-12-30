@@ -512,7 +512,7 @@ describe("Catalog Model Denial", () => {
 
 const sonnet = "anthropic.claude-sonnet-5-5"
 /** Bundled `us-gov.` rows: the documented GovCloud profiles, and the source's own `us-gov.` rows. */
-const govCloudProfiles = 9
+const govCloudProfiles = 11
 
 /** In a commercial Region only the `us-gov.` rows are refused. */
 function expectCommercial(visible: ReadonlyArray<ModelSchema.Management>) {
