@@ -10,7 +10,7 @@ import { InputError, McpServerNotFoundError } from "@bymorning/protocol/errors"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
-import { requireAdmin } from "../middleware/admin.js"
+import { guardSecrets, requireAdmin } from "../middleware/admin.js"
 import { Plugin } from "@bymorning/core/plugin"
 export const McpSettingsHandler = HttpApiBuilder.group(Api, "api.mcp", (handlers) =>
   handlers
@@ -60,6 +60,15 @@ export const McpSettingsHandler = HttpApiBuilder.group(Api, "api.mcp", (handlers
         const server = yield* normalizeServerName(params.server)
         const config = yield* Config.Service
         const before = (yield* config.get).mcp
+        yield* guardSecrets(before, {
+          servers: {
+            [server]: {
+              type: "remote",
+              url: payload.url,
+              ...(payload.headers === undefined ? {} : { headers: payload.headers }),
+            },
+          },
+        })
         const supervisor = yield* Plugin.Supervisor.Service
         yield* supervisor
           .reloadAfter(

@@ -3,11 +3,9 @@ import { Show, type JSX } from "solid-js"
 import { useMutation } from "@tanstack/solid-query"
 import { errorMessage } from "../utils/error-message"
 
-import { useDialog } from "../context/dialog"
 import { useSDK } from "../context/sdk"
 import { useWorkspace } from "../context/workspace"
 import { ActionMenu } from "../ui/components/action-menu"
-import { ConfirmDialog } from "../ui/components/confirm-dialog"
 
 export type MCPServer = McpServersListOutput[number]
 export type MCPServerOperation = "authenticate" | "connect" | "disconnect" | "remove" | "test"
@@ -48,14 +46,16 @@ export function MCPServerActionItems(props: {
   readonly server: MCPServer
   readonly pending: string
   readonly onOperate: (operation: MCPServerOperation, run: () => Promise<unknown>) => void
-  /** Removal is confirmation-owned, so failures must reject to keep it open. */
-  readonly onRemove: () => Promise<unknown>
+  /**
+   * Opens the removal confirmation. The caller owns it: these items render in the menu's content, which unmounts as the
+   * menu closes and would take a dialog opened here with it.
+   */
+  readonly onRemove: () => void
   readonly onAuthenticate: () => Promise<unknown>
   readonly canRemove: boolean
 }): JSX.Element {
   const sdk = useSDK()
   const workspace = useWorkspace()
-  const dialog = useDialog()
   const busy = () => props.pending !== ""
   const operate = (operation: "test" | "connect" | "disconnect") => {
     const client = sdk.client
@@ -105,11 +105,7 @@ export function MCPServerActionItems(props: {
         <ActionMenu.Item
           class="danger"
           disabled={busy()}
-          onSelect={() => {
-            const remove = props.onRemove
-            const name = props.server.name
-            dialog.push(() => <ConfirmDialog title={`Remove ${name}?`} confirmLabel="Remove" danger onConfirm={remove} />)
-          }}
+          onSelect={() => props.onRemove()}
         >
           Remove
         </ActionMenu.Item>

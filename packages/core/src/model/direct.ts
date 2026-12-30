@@ -18,17 +18,19 @@ import type { CatalogEntry, ExecutionBinding } from "./definition.js"
  * the documented subset, in default order: a GovCloud deployment defaults to the
  * first one its connection can invoke. Source: Amazon Bedrock "Regional
  * availability by models", Geo (`bedrock-runtime`) column for us-gov-west-1 and
- * us-gov-east-1, checked 2026-12-28; Claude Sonnet 4.5, deprecated in the
+ * us-gov-east-1, checked 2026-12-29; Claude Sonnet 4.5, deprecated in the
  * source, is left out. Replace with ListInferenceProfiles discovery when the
  * deployment role may call it.
  */
 export const govCloudProfiles = [
   "us.anthropic.claude-sonnet-5-5",
+  "us.anthropic.claude-sonnet-5-6",
   "us.anthropic.claude-sonnet-5",
   "us.anthropic.claude-opus-5-5",
   "us.anthropic.claude-opus-5",
   "us.anthropic.claude-opus-4-8",
   "us.anthropic.claude-fable-5-1",
+  "us.anthropic.claude-haiku-5-5",
   "us.anthropic.claude-haiku-4-5-20251001-v1:0",
 ] as const
 

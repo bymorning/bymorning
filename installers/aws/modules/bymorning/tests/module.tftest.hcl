@@ -279,6 +279,104 @@ run "web_search_needs_the_code_interpreter" {
   expect_failures = [var.web_search]
 }
 
+run "web_search_with_installation_config" {
+  command = plan
+  variables {
+    web_search          = true
+    installation_config = "{ \"plugins\": [{ \"package\": \"@bymorning/plugin-websearch-agentcore\", \"options\": { \"gateway\": { \"env\": \"WEB_SEARCH_GATEWAY_URL\" } } }] }"
+  }
+  assert {
+    condition = alltrue([
+      local.environment.BYMORNING_CONFIG == "/config/bymorning.jsonc",
+      length(aws_bedrockagentcore_gateway.web_search) == 1,
+      !contains(keys(local.environment), "CODE_INTERPRETER_ID"),
+    ])
+    error_message = "Your own installation document can load the web search plugin without the Code Interpreter."
+  }
+}
+
+run "claude_transport_unset" {
+  command = plan
+  assert {
+    condition = alltrue([
+      !contains(keys(local.environment), "BEDROCK_CLAUDE_TRANSPORT"),
+      !contains(keys(local.environment), "OAUTH_CLIENTS"),
+    ])
+    error_message = "By default the task leaves BEDROCK_CLAUDE_TRANSPORT and OAUTH_CLIENTS unset."
+  }
+}
+
+run "claude_transport_mantle" {
+  command = plan
+  variables {
+    claude_transport = "mantle"
+  }
+  assert {
+    condition = alltrue([
+      local.environment.BEDROCK_CLAUDE_TRANSPORT == "mantle",
+      one([
+        for statement in jsondecode(aws_iam_role_policy.task.policy).Statement : statement.Action
+        if statement.Sid == "BedrockMantle"
+      ]) == ["bedrock-mantle:CreateInference", "bedrock-mantle:CountTokens"],
+    ])
+    error_message = "mantle reaches the task, and the task role may create and count Mantle inferences."
+  }
+}
+
+run "claude_transport_refused" {
+  command = plan
+  variables {
+    claude_transport = "converse"
+  }
+  expect_failures = [var.claude_transport]
+}
+
+run "oauth_clients" {
+  command = plan
+  variables {
+    oauth_clients = [
+      { id = "ocl_terminal", name = "Terminal client", redirect_uris = ["http://127.0.0.1/callback", "http://[::1]/callback"] },
+    ]
+  }
+  assert {
+    condition = jsondecode(local.environment.OAUTH_CLIENTS) == [
+      { id = "ocl_terminal", name = "Terminal client", redirectUris = ["http://127.0.0.1/callback", "http://[::1]/callback"] },
+    ]
+    error_message = "Configured Clients reach the task as the JSON array the Gateway reads."
+  }
+  assert {
+    condition     = !contains([for s in jsondecode(aws_ecs_task_definition.gateway.container_definitions)[1].secrets : s.name], "OAUTH_CLIENTS")
+    error_message = "Configured Clients hold no secret, so they are plain environment."
+  }
+}
+
+run "oauth_clients_id_refused" {
+  command = plan
+  variables {
+    oauth_clients = [{ id = "ocl_xxxxxxxxxxxxxxxxxxxxxxxxxxx", name = "Terminal client", redirect_uris = ["http://127.0.0.1/callback"] }]
+  }
+  expect_failures = [var.oauth_clients]
+}
+
+run "oauth_clients_declared_twice" {
+  command = plan
+  variables {
+    oauth_clients = [
+      { id = "ocl_terminal", name = "Terminal client", redirect_uris = ["http://127.0.0.1/callback"] },
+      { id = "ocl_terminal", name = "Other client", redirect_uris = ["http://127.0.0.1/callback"] },
+    ]
+  }
+  expect_failures = [var.oauth_clients]
+}
+
+run "oauth_clients_redirect_refused" {
+  command = plan
+  variables {
+    oauth_clients = [{ id = "ocl_terminal", name = "Terminal client", redirect_uris = ["http://127.0.0.1/callback#done"] }]
+  }
+  expect_failures = [var.oauth_clients]
+}
+
 run "cui_profile" {
   command = plan
   variables {

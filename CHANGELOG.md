@@ -23,8 +23,8 @@ application carries the version from the root `package.json`
   uses them, and leaves federation working; the Console's Installation Policy page sets it with the Allow stored Google
   service-account keys switch. The AWS installer takes `vertex` and outputs the pool provider's
   `vertex_attribute_condition`. Google publishes no FIPS hostnames for these endpoints (POA&M-41), and federation from
-  AWS GovCloud is verified from an assumed-role session but not yet from an ECS task role (POA&M-42). New security
-  checks `SEC-VERTEX-01` to `SEC-VERTEX-10`.
+  AWS GovCloud is verified from an ECS task role and an assumed-role session. New security checks `SEC-VERTEX-01` to
+  `SEC-VERTEX-10`.
 
   **Rolling back.** Earlier images cannot decode a stored Vertex key Credential. Once one is saved, an earlier image
   fails every read of all the Credentials it is visible to, such as listing Integrations: for the whole Workspace when
@@ -104,13 +104,20 @@ application carries the version from the root `package.json`
   container writes the document to `/config/bymorning.jsonc` and the Gateway reads it there. The image declares
   `/config` as a volume owned by its runtime user, so on ECS no container runs as root (image security check
   `SEC-IMG-14`). `installation_config` cannot be combined with `cui_profile`.
+- The AWS installer takes `oauth_clients` and `claude_transport`. `oauth_clients` lists the Configured Clients (`id`,
+  `name`, `redirect_uris`) and reaches the task as `OAUTH_CLIENTS`, in plain environment because it holds no secret;
+  the module refuses an `id` that does not start with `ocl_` or is longer than 30 characters, an `id` declared twice,
+  and a redirect URI that is not absolute or has a fragment. `claude_transport` is `invoke` or `mantle` and sets
+  `BEDROCK_CLAUDE_TRANSPORT`; unset, the Gateway uses `invoke`. The task role already allows Bedrock Mantle whenever
+  `bedrock_model_arns` is set. The Azure installer and Helm chart READMEs describe both settings, and the Azure README
+  describes the `BYMORNING_VERTEX_*` settings.
 - Web search through Amazon Bedrock AgentCore Web Search (#68), which AWS serves from its own index, including in
   AWS GovCloud (US). The new bundled plugin `@bymorning/plugin-websearch-agentcore` registers the `agentcore`
   provider. It sends each query to an AgentCore Gateway as one MCP `tools/call`, signed with SigV4 using the AWS SDK
   default credential chain. It accepts only a `https://<id>.gateway.bedrock-agentcore.<region>.amazonaws.com/mcp`
   gateway, and `"off"` registers no provider. Queries over 200 characters are shortened at a word boundary.
   AgentCore gateways have no FIPS hostname, so with `AWS_USE_FIPS_ENDPOINT=true` the plugin logs that once. The AWS
-  installer's new `web_search` input (needs `code_interpreter`) creates the gateway with the `web-search` connector
+  installer's new `web_search` input (needs `code_interpreter` or an `installation_config`) creates the gateway with the `web-search` connector
   1.3.0 and lets the task role invoke only that gateway. Set the Installation Policy's web search allowlist to
   `agentcore` to keep every query in AWS.
 - Outbound MCP servers can authenticate with AWS SigV4 (#69), for example an Amazon Bedrock AgentCore Gateway. Set
@@ -221,10 +228,20 @@ application carries the version from the root `package.json`
   checks it; before, the MCP SDK refused every authorization code because the issuer was missing, and the member saw
   only "Authentication failed". Error callbacks are checked the same way. A refused issuer fails the attempt with a
   fixed message, never the issuer or error text the callback carried. Tested as `SEC-MCP-07` and `SEC-MCP-08`.
+- Removing an MCP server from the Integrations page or the server's page asks for confirmation again. The confirmation
+  opened from the server's menu closed as soon as the menu finished closing, so the server could not be removed there.
+- The Outbound MCP documentation's AWS SigV4 example puts the server under `mcp.servers`. It put the server directly
+  under `mcp`, where ByMorning ignores it.
+- An AWS GovCloud (US) installation now offers `us-gov.anthropic.claude-haiku-5-5` and
+  `us-gov.anthropic.claude-sonnet-5-6`, which AWS documents and serves in both GovCloud Regions. Neither was listed, so
+  Claude Haiku 5.5 and Sonnet 5.6 could not be enabled there. The default is unchanged. To use them with the AWS
+  installer, add their inference profile and foundation-model ARNs to `bedrock_model_arns`.
 - OpenAI Chat, OpenAI Responses, and Google Generate requests translated to a Claude model on Amazon Bedrock no longer
   fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
   those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next
   Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
+- The AWS installer accepts `web_search` with an `installation_config` and without `code_interpreter`. It required
+  `code_interpreter` even when your own document, which can load the AgentCore Web Search plugin, replaces the image's.
 - The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
   was treated as a server route; only the Vite dev server served it.
 - The security test report lists the image check for `/config` and counts 131 numbered checks; it still said 121
@@ -238,6 +255,9 @@ application carries the version from the root `package.json`
   but the AWS backend has run them since 1.3.1. The AWS check that names only the configured key ARN to KMS Decrypt
   shared `SEC-CRYPT-11` with the backend contract check and is now `SEC-CRYPT-15`. The report counts 134 numbered
   checks.
+- On **AI Gateway → Models**, a Model the Installation Policy denies shows its switch off and its row as disabled. The
+  switch showed the Workspace's own setting, so a denied Model that the Workspace had enabled looked enabled behind the
+  disabled switch, though it never runs. The Workspace setting is kept for when the policy stops denying the Model.
 
 ### Security
 
@@ -251,6 +271,24 @@ application carries the version from the root `package.json`
 - DOMPurify is 3.5.0 everywhere, including under `mermaid` and `blume`. The 3.5.0 bumps in `packages/web` and
   `packages/session-ui` had no effect: the root override added for the 1.3.1 advisories still pinned 3.4.17, and
   `bun.lock` kept it. The override and the lockfile now name 3.5.0.
+- An OAuth access token on the control-plane API can no longer store a shared MCP server header value, such as an
+  `Authorization` header, through the Config or MCP server routes. Like a Key or Credential, the value outlives the
+  grant, so adding or changing one, or moving a server that carries one to another URL, needs the administrator's
+  signed-in browser session; the token gets 403. The token may still keep or remove such values while editing the
+  rest of the Config, and now reads them as `[redacted]` even for an administrator, so returning the redacted
+  document leaves them unchanged. New security check `SEC-OAUTH-API-08`.
+- Every Critical and High advisory in the source scan is fixed or has an OpenVEX statement. Scanned with grype 0.119.0,
+  `bun.lock` goes from 3 Critical and 38 High matches to none Critical and 30 High, each with a statement. Root
+  overrides move `cross-spawn` 7.0.6 to 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh: Windows
+  only, and used only by the MCP stdio transport, which the Gateway does not bundle), `es-toolkit` 1.50.0 to 1.54.0
+  under `mermaid` (GHSA-mc5p-3gj7-h877), `ws` 8.21.1 to 8.23.1 under `jsdom` (GHSA-37g9-w4hg-h9qr),
+  `http-cache-semantics` 4.2.0 to 4.3.0 (GHSA-f27v-pv5m-c5g6), and `tar` 7.5.22 to 7.5.24 (GHSA-ph3c-p786-j4rp). The
+  `vite` catalog range moves to 7.3.8, and the `vite` that `astro` and `vitest` use moves from 8.2.0 to 8.2.6
+  (GHSA-p4f5-76q4-ffq7, in the development server). The other 21 `tar` advisories and two in `domutils`
+  (GHSA-67qx-9g9r-35qr, GHSA-42h4-gpjh-8xhf) are fixed only in major versions that the packages depending on them do
+  not accept. Both come with the documentation site's build toolchain (`blume`) and neither is in either image: the
+  Gateway uses only the `htmlparser2` streaming parser, which does not call `domutils`. Their OpenVEX statements say
+  not affected.
 
 ## [1.3.4] — 2026-11-10
 

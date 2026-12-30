@@ -47,6 +47,8 @@ module "bymorning" {
   bedrock_model_arns  = var.bedrock_model_arns
   code_interpreter    = var.code_interpreter
   web_search          = var.web_search
+  claude_transport    = var.claude_transport
+  oauth_clients       = var.oauth_clients
   vertex              = var.vertex
   cui_profile         = var.cui_profile
   installation_config = var.installation_config
