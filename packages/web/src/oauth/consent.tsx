@@ -114,8 +114,9 @@ export function OAuthConsent(): JSX.Element {
               >
                 <CardPage.Description data-oauth-audience="api">
                   This app is configured by your installation. It asks to act as you in the workspace you choose: read
-                  and run your sessions and use everything your role allows, except managing keys, credentials, and
-                  integration connections. You can revoke it at any time from your account settings.
+                  and run your sessions and use everything your role allows, except managing keys, credentials,
+                  integration connections, and secret configuration values. You can revoke it at any time from your
+                  account settings.
                 </CardPage.Description>
               </Show>
               <Show when={current().request.redirectOrigins.length > 0}>
