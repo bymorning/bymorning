@@ -226,9 +226,8 @@ A Workspace admin then enables the Google Vertex AI Provider in that Workspace's
 `enabled`); federation is not used until then. Workspaces can also store service-account keys, with or without
 `audience`, unless the Installation Policy turns stored keys off.
 
-Federation from AWS GovCloud is verified from an assumed-role session, at the global and a regional STS endpoint, but
-not yet from the task role. Google does not document the `aws-us-gov` partition. Before relying on it, run one
-exchange from the GovCloud task role against a test pool.
+Federation from AWS GovCloud is verified from the ECS task role at a regional STS endpoint, and from an assumed-role
+session at the global and a regional STS endpoint. Google does not document the `aws-us-gov` partition.
 
 The task reaches the Vertex endpoint (`<region>-aiplatform.googleapis.com`, `aiplatform.<us|eu>.rep.googleapis.com`
 for a multi-region, or `aiplatform.googleapis.com` for `global`), `sts.googleapis.com` or
