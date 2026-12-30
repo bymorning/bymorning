@@ -2,6 +2,7 @@ import {
   auth,
   IssuerMismatchError,
   UnauthorizedError,
+  validateAuthorizationResponseIssuer,
   type OAuthClientInformationMixed,
   type OAuthClientProvider,
   type OAuthDiscoveryState,
@@ -43,6 +44,29 @@ const callbackError = (cause: Cause.UnknownError) =>
         ? new Error(issuerRefused)
         : cause,
   })
+
+/**
+ * An error callback, checked like a code (RFC 9207 §2.4) against the issuer
+ * recorded when authorization started. Until the issuer passes, the callback's
+ * error text is attacker-controllable in a mix-up and is not shown.
+ */
+const callbackRefusal = (
+  state: ProviderState,
+  response: { readonly error: string; readonly errorDescription?: string; readonly iss?: string },
+) => {
+  const metadata = state.discoveryState?.authorizationServerMetadata
+  return Effect.try({
+    try: () =>
+      validateAuthorizationResponseIssuer({
+        iss: response.iss,
+        expectedIssuer: metadata?.issuer,
+        issParameterSupported: metadata?.authorization_response_iss_parameter_supported === true,
+      }),
+    catch: () => new ProviderError({ cause: new Error(issuerRefused) }),
+  }).pipe(
+    Effect.andThen(Effect.fail(new ProviderError({ cause: new Error(response.errorDescription ?? response.error) }))),
+  )
+}
 
 export const identity = (name: string, url: string) =>
   `mcp-${createHash("sha256").update(name).update("\0").update(url).digest("hex")}`
@@ -121,7 +145,7 @@ export const register = Effect.fn("McpOAuth.register")(function* (
             callback: callback.wait.pipe(
               Effect.flatMap((response) =>
                 "error" in response
-                  ? Effect.fail(new ProviderError({ cause: new Error(response.errorDescription ?? response.error) }))
+                  ? callbackRefusal(state, response)
                   : Effect.tryPromise(() =>
                       auth(provider, {
                         serverUrl: config.url,

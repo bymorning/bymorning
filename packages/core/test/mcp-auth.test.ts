@@ -216,6 +216,47 @@ describe("Mcp OAuth", () => {
     }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
   )
 
+  it.effect("checks the RFC 9207 issuer of an error callback before showing its error text", () =>
+    Effect.gen(function* () {
+      const saved = { client_id: "issuer-client", client_secret: "issuer-secret" }
+      const fixture = yield* server({ requireToken: "authorized", confidential: { ...saved, issParameter: true } })
+      const integration = yield* Integration.Service
+      const credentials = yield* Credential.Service
+      const bus = yield* Bus.Service
+      const callbacks = yield* IntegrationOAuthCallback.Service
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: callbacks, owner, bus })
+      yield* mcp.transform((editor) => editor.set("issuer", { type: "remote", url: fixture.url, oauth: { client: "workspace" } }))
+      const integrationID = IntegrationSchema.ID.make(Mcp.identity("issuer", fixture.url))
+      const methodID = IntegrationSchema.MethodID.make("oauth")
+      yield* integration.client.put({ integrationID, methodID, answer: saved })
+      const settle = (attemptID: Integration.AttemptID) =>
+        Effect.gen(function* () {
+          for (let tries = 0; tries < 200; tries++) {
+            const status = yield* integration.oauth.status({ integrationID, attemptID })
+            if (status.status !== "pending") return status
+            yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 10)))
+          }
+          return { status: "pending" as const }
+        })
+      const deny = (iss?: string) =>
+        Effect.gen(function* () {
+          const attempt = yield* integration.oauth.connect({ integrationID, methodID })
+          const state = new URL(attempt.url).searchParams.get("state") ?? ""
+          const errorDescription = "The member declined access"
+          expect(yield* callbacks.deliver({ state, error: "access_denied", errorDescription, ...(iss === undefined ? {} : { iss }) })).toBe(true)
+          return yield* settle(attempt.attemptID)
+        })
+
+      for (const iss of [undefined, "https://attacker.example"]) {
+        const refused = yield* deny(iss)
+        expect(refused).toMatchObject({ status: "failed", message: expect.stringMatching(/issuer/) })
+        expect(JSON.stringify(refused)).not.toMatch(/attacker\.example|declined/)
+      }
+      expect(yield* deny(new URL(fixture.url).origin)).toMatchObject({ status: "failed", message: "The member declined access" })
+      expect(fixture.tokens).toEqual([])
+    }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
+  )
+
   it.effect("refreshes a member connection through the Integration with client_secret_post, and refuses once the Workspace client is removed", () =>
     Effect.gen(function* () {
       const saved = { client_id: "post-client", client_secret: "post-secret" }
