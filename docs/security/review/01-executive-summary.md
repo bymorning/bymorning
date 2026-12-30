@@ -80,7 +80,7 @@ are durable server-side records, so sign-out and revocation take effect on the
 next request, and idle sessions are refused after 15 minutes. Programmatic
 access uses ByMorning-issued Keys, stored as hashes, or OAuth tokens from the
 application's own MCP authorization server. Only clients the installation
-declares may receive tokens for the control-plane API, bound to one Workspace
+declares may receive tokens for the Protocol API, bound to one Workspace
 and excluded from Key, Credential, and Integration management.
 
 Every request resolves to an Actor, a Workspace membership, and a Role (admin
@@ -136,10 +136,10 @@ from the cloud provider.
    limited to the explicit `bedrock_model_arns` list, wildcards are refused,
    and neither grant exists when the list is empty.
 5. FIPS endpoint designation. With FIPS endpoints on, S3, KMS, Bedrock
-   Runtime, and AgentCore traffic routes to FIPS-designated hostnames. No
-   FIPS-designated Mantle endpoint exists, so Mantle keeps the standard
-   hostname (§12). Client-side cryptography stays on the validated module
-   regardless.
+   Runtime, and AgentCore traffic routes to FIPS-designated hostnames, except
+   Mantle and the AgentCore Web Search gateway. Neither has a FIPS-designated
+   endpoint, so both keep the standard hostname (§12). Client-side
+   cryptography stays on the validated module regardless.
 6. Administrator-configured outbound endpoints. Outbound MCP servers and
    custom Providers are arbitrary endpoints and the main way data could leave
    the boundary if enabled without authorization. §6 and §9 treat them as

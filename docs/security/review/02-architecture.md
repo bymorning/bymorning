@@ -123,9 +123,11 @@ S3. It may use the key for Credential envelopes only with encryption context
 Code Interpreter when it is enabled. For inference it grants `bedrock:InvokeModel`,
 `InvokeModelWithResponseStream` and `CountTokens` on the explicit `bedrock_model_arns` list,
 refusing wildcards, and `bedrock-mantle:CreateInference` and `CountTokens` on the account's
-`project/default`; neither exists when the list is empty. Both role trust
-policies are pinned with `aws:SourceAccount` and `aws:SourceArn`, and the Code
-Interpreter execution role has no permission policies.
+`project/default`; neither exists when the list is empty. With `web_search`
+it grants `bedrock-agentcore:InvokeGateway` on the module's own web search
+gateway only. Both role trust policies are pinned with `aws:SourceAccount`
+and `aws:SourceArn`, and the Code Interpreter execution role has no
+permission policies.
 
 With `vertex` set, the task offers Gemini on Google Vertex AI in one Google
 Cloud project and location that the Installation owns; no Workspace input
@@ -158,7 +160,7 @@ plaintext listener is the ALB port-80 redirect.
 | 2 | Browser, automation | ALB | 80 | none | 301 redirect to 443 only |
 | 3 | ALB | Task | 3210 | TLS 1.2+, FIPS-approved AES-GCM suites; self-signed target certificate, not ALB-validated | Forwarded traffic; health check `/system/health` |
 | 4 | Task | RDS PostgreSQL | 5432 | TLS 1.3 required by the parameter group; `sslmode=verify-full` against the RDS CA bundle in the image | All persistence |
-| 5 | Task | S3, KMS, Bedrock Runtime and Mantle, AgentCore | 443 | AWS-managed, SigV4; FIPS hostnames when enabled, except Mantle | Object storage, data keys, inference, Code Interpreter sessions |
+| 5 | Task | S3, KMS, Bedrock Runtime and Mantle, AgentCore | 443 | AWS-managed, SigV4; FIPS hostnames when enabled, except Mantle and the AgentCore Web Search gateway (POA&M-43) | Object storage, data keys, inference, Code Interpreter sessions, web search when `web_search` is set |
 | 6 | ECS agent | ECR or `ghcr.io`, Secrets Manager, CloudWatch Logs | 443 | AWS-managed or registry TLS | Image pull by digest, secret injection, logs |
 | 7 | Task | Identity provider | 443 | TLS | OIDC discovery, JWKS, token, userinfo |
 | 8 | Task | Optional integrations | 443 | TLS | Admin-enabled only (§9) |

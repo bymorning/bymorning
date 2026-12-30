@@ -68,6 +68,10 @@ An access token carries an Audience fixed when the member consents: the Gateways
 
 An OAuth client the Installation declares, with a fixed identifier, name, and redirect addresses, as opposed to a client that registered itself. Its name is the Installation's, so consent may present it as an identity. Removing a client from the declaration withdraws its Protocol API Audience from existing grants, which keep the Gateways; declaring it again does not restore that Audience without new consent.
 
+## Protocol API
+
+The application's own programmatic surface through which the Console and other clients read and change Workspaces, Sessions, and governance, as distinct from the LLM Gateway and Tool Gateway. A signed-in browser reaches it through its Login Session; an external client reaches it only with an access token whose Audience includes it.
+
 ## Scope
 
 The explicit Workspace, or Workspace and member, within which one Core operation acts. The edge derives a Scope from the Actor and passes it to the operation. Scope replaces ambient identity: a capability that needs to know which Workspace or member it acts for receives that fact as an input rather than being constructed for one identity.

@@ -3,7 +3,7 @@ title: Models and Providers
 description: Connect built-in Providers and control which Models your Workspace can use.
 ---
 
-As a Workspace administrator, open **AI Gateway → Models** to manage the installed Provider directory and the Models available to your Workspace. The bundled directory includes Bymorning, OpenAI, Anthropic, Google, OpenCode Zen, Fireworks, and Amazon Bedrock; Plugins and installation sources can add more.
+As a Workspace administrator, open **AI Gateway → Models** to manage the installed Provider directory and the Models available to your Workspace. The bundled directory includes OpenAI, Anthropic, Google, OpenCode Zen, Fireworks, Amazon Bedrock, and, when the deployment configures it, Google Vertex AI; Plugins and installation sources can add more.
 
 ## Connect
 
@@ -21,8 +21,9 @@ As a Workspace administrator, open **AI Gateway → Models** to manage the insta
 | Fireworks | API key | `FIREWORKS_API_KEY` |
 | Amazon Bedrock | Bedrock API key and AWS region | `AWS_BEARER_TOKEN_BEDROCK` with `AWS_REGION` |
 | Amazon Bedrock | AWS access key ID, secret access key, optional session token, and AWS region | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_REGION`; optional `AWS_SESSION_TOKEN` |
+| Google Vertex AI | Service-account key | None; the deployment's AWS identity can federate through Google workload identity federation. See [Vertex](/configure/models#vertex). |
 
-For Amazon Bedrock, enter a commercial or GovCloud AWS region. ByMorning supports catalogued language Models through Converse and Mantle; AWS determines account access and regional availability. Set activation to **Enabled** to use the deployment's AWS credential chain when no saved or complete environment Connection exists. See [Bedrock](/configure/models#bedrock).
+For Amazon Bedrock, enter a commercial or GovCloud AWS region. ByMorning supports catalogued language Models through Converse, InvokeModel (the default for Anthropic Messages requests to Claude), and Mantle; AWS determines account access and regional availability. Set activation to **Enabled** to use the deployment's AWS credential chain when no saved or complete environment Connection exists. See [Bedrock](/configure/models#bedrock).
 
 ## Connections
 

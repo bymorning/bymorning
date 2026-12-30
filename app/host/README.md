@@ -43,7 +43,9 @@ digest-pinned `image`; the Azure installer's ConfigMap component carries the exa
 
 `SETUP_TOKEN`, `LOGIN_BANNER`, `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_TIMEOUT`, `AUTH_*` (seed one Auth Provider:
 `AUTH_ISSUER`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `AUTH_PROVIDER`, `AUTH_EMAIL_DOMAINS`; all five or none),
-`OAUTH_CLIENTS` (the installation's Configured Clients, as JSON; see Server runtime in the docs), and any
+`OAUTH_CLIENTS` (the installation's Configured Clients, as JSON; see Server runtime in the docs; the AWS installer's
+`oauth_clients`), `BEDROCK_CLAUDE_TRANSPORT` (the Bedrock endpoint for Anthropic Messages requests to Claude: `invoke`,
+InvokeModel, by default, or `mantle`; the AWS installer's `claude_transport`), and any
 variable your installation document references through `{ "env": "NAME" }` (`CODE_INTERPRETER_ID` for AgentCore;
 `AWS_ROLE_ARN`, `AWS_WEB_IDENTITY_TOKEN_FILE`, `AWS_BEARER_TOKEN_BEDROCK` for Bedrock from Azure). An unset reference
 stops startup. A reference with a default, `{ "env": "NAME", "default": "value" }`, is optional: unset or empty, it
@@ -78,6 +80,7 @@ Effect `ConfigError` naming the variable instead.
 - `AWS_USE_FIPS_ENDPOINT`, when set, is exactly `true` or `false` (the AWS SDK accepts nothing else). Whenever
   `AWS_REGION` is `us-gov-*` — on any selection, including Azure deployments reaching Bedrock in GovCloud — it must be
   `true`.
+- `BEDROCK_CLAUDE_TRANSPORT`, when set, is exactly `invoke` or `mantle`; unset means `invoke`.
 - A `kubernetes` Code Interpreter is selected with an `image` that is not pinned by digest: refuse.
 - `APP_ORIGIN` must be an `https:` origin with no path, query, or fragment. The image never serves a plain-HTTP origin,
   loopback included; only the development entry accepts `http://localhost`, `http://127.0.0.1`, and `http://[::1]`.
@@ -97,8 +100,9 @@ After the rules pass the host logs one `Host resolved` line naming the storage p
 the versioned Key Vault URL, or `local`), `AZURE_CLOUD`, `AWS_REGION`, the FIPS flag, and the Vertex location
 (`-` without Vertex).
 
-`AWS_USE_FIPS_ENDPOINT=true` routes S3, KMS, and Bedrock Converse to FIPS-designated endpoints; Bedrock Mantle has no
-FIPS endpoint and keeps its standard hostname, announced once at startup.
+`AWS_USE_FIPS_ENDPOINT=true` routes S3, KMS, and Bedrock Converse, InvokeModel and CountTokens to FIPS-designated
+endpoints. Bedrock Mantle, used only for Mantle-served models and with `BEDROCK_CLAUDE_TRANSPORT=mantle`, has no FIPS
+endpoint and keeps its standard hostname, announced once at startup.
 
 ### Evaluation installations
 

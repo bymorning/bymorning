@@ -5,7 +5,7 @@ title: Plan of Action and Milestones (POA&M)
 # Plan of Action and Milestones (POA&M)
 
 This is the software-side POA&M. The customer maintains its own
-organizational POA&M for the controls assigned to it in §4 and §5. Fifteen
+organizational POA&M for the controls assigned to it in §4 and §5. Sixteen
 items are open, proposed, or accepted, and twenty-seven are closed. Item IDs are
 stable across releases and are never reused. A Proposed item awaits a maintainer decision,
 and its weakness should be treated as open. No target is a commitment: the
@@ -37,6 +37,7 @@ assigned in §5, not POA&M items.
 | POA&M-39 | CVE-2026-106069 (High): Node 22's TLS hostname check can accept a certificate for a non-canonical numeric hostname. Outbound destinations are parsed as URLs, which canonicalizes such hostnames before TLS; exploitation needs an attacker on the network path | 3.13.8, 3.14.1 | L | Maintainers (Red Hat fix) | No commitment | Open: `affected` in `openvex.json`; no vendor fix |
 | POA&M-40 | CVE-2026-109869 and CVE-2026-87018 (High): the undici vendored in Node 22 can crash the Gateway process when an endpoint it reaches with `fetch` answers maliciously. Reachable endpoints are those an administrator configured; the orchestrator restarts the process, and no data is exposed | 3.14.1 | M | Maintainers (Red Hat fix) | No commitment | Open: `affected` in `openvex.json`; no vendor fix |
 | POA&M-41 | Google publishes no FIPS-designated hostnames for Vertex AI, STS, or IAM Credentials; client-side cryptography runs on the validated module regardless, and Vertex is off unless the deployment sets it. For CUI the customer carries the traffic over a private connection with FIPS-validated ciphers (§6.3) | 3.13.11 | L | Shared (Google) | No commitment | Open: accepted while Vertex is configured |
+| POA&M-43 | AgentCore gateways have no FIPS-designated hostname, so with `web_search` set, AgentCore Web Search queries keep the standard gateway hostname under `AWS_USE_FIPS_ENDPOINT=true`, and the plugin logs that once. Client-side cryptography runs on the validated module regardless, AgentCore Web Search is off unless the installer sets `web_search`, and the task role may invoke only the module's gateway | 3.13.11 | L | Shared (AWS) | No commitment | Open: accepted while `web_search` is set; move to a FIPS hostname if AWS publishes one |
 
 ## 12.2 Closed items
 

@@ -497,7 +497,7 @@ for (const transport of [undefined, "mantle"] as const)
     )
   })
 
-test("GovCloud deployment offers us-gov. profiles over FIPS and hides IDs the Region cannot invoke", async ({
+test("[SEC-FIPSEP-06] GovCloud deployment offers us-gov. profiles over FIPS and hides IDs the Region cannot invoke", async ({
   signal,
 }) => {
   await Effect.runPromise(

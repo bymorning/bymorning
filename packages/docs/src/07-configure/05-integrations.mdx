@@ -158,7 +158,7 @@ Web-search credentials are server environment connections or stored Integration 
 
 ### AgentCore Web Search
 
-On AWS, `@bymorning/plugin-websearch-agentcore` registers the `agentcore` provider, which searches through an Amazon Bedrock AgentCore Gateway with the AWS Web Search connector. AWS serves the search itself, and the plugin signs each request with the deployment's AWS credentials, so there is no key to store. The AWS installer's `web_search` input creates the gateway and sets `WEB_SEARCH_GATEWAY_URL`. The image's AWS installation documents set `gateway` to `{ "env": "WEB_SEARCH_GATEWAY_URL", "default": "off" }`, so web search through AgentCore is off while the variable is unset.
+On AWS, `@bymorning/plugin-websearch-agentcore` registers the `agentcore` provider, which searches through an Amazon Bedrock AgentCore Gateway with the AWS Web Search connector. AWS serves the search itself, and the plugin signs each request with the deployment's AWS credentials, so there is no key to store. The AWS installer's `web_search` input creates the gateway and sets `WEB_SEARCH_GATEWAY_URL`; it needs `code_interpreter`, whose installation documents load the plugin, or your own `installation_config` that loads it. The image's AWS installation documents set `gateway` to `{ "env": "WEB_SEARCH_GATEWAY_URL", "default": "off" }`, so web search through AgentCore is off while the variable is unset.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
