@@ -9,8 +9,9 @@ import { LayerNode } from "@bymorning/util/effect/layer-node"
 
 const callbackPath = "/auth/integration/callback"
 
+/** `iss` is the authorization server's RFC 9207 issuer, which the token exchange checks. */
 export type ProviderResponse =
-  { readonly code: string } | { readonly error: string; readonly errorDescription?: string }
+  { readonly code: string; readonly iss?: string } | { readonly error: string; readonly errorDescription?: string }
 
 export interface Owner {
   readonly accountID: Account.ID
@@ -34,6 +35,7 @@ export interface Interface {
     readonly code?: string
     readonly error?: string
     readonly errorDescription?: string
+    readonly iss?: string
   }) => Effect.Effect<boolean>
 }
 
@@ -90,6 +92,7 @@ export const layer = (appOrigin: URL, lifetimeMs = 10 * 60 * 1_000) =>
         readonly code?: string
         readonly error?: string
         readonly errorDescription?: string
+        readonly iss?: string
       }) {
         if (!input.state || input.state.length > 4096) return false
         const response =
@@ -100,8 +103,8 @@ export const layer = (appOrigin: URL, lifetimeMs = 10 * 60 * 1_000) =>
                 error: input.error,
                 ...(input.errorDescription === undefined ? {} : { errorDescription: input.errorDescription }),
               }
-            : !input.error && input.code && input.code.length <= 4096
-              ? { code: input.code }
+            : !input.error && input.code && input.code.length <= 4096 && (input.iss?.length ?? 0) <= 4096
+              ? { code: input.code, ...(input.iss === undefined ? {} : { iss: input.iss }) }
               : undefined
         if (!response) return false
         const now = yield* Clock.currentTimeMillis

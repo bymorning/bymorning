@@ -168,6 +168,50 @@ describe("Mcp OAuth", () => {
     }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
   )
 
+  it.effect("returns the RFC 9207 issuer from the callback to the token exchange, and refuses a missing or mismatched one", () =>
+    Effect.gen(function* () {
+      const saved = { client_id: "issuer-client", client_secret: "issuer-secret" }
+      const fixture = yield* server({ requireToken: "authorized", confidential: { ...saved, issParameter: true } })
+      const integration = yield* Integration.Service
+      const credentials = yield* Credential.Service
+      const bus = yield* Bus.Service
+      const callbacks = yield* IntegrationOAuthCallback.Service
+      const mcp = yield* Mcp.make({ installation: installationOf(), account: offlineAccount(), integration, credential: credentials, oauthCallback: callbacks, owner, bus })
+      yield* mcp.transform((editor) => editor.set("issuer", { type: "remote", url: fixture.url, oauth: { client: "workspace" } }))
+      const integrationID = IntegrationSchema.ID.make(Mcp.identity("issuer", fixture.url))
+      const methodID = IntegrationSchema.MethodID.make("oauth")
+      yield* integration.client.put({ integrationID, methodID, answer: saved })
+      // The attempt settles after the callback, on the fixture's real HTTP round trips.
+      const settle = (attemptID: Integration.AttemptID) =>
+        Effect.gen(function* () {
+          for (let tries = 0; tries < 200; tries++) {
+            const status = yield* integration.oauth.status({ integrationID, attemptID })
+            if (status.status !== "pending") return status.status
+            yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 10)))
+          }
+          return "pending"
+        })
+      const authorize = (iss?: string) =>
+        Effect.gen(function* () {
+          const attempt = yield* integration.oauth.connect({ integrationID, methodID })
+          const state = new URL(attempt.url).searchParams.get("state") ?? ""
+          expect(yield* callbacks.deliver({ state, code: "code", ...(iss === undefined ? {} : { iss }) })).toBe(true)
+          return yield* settle(attempt.attemptID)
+        })
+
+      expect(yield* authorize()).toBe("failed")
+      expect(yield* authorize("https://other.example")).toBe("failed")
+      expect(fixture.tokens).toEqual([])
+
+      const changed = yield* (yield* bus.subscribe(McpEvent.ToolsChanged)).pipe(Stream.runHead, Effect.forkChild({ startImmediately: true }))
+      expect(yield* authorize(new URL(fixture.url).origin)).toBe("complete")
+      yield* Fiber.join(changed)
+      expect(fixture.tokens.map((token) => token.grant)).toEqual(["authorization_code"])
+      expect((yield* mcp.servers()).find((server) => server.name === "issuer")?.status).toBe("connected")
+      expect(yield* mcp.callTool({ server: "issuer", name: "authenticated" })).toMatchObject({ content: [{ type: "text", text: "ok" }] })
+    }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
+  )
+
   it.effect("refreshes a member connection through the Integration with client_secret_post, and refuses once the Workspace client is removed", () =>
     Effect.gen(function* () {
       const saved = { client_id: "post-client", client_secret: "post-secret" }

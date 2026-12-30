@@ -410,6 +410,7 @@ const Endpoint1_6 = (raw: RawClient["auth"]) => (input?: Endpoint1_6Input) =>
         code: input?.["code"],
         error: input?.["error"],
         error_description: input?.["error_description"],
+        iss: input?.["iss"],
       },
     }).pipe(Effect.mapError(mapClientError)),
   )

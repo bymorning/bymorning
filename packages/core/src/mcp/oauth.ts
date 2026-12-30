@@ -110,6 +110,8 @@ export const register = Effect.fn("McpOAuth.register")(function* (
                       auth(provider, {
                         serverUrl: config.url,
                         authorizationCode: response.code,
+                        // The SDK refuses a code whose server advertises RFC 9207 unless its issuer comes back.
+                        ...(response.iss === undefined ? {} : { iss: response.iss }),
                         scope: oauthConfig(config)?.scope,
                         fetchFn: request,
                       }),
