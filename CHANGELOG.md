@@ -127,12 +127,13 @@ application carries the version from the root `package.json`
 - An installation document reference can name a default: `{ "env": "NAME", "default": "value" }` resolves to the
   default when `NAME` is unset or empty, so a document can name an optional deployment input (#91). A reference
   without a default still stops startup when its variable is unset, and a default that is not a string is refused.
-- Inbound MCP can ask the member to approve a call to an **Ask** Tool (#123). With `mcp.inbound.approvals: "client"`
-  in Workspace configuration, the call waits while the member approves or denies it in the MCP client's own form, or
-  in a browser Form when the client has no form support; the model never answers it. The form shows the action, the
-  Tool, and its arguments, and has a required decision field, so a client that accepts forms unseen cannot approve
-  the call. An approval allows one call, and the Workspace rules are checked again after the answer. The default,
-  `off`, still denies every **Ask** call. Only Workspace administrators can change `mcp.inbound`.
+- Inbound MCP can ask the member to approve a call to an **Ask** Tool (#123). Set `mcp.inbound.approvals` in
+  Workspace configuration. `web` makes the call wait on a browser Form that the member answers signed in to ByMorning.
+  `client` asks in the MCP client's own form when the client supports forms, and the browser Form otherwise. With
+  `client`, ByMorning trusts the client to show the question to its user: a client that answers it itself, or lets
+  its model answer, approves every call. The model relay never receives an approval. The question shows the action,
+  the Tool, and its arguments. An approval allows one call, and the Workspace rules are evaluated again after the
+  answer. The default, `off`, still denies every **Ask** call. Only Workspace administrators can change `mcp.inbound`.
 
 ### Changed
 

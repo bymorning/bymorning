@@ -25,7 +25,7 @@ The client receives access only to the Workspace you select. An unavailable, inv
 | Effect | Inbound behavior |
 | --- | --- |
 | **Allow** | The action is allowed at resource `*`. A resource-specific rule can still change the result. |
-| **Ask** | The assertion fails, unless the Workspace turns on [approvals](#approvals). Then the member approves or denies each call. |
+| **Ask** | The assertion fails, unless the Workspace turns on [approvals](#approvals). Then each call waits for an approval. |
 | **Deny** | The protected operation fails. A wholly denied Code Mode Tool is omitted from `execute`; direct Tools are filtered independently. |
 
 An unmatched Permission defaults to **Allow**. By default every **Ask** assertion fails closed. Code Mode calls also require permission for the outer `execute` action.
@@ -43,23 +43,30 @@ A Workspace administrator can let members approve **Ask** calls:
 ```json title="Workspace configuration"
 {
   "mcp": {
-    "inbound": { "approvals": "client" }
+    "inbound": { "approvals": "web" }
   }
 }
 ```
 
-| `mcp.inbound.approvals` | Behavior |
-| --- | --- |
-| `off` (default) | Every **Ask** assertion fails with `Permission denied`. |
-| `client` | The call waits while ByMorning asks the member. The question shows the action, the Tool, and its arguments. **Allow once** continues the call; **Deny**, decline, or cancel fails it with `Permission denied`. |
+| `mcp.inbound.approvals` | Who answers | Behavior |
+| --- | --- | --- |
+| `off` (default) | Nobody | Every **Ask** assertion fails with `Permission denied`. |
+| `web` | The member, signed in to ByMorning | The call waits on a browser Form, as for a [browser elicitation](#elicitation). The client receives the Form URL. Only the member's reply in ByMorning approves the call; nothing the client or the model sends can approve it. |
+| `client` | The MCP client, for the member | When the client advertises `elicitation.form`, ByMorning sends the approval to the client as a form elicitation, and accepts the client's answer. Otherwise it uses the browser Form, as for `web`. |
 
-When the client advertises `elicitation.form`, ByMorning asks in the client's own form. Otherwise it opens a browser Form, the same as a [browser elicitation](#elicitation). The model never answers an approval: `?elicitation=model` does not apply to it.
+In both `web` and `client`, the question shows the action, the Tool, and the call's arguments. **Allow once** continues the call. **Deny**, decline, cancel, or expiry fails it with `Permission denied`. The model relay never receives an approval: `?elicitation=model` does not apply to it.
 
-The approval form has one required **Decision** field. A client that accepts a form without showing it cannot approve the call.
-
-An approval allows one call. ByMorning does not save it, and the next call asks again. After the member answers, ByMorning checks the Workspace rules again: if a rule now denies the action, the call fails.
+An approval allows one call. ByMorning does not save it, and the next call asks again. After the answer, ByMorning evaluates the Workspace rules again: if a rule now denies the action, the call fails.
 
 Only Workspace administrators can change `mcp.inbound`.
+
+<Callout type="warning">
+  With `client`, ByMorning cannot tell whether a person saw the question. It trusts the MCP client to show the approval to its user and to send **Allow once** only when that user chose it. A client that answers elicitations itself, lets its model answer them, or has an auto-approve setting turned on approves every **Ask** call with nobody seeing it. That makes **Ask** the same as **Allow** for that client.
+
+  The approval form has one required **Decision** field, so a client that accepts empty forms unseen cannot approve a call by accident. This does not stop a client that fills in the form itself.
+
+  Use `client` only when every MCP client that members connect to the Workspace shows elicitations to its user. Otherwise use `web`: there the member must approve in ByMorning, signed in, and the client cannot answer for them.
+</Callout>
 
 ## Elicitation
 

@@ -3794,13 +3794,13 @@
                                       "anyOf": [
                                         {
                                           "type": "string",
-                                          "enum": ["off", "client"]
+                                          "enum": ["off", "web", "client"]
                                         },
                                         {
                                           "type": "null"
                                         }
                                       ],
-                                      "description": "How an inbound MCP call to an Ask tool is handled. \"off\" (default) denies it. \"client\" asks the member to approve each call in the MCP client's own form, or in a browser Form when the client has none."
+                                      "description": "How an inbound MCP call to an Ask tool is handled. \"off\" (default) denies it. \"web\" asks the member to approve each call in a browser Form signed in to ByMorning. \"client\" asks in the MCP client's own form, or in a browser Form when the client has none; ByMorning then trusts the client to show the question to its user and not answer it itself."
                                     }
                                   },
                                   "additionalProperties": false
@@ -4821,13 +4821,13 @@
                                       "anyOf": [
                                         {
                                           "type": "string",
-                                          "enum": ["off", "client"]
+                                          "enum": ["off", "web", "client"]
                                         },
                                         {
                                           "type": "null"
                                         }
                                       ],
-                                      "description": "How an inbound MCP call to an Ask tool is handled. \"off\" (default) denies it. \"client\" asks the member to approve each call in the MCP client's own form, or in a browser Form when the client has none."
+                                      "description": "How an inbound MCP call to an Ask tool is handled. \"off\" (default) denies it. \"web\" asks the member to approve each call in a browser Form signed in to ByMorning. \"client\" asks in the MCP client's own form, or in a browser Form when the client has none; ByMorning then trusts the client to show the question to its user and not answer it itself."
                                     }
                                   },
                                   "additionalProperties": false
@@ -5681,7 +5681,7 @@
                         "properties": {
                           "approvals": {
                             "type": "string",
-                            "enum": ["off", "client"]
+                            "enum": ["off", "web", "client"]
                           }
                         },
                         "additionalProperties": false
@@ -6478,13 +6478,13 @@
                                       "anyOf": [
                                         {
                                           "type": "string",
-                                          "enum": ["off", "client"]
+                                          "enum": ["off", "web", "client"]
                                         },
                                         {
                                           "type": "null"
                                         }
                                       ],
-                                      "description": "How an inbound MCP call to an Ask tool is handled. \"off\" (default) denies it. \"client\" asks the member to approve each call in the MCP client's own form, or in a browser Form when the client has none."
+                                      "description": "How an inbound MCP call to an Ask tool is handled. \"off\" (default) denies it. \"web\" asks the member to approve each call in a browser Form signed in to ByMorning. \"client\" asks in the MCP client's own form, or in a browser Form when the client has none; ByMorning then trusts the client to show the question to its user and not answer it itself."
                                     }
                                   },
                                   "additionalProperties": false

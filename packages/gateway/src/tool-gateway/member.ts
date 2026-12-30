@@ -145,10 +145,14 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                   const definitions = new Map(prepared.definitions.map((definition) => [definition.name, definition]))
                   /**
                    * Hold the call pending on one elicitation round. An approval (`approval` set) is answered by
-                   * the member: in the client's own form when it supports one, otherwise in a browser Form here.
-                   * Never by the model, so `mode: "model"` does not apply to it.
+                   * the member: in the client's own form only when the Workspace trusts clients with approvals
+                   * (`native`) and this one supports forms, otherwise in a browser Form here. Never by the model,
+                   * so `mode: "model"` does not apply to it.
                    */
-                  const elicit = (request: Tool.ElicitInput, approval?: Tool.PermissionRequest) =>
+                  const elicit = (
+                    request: Tool.ElicitInput,
+                    approval?: { readonly request: Tool.PermissionRequest; readonly native: boolean },
+                  ) =>
                     Effect.gen(function* () {
                       const response = yield* Deferred.make<Tool.ElicitResult>()
                       const previous = entry.advance
@@ -159,7 +163,7 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                       const mode =
                         approval === undefined
                           ? selectMode(request, input.capabilities, input.mode)
-                          : input.mode !== "browser" && input.capabilities?.form
+                          : approval.native && input.mode !== "browser" && input.capabilities?.form
                             ? "form"
                             : "browser"
                       const formID = mode === "browser" ? Form.ID.create() : undefined
@@ -180,7 +184,9 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                       yield* Deferred.succeed(previous, pending)
                       if (formID !== undefined) {
                         const form =
-                          approval === undefined ? browserForm(formID, request) : approvalForm(formID, approval, input)
+                          approval === undefined
+                            ? browserForm(formID, request)
+                            : approvalForm(formID, approval.request, input)
                         return yield* forms.ask(form).pipe(
                           Effect.tap(() => reauthorize(entry)),
                           Effect.map((state): Tool.ElicitResult => {
@@ -208,8 +214,12 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                         if (effect === "deny") return yield* denied(request)
                         if (effect === "ask") {
                           // Opt-in: with approvals off, an Ask fails closed as it always has.
-                          if ((yield* config.get).mcp?.inbound?.approvals !== "client") return yield* denied(request)
-                          const reply = yield* elicit(approvalRequest(request, input), request)
+                          const approvals = (yield* config.get).mcp?.inbound?.approvals ?? "off"
+                          if (approvals === "off") return yield* denied(request)
+                          const reply = yield* elicit(approvalRequest(request, input), {
+                            request,
+                            native: approvals === "client",
+                          })
                           if (reply.action !== "accept" || reply.answer[ApprovalKey] !== "accept")
                             return yield* denied(request)
                         }
@@ -422,12 +432,17 @@ const approvalOptions = [
 ]
 const APPROVAL_INPUT_LIMIT = 2_000
 
-/** The approval's text: the action, its resources, and the MCP call that asserted it. */
-const approvalMessage = (request: Tool.PermissionRequest, call: CallInput) => {
+/** What the approval is for: the action, its resources, and the MCP Tool that asserted it when that differs. */
+const approvalSummary = (request: Tool.PermissionRequest, call: CallInput) => {
   const scope = request.resources.every((resource) => resource === "*") ? "" : ` on ${request.resources.join(", ")}`
+  const via = call.tool === request.action ? "" : ` The call came through ${call.tool}.`
+  return `The Workspace asks before ${request.action}${scope} runs.${via} Allow once approves this call only.`
+}
+
+/** The call's arguments, indented and bounded. */
+const approvalInput = (call: CallInput) => {
   const json = JSON.stringify(call.input ?? {}, null, 2) ?? "{}"
-  const input = json.length > APPROVAL_INPUT_LIMIT ? `${json.slice(0, APPROVAL_INPUT_LIMIT)}\n...` : json
-  return `Run ${request.action}${scope}? The Workspace asks before this action. Called through ${call.tool} with:\n\n${input}\n\nThis allows this one call only.`
+  return json.length > APPROVAL_INPUT_LIMIT ? `${json.slice(0, APPROVAL_INPUT_LIMIT)}\n...` : json
 }
 
 /**
@@ -437,7 +452,7 @@ const approvalMessage = (request: Tool.PermissionRequest, call: CallInput) => {
 const approvalRequest = (request: Tool.PermissionRequest, call: CallInput): Tool.ElicitInput => ({
   mode: "form",
   title: `Allow ${request.action}?`,
-  message: approvalMessage(request, call),
+  message: `${approvalSummary(request, call)}\n\nArguments:\n${approvalInput(call)}`,
   fields: [{ key: ApprovalKey, type: "string", title: "Decision", required: true, options: approvalOptions }],
 })
 
@@ -447,17 +462,17 @@ const approvalForm = (id: Form.ID, request: Tool.PermissionRequest, call: CallIn
   title: `Allow ${request.action}?`,
   metadata: {
     kind: "mcp-permission",
-    choicePresentation: "cards",
     action: request.action,
     resources: request.resources,
     tool: call.tool,
+    input: approvalInput(call),
   },
   fields: [
     {
       key: BrowserAction,
       type: "string",
       title: "Decision",
-      description: approvalMessage(request, call),
+      description: approvalSummary(request, call),
       required: true,
       options: approvalOptions,
     },

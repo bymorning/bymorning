@@ -183,14 +183,14 @@ test("binds a browser continuation to the authenticated member that received it"
   }).pipe(Effect.scoped), { signal })
 })
 
-test("asks the member to approve an Ask Tool in the client's own form when the Workspace opts in", async ({ signal }) => {
+test("asks the member to approve an Ask Tool in the client's own form or on the web, as the Workspace chooses", async ({ signal }) => {
   await Effect.runPromise(
     Effect.gen(function* () {
       const http = yield* TestHTTP.make((_request, response) => response.writeHead(200).end("approved fixture value"))
       const app = yield* TestApp.make({ plugins: [ToolScenario.plugin(http.origin)] })
       const data = yield* ToolScenario.make(app)
       const config = yield* Effect.tryPromise(() => app.client["api.config"].get())
-      const ask = (approvals: "off" | "client") =>
+      const ask = (approvals: "off" | "web" | "client") =>
         Effect.tryPromise(() =>
           app.client["api.config"].update({
             ...config,
@@ -235,6 +235,26 @@ test("asks the member to approve an Ask Tool in the client's own form when the W
       expect(requests).toHaveLength(2)
       expect(requests[1]!.message).toContain("fixture.http")
       expect(requests[1]!.requestedSchema).toMatchObject({ required: ["decision"] })
+
+      // With web approvals the same form-capable client is not asked: only the signed-in member's Form reply approves.
+      yield* ask("web")
+      const first = yield* call()
+      const pending = first.structuredContent as { status: string; mode: string; url: string; continuation: string }
+      expect(pending).toMatchObject({ status: "pending", mode: "browser" })
+      expect(requests).toHaveLength(2)
+      const workspace = data.owner.properties.workspaceID
+      const formID = Form.ID.make(pending.url.split("/").at(-1)!)
+      expect(yield* Effect.tryPromise(() => app.client.form.caller.state({ workspace, formID }))).toEqual({ status: "pending" })
+      expect(http.requests()).toHaveLength(1)
+      yield* Effect.tryPromise(() =>
+        app.client.form.caller.reply({ workspace, formID, answer: { __bymorning_gateway_action: "accept" } }),
+      )
+      const resumed = yield* Effect.tryPromise(() =>
+        mcp.callTool({ name: "mcp_resume", arguments: { continuation: pending.continuation } }),
+      )
+      expect(resumed.isError).not.toBe(true)
+      expect(JSON.stringify(resumed.content)).toContain("approved fixture value")
+      expect(http.requests()).toHaveLength(2)
     }).pipe(Effect.scoped),
     { signal },
   )

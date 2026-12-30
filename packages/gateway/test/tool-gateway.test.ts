@@ -548,6 +548,36 @@ describe("MCPGateway", () => {
     }),
   )
 
+  it.effect("asks only in a browser Form when the Workspace chooses web approvals", () =>
+    Effect.gen(function* () {
+      const effects = { count: 0 }
+      const asked: Form.CreateInput[] = []
+      const form = {
+        ask: (input: Form.CreateInput) =>
+          Effect.sync(() => {
+            asked.push(input)
+            return { status: "answered", answer: { __bymorning_gateway_action: "accept" } } as Form.TerminalState
+          }),
+      } as unknown as Form.Interface
+      yield* withGateway(
+        askPolicy("web"),
+        Effect.gen(function* () {
+          yield* addWrite(effects)
+          const gateway = yield* MCPGateway.Service
+          const pending = yield* gateway.call({ tool: "write", input: { title: "Draft" }, capabilities: { form: true } })
+          expect(pending).toMatchObject({ status: "pending", mode: "browser" })
+          if (pending.status !== "pending") throw new Error("Expected pending")
+          // A native answer cannot settle a browser round: only the signed-in member's Form reply does.
+          expect(
+            yield* gateway.resume({ id: pending.id, round: pending.round, mode: "browser", response: approve }),
+          ).toMatchObject({ status: "completed", result: { output: 1 } })
+          expect(asked.map((input) => input.metadata?.kind)).toEqual(["mcp-permission"])
+        }),
+        form,
+      )
+    }),
+  )
+
   it.effect("rechecks the rules after an approval", () => {
     const effects = { count: 0 }
     const policy = askPolicy()
@@ -569,7 +599,7 @@ describe("MCPGateway", () => {
 })
 
 /** A Workspace whose rules mark `write` Ask, with inbound MCP approvals on unless `approvals` says otherwise. */
-const askPolicy = (approvals: "off" | "client" | "unset" = "client") => ({
+const askPolicy = (approvals: "off" | "web" | "client" | "unset" = "client") => ({
   current: [{ action: "write", resource: "*", effect: "ask" }] as Config.Info["permissions"],
   ...(approvals === "unset" ? {} : { mcp: { inbound: { approvals } } }),
 })
