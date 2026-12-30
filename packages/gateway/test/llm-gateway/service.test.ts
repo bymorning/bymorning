@@ -550,11 +550,16 @@ describe("LLMGateway", () => {
       Effect.gen(function* () {
         const gateway = yield* LLMGateway.Service
         const settled: Array<number> = []
+        let emailReads = 0
         const reply = yield* gateway.invoke({
           workspaceID,
           principal,
           protocol: "openai-chat",
           settle: (amount) => Effect.sync(() => { settled.push(amount) }),
+          email: Effect.sync(() => {
+            emailReads += 1
+            return "member@example.com"
+          }),
           request: post(
             chat,
             { model: publicModel, messages: [] },
@@ -574,6 +579,8 @@ describe("LLMGateway", () => {
           { model: publicModel, upstreamModel: "upstream-luna", tokens: { input: 4, output: 2 } },
         ])
         expect(settled).toEqual([recordedCost])
+        // Only Amazon Bedrock calls send request metadata, so no other Provider reads the member's email.
+        expect(emailReads).toBe(0)
       }),
     )
   })

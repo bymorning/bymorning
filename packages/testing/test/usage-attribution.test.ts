@@ -82,7 +82,14 @@ test("[SEC-USAGE-01] a Service Account Key invocation is attributed to its Servi
         const apiKey = yield* Effect.tryPromise(() =>
           app.client.serviceAccount.key.create({ id: serviceAccount.id, name: "Attribution key" }),
         )
-        const paid = yield* upstream.expect({ transport: "converse", response: "text", expect: () => {} })
+        let metadata: unknown
+        const paid = yield* upstream.expect({
+          transport: "converse",
+          response: "text",
+          expect: (request) => {
+            metadata = (request.body as { requestMetadata?: unknown }).requestMetadata
+          },
+        })
 
         const completion = yield* converse(app, {
           authorization: `Bearer ${apiKey.secret}`,
@@ -101,6 +108,12 @@ test("[SEC-USAGE-01] a Service Account Key invocation is attributed to its Servi
         const invocation = records.data.find((record) => record.source === "inference")
         expect(invocation).toBeDefined()
         expect(invocation?.principal).toEqual({ type: "service_account", serviceAccountID: serviceAccount.id })
+        // Bedrock's invocation log record carries the same attribution, and no email for a Service Account.
+        expect(metadata).toEqual({
+          bymorning_request_id: invocation?.requestID,
+          bymorning_workspace: workspaceID,
+          bymorning_principal: `service_account:${serviceAccount.id}`,
+        })
       }),
     ),
     { signal },
@@ -116,7 +129,14 @@ test("[SEC-USAGE-02] a user Token invocation is attributed to that User and join
         const { app, upstream, owner } = yield* Bedrock.make()
         const workspaceID = owner.properties.workspaceID
         const token = yield* userToken(app, workspaceID)
-        const paid = yield* upstream.expect({ transport: "converse", response: "text", expect: () => {} })
+        let metadata: unknown
+        const paid = yield* upstream.expect({
+          transport: "converse",
+          response: "text",
+          expect: (request) => {
+            metadata = (request.body as { requestMetadata?: unknown }).requestMetadata
+          },
+        })
 
         const completion = yield* converse(app, {
           authorization: `Bearer ${token}`,
@@ -136,6 +156,13 @@ test("[SEC-USAGE-02] a user Token invocation is attributed to that User and join
             const invocation = records.data.find((record) => record.source === "inference")
             expect(invocation).toBeDefined()
             expect(invocation?.principal).toEqual({ type: "user", userID: owner.properties.userID })
+            // Bedrock's invocation log record names the same request and member, with the member's email.
+            expect(metadata).toEqual({
+              bymorning_request_id: invocation?.requestID,
+              bymorning_workspace: workspaceID,
+              bymorning_principal: `user:${owner.properties.userID}`,
+              bymorning_email: "owner@bymorning.ai",
+            })
 
             // The attributed Gateway row appears in the per-user overview.
             const overview = yield* usage.overview({ days: Days.make(7) })

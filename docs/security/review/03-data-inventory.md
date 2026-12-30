@@ -78,11 +78,20 @@ the customer's endpoint policy.
 | ---- | ----------- | ------- | ------- |
 | OIDC | The customer's identity provider | Client ID, redirect URIs, code exchange, ID token | Required for authentication; carries no application data |
 | Inference | Amazon Bedrock and Bedrock Mantle in the configured Region | Prompts, context, Tool content, routing-judge inputs | Task role limited to the listed model ARNs; the Installation Policy admits only `amazon-bedrock` in the CUI profile (§6.2) |
+| Bedrock invocation log | The Bedrock model invocation log of the AWS account that the Bedrock Connection's credentials belong to | On each InvokeModel and Converse call: the Usage request ID, the Workspace ID, the member or Service Account ID, the member's account email, and the Session ID for Session steps | Written only where that account turns on invocation logging; the email is PII (see below) |
 | Code execution | AgentCore Code Interpreter in the same account, or Kubernetes sandbox pods in the same cluster | Code and its output | Sandbox has no network connections; on AWS DNS names still resolve (§2.9) |
 | Share | Any holder of the link who can reach the load balancer | Live Session transcript | Not loaded in the CUI profile; where enabled, an unguessable revocable token |
 | Downloads | Member's workstation | Whatever the member exports | Customer endpoint controls |
 | Optional integrations | Third-party Model Providers, web search, MCP servers, and SaaS plugins (§9.3) | Whatever the configured Tool or Provider sends | Off in the CUI profile; must not be enabled for CUI unless authorized |
 | OTLP telemetry | A collector the customer chooses | Traces and logs (metadata) | Off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set; point it inside the boundary |
+
+Bedrock request metadata puts the member's account email, which is PII, into
+the Bedrock model invocation log. That log is in the AWS account whose
+credentials the Bedrock Connection uses. For the deployment's task role this
+is the customer's account. For a Workspace's stored Bedrock credential it can
+be another AWS account. The customer applies the same PII handling and
+retention to that log as to the `account` table. Mantle calls carry no request
+metadata.
 
 A cross-Region inference profile can serve a request in any Region it routes
 to, and the AWS installer's IAM policy must name the foundation model in each
