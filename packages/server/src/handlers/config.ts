@@ -6,13 +6,14 @@ import { LLMGateway } from "@bymorning/gateway/llm-gateway"
 import { Plugin } from "@bymorning/core/plugin"
 import { Info } from "@bymorning/schema/config"
 import { ConfigMCP } from "@bymorning/schema/config/mcp"
+import { CurrentGrant } from "@bymorning/protocol/middleware/account-middleware"
 import { CurrentActor } from "@bymorning/protocol/middleware/workspace-middleware"
 import { ForbiddenError, InputError } from "@bymorning/protocol/errors"
 import { Routing } from "@bymorning/core/routing"
 import { Effect, Schema } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api.js"
-import { forbidden } from "../middleware/admin.js"
+import { forbidden, guardSecrets } from "../middleware/admin.js"
 
 /**
  * Workspace Config sections that decide where member data flows or what code runs:
@@ -35,10 +36,14 @@ const adminSections = [
 
 /**
  * Shared MCP header values may be secrets and only Workspace administrators
- * manage them, so every other caller reads them redacted.
+ * manage them from a signed-in session, so every other caller, including an
+ * administrator's OAuth access token, reads them redacted.
  */
 const readable = (actor: { readonly type: string; readonly properties: object }) =>
-  actor.type === "user" && "role" in actor.properties && actor.properties.role === "admin"
+  Effect.gen(function* () {
+    if ((yield* CurrentGrant) !== undefined) return false
+    return actor.type === "user" && "role" in actor.properties && actor.properties.role === "admin"
+  })
 
 /** Workspace Config endpoint implementations. */
 export const ConfigHandler = HttpApiBuilder.group(Api, "api.config", (handlers) =>
@@ -48,7 +53,7 @@ export const ConfigHandler = HttpApiBuilder.group(Api, "api.config", (handlers) 
         const actor = yield* CurrentActor
         const config = yield* Config.Service
         const info = yield* config.get
-        return readable(actor) ? info : ConfigMCP.redact(info)
+        return (yield* readable(actor)) ? info : ConfigMCP.redact(info)
       }),
     )
     .handle("config.update", ({ payload: submitted }) =>
@@ -91,6 +96,7 @@ export const ConfigHandler = HttpApiBuilder.group(Api, "api.config", (handlers) 
               })
           }
         }
+        yield* guardSecrets((stored ?? current).mcp, next.mcp)
         if (
           JSON.stringify(current.routing ?? []) !== JSON.stringify(next.routing ?? []) &&
           actor.type === "user" &&
@@ -162,7 +168,7 @@ export const ConfigHandler = HttpApiBuilder.group(Api, "api.config", (handlers) 
         if (sections.includes("MCP"))
           yield* OutboundMCPSettings.prune(yield* Credential.Service, (stored ?? current).mcp, updated.mcp)
         yield* lease.invalidate(actor.properties.workspaceID)
-        return readable(actor) ? updated : ConfigMCP.redact(updated)
+        return (yield* readable(actor)) ? updated : ConfigMCP.redact(updated)
       }),
     )
     .handle("config.refresh", () =>
@@ -173,7 +179,7 @@ export const ConfigHandler = HttpApiBuilder.group(Api, "api.config", (handlers) 
         const lease = yield* LLMGateway.Lease.Service
         const refreshed = yield* supervisor.reloadAfter(config.refresh).pipe(Effect.orDie)
         yield* lease.invalidate(actor.properties.workspaceID)
-        return readable(actor) ? refreshed : ConfigMCP.redact(refreshed)
+        return (yield* readable(actor)) ? refreshed : ConfigMCP.redact(refreshed)
       }),
     ),
 )

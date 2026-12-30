@@ -54,8 +54,8 @@ identity federates only once a Workspace admin enables the Provider, the
 Installation Policy's `google.keys` off hides stored keys and never uses
 them, and a refused exchange fails closed (SEC-VERTEX-01…10). Google
 publishes no FIPS hostnames for these endpoints (POA&M-41), and federation
-from AWS GovCloud is verified from an assumed-role session but not yet from
-the task role (POA&M-42). The CUI configuration admits Vertex only where the
+from AWS GovCloud is verified from the ECS task role and from an assumed-role
+session. The CUI configuration admits Vertex only where the
 customer authorizes it (§6.3).
 
 B4, Gateway to the Code Interpreter (execution plane): on AWS, malicious
