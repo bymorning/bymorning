@@ -223,6 +223,8 @@ application carries the version from the root `package.json`
 
 ### Fixed
 
+- The Outbound MCP documentation's AWS SigV4 example puts the server under `mcp.servers`. It put the server directly
+  under `mcp`, where ByMorning ignores it.
 - An AWS GovCloud (US) installation now offers `us-gov.anthropic.claude-haiku-5-5` and
   `us-gov.anthropic.claude-sonnet-5-6`, which AWS documents and serves in both GovCloud Regions. Neither was listed, so
   Claude Haiku 5.5 and Sonnet 5.6 could not be enabled there. The default is unchanged. To use them with the AWS

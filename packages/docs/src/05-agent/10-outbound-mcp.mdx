@@ -64,11 +64,13 @@ In Workspace configuration the same server is:
 ```jsonc
 {
   "mcp": {
-    "gateway": {
-      "type": "remote",
-      "url": "https://gateway-1a2b.gateway.bedrock-agentcore.us-gov-west-1.amazonaws.com/mcp",
-      "oauth": false,
-      "sigv4": { "service": "bedrock-agentcore" }
+    "servers": {
+      "gateway": {
+        "type": "remote",
+        "url": "https://gateway-1a2b.gateway.bedrock-agentcore.us-gov-west-1.amazonaws.com/mcp",
+        "oauth": false,
+        "sigv4": { "service": "bedrock-agentcore" }
+      }
     }
   }
 }
