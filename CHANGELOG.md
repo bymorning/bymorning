@@ -104,13 +104,20 @@ application carries the version from the root `package.json`
   container writes the document to `/config/bymorning.jsonc` and the Gateway reads it there. The image declares
   `/config` as a volume owned by its runtime user, so on ECS no container runs as root (image security check
   `SEC-IMG-14`). `installation_config` cannot be combined with `cui_profile`.
+- The AWS installer takes `oauth_clients` and `claude_transport`. `oauth_clients` lists the Configured Clients (`id`,
+  `name`, `redirect_uris`) and reaches the task as `OAUTH_CLIENTS`, in plain environment because it holds no secret;
+  the module refuses an `id` that does not start with `ocl_` or is longer than 30 characters, an `id` declared twice,
+  and a redirect URI that is not absolute or has a fragment. `claude_transport` is `invoke` or `mantle` and sets
+  `BEDROCK_CLAUDE_TRANSPORT`; unset, the Gateway uses `invoke`. The task role already allows Bedrock Mantle whenever
+  `bedrock_model_arns` is set. The Azure installer and Helm chart READMEs describe both settings, and the Azure README
+  describes the `BYMORNING_VERTEX_*` settings.
 - Web search through Amazon Bedrock AgentCore Web Search (#68), which AWS serves from its own index, including in
   AWS GovCloud (US). The new bundled plugin `@bymorning/plugin-websearch-agentcore` registers the `agentcore`
   provider. It sends each query to an AgentCore Gateway as one MCP `tools/call`, signed with SigV4 using the AWS SDK
   default credential chain. It accepts only a `https://<id>.gateway.bedrock-agentcore.<region>.amazonaws.com/mcp`
   gateway, and `"off"` registers no provider. Queries over 200 characters are shortened at a word boundary.
   AgentCore gateways have no FIPS hostname, so with `AWS_USE_FIPS_ENDPOINT=true` the plugin logs that once. The AWS
-  installer's new `web_search` input (needs `code_interpreter`) creates the gateway with the `web-search` connector
+  installer's new `web_search` input (needs `code_interpreter` or an `installation_config`) creates the gateway with the `web-search` connector
   1.3.0 and lets the task role invoke only that gateway. Set the Installation Policy's web search allowlist to
   `agentcore` to keep every query in AWS.
 - Outbound MCP servers can authenticate with AWS SigV4 (#69), for example an Amazon Bedrock AgentCore Gateway. Set
@@ -220,6 +227,8 @@ application carries the version from the root `package.json`
   fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
   those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next
   Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
+- The AWS installer accepts `web_search` with an `installation_config` and without `code_interpreter`. It required
+  `code_interpreter` even when your own document, which can load the AgentCore Web Search plugin, replaces the image's.
 - The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
   was treated as a server route; only the Vite dev server served it.
 - The security test report lists the image check for `/config` and counts 131 numbered checks; it still said 121
