@@ -438,7 +438,7 @@ export const layer = Layer.effect(
                             requestID: id,
                             workspaceID: input.workspaceID,
                             principal: input.principal,
-                            email: email === undefined ? undefined : yield* email,
+                            email: input.email === undefined ? undefined : yield* input.email,
                           }),
                         }
                       }),
