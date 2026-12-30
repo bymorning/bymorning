@@ -219,7 +219,8 @@ application carries the version from the root `package.json`
 - A remote MCP server whose authorization server advertises RFC 9207 (`authorization_response_iss_parameter_supported`),
   such as Google's, can be connected. The Integration callback now keeps the `iss` parameter and the token exchange
   checks it; before, the MCP SDK refused every authorization code because the issuer was missing, and the member saw
-  only "Authentication failed".
+  only "Authentication failed". Error callbacks are checked the same way. A refused issuer fails the attempt with a
+  fixed message, never the issuer or error text the callback carried. Tested as `SEC-MCP-07` and `SEC-MCP-08`.
 - OpenAI Chat, OpenAI Responses, and Google Generate requests translated to a Claude model on Amazon Bedrock no longer
   fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
   those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next

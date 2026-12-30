@@ -168,7 +168,7 @@ describe("Mcp OAuth", () => {
     }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
   )
 
-  it.effect("returns the RFC 9207 issuer from the callback to the token exchange, and refuses a missing or mismatched one", () =>
+  it.effect("[SEC-MCP-07] returns the RFC 9207 issuer from the callback to the token exchange, and refuses a missing or mismatched one", () =>
     Effect.gen(function* () {
       const saved = { client_id: "issuer-client", client_secret: "issuer-secret" }
       const fixture = yield* server({ requireToken: "authorized", confidential: { ...saved, issParameter: true } })
@@ -216,7 +216,7 @@ describe("Mcp OAuth", () => {
     }).pipe(Effect.provide(Layer.mergeAll(layer, IntegrationOAuthCallback.layer(new URL("https://app.example"))))),
   )
 
-  it.effect("checks the RFC 9207 issuer of an error callback before showing its error text", () =>
+  it.effect("[SEC-MCP-08] checks the RFC 9207 issuer of an error callback before showing its error text", () =>
     Effect.gen(function* () {
       const saved = { client_id: "issuer-client", client_secret: "issuer-secret" }
       const fixture = yield* server({ requireToken: "authorized", confidential: { ...saved, issParameter: true } })
