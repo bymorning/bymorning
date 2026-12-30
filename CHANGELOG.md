@@ -216,6 +216,8 @@ application carries the version from the root `package.json`
 
 ### Fixed
 
+- Removing an MCP server from the Integrations page or the server's page asks for confirmation again. The confirmation
+  opened from the server's menu closed as soon as the menu finished closing, so the server could not be removed there.
 - OpenAI Chat, OpenAI Responses, and Google Generate requests translated to a Claude model on Amazon Bedrock no longer
   fail when the model returns signed thinking, which Claude Opus 5.5 always does. Callers receive the reasoning text;
   those formats have no field for the signature, and the unsigned reasoning they send back is left out of the next
