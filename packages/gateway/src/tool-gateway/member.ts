@@ -229,6 +229,11 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                           })
                           if (reply.action !== "accept" || reply.answer[ApprovalKey] !== "accept")
                             return yield* denied(request)
+                          // The mode may have changed while the approval waited. This call's fiber alone opens
+                          // rounds, so the current pending round is the one just answered.
+                          const now = (yield* config.get).mcp?.inbound?.approvals ?? "off"
+                          if (now === "off" || (entry.pending?.mode === "form" && now !== "client"))
+                            return yield* denied(request)
                         }
                         const admission = { request, approved: effect === "ask" }
                         // The rules may have changed while the approval waited.

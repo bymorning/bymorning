@@ -136,7 +136,8 @@ application carries the version from the root `package.json`
   `client`, ByMorning trusts the client to show the question to its user: a client that answers it itself, or lets
   its model answer, approves every call. The model relay never receives an approval. The question shows the action,
   the Tool, and its arguments. An approval allows one call, and the Workspace rules are evaluated again after the
-  answer. Arguments longer than 2,000 characters are cut, and the question says how much it does not show. The
+  answer. So is the mode: an answer is refused once approvals are `off`, and a client's own form answer once the
+  mode is no longer `client`. Arguments longer than 2,000 characters are cut, and the question says how much it does not show. The
   default, `off`, still denies every **Ask** call. Only Workspace administrators can change `mcp.inbound`, and each
   change is audited as `mcp.inbound.update`. The Installation Policy's new `mcp.approvals` field caps the mode for
   every Workspace, and the Installation Policy page edits it.

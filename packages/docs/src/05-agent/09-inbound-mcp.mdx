@@ -56,7 +56,7 @@ A Workspace administrator can let members approve **Ask** calls. Choose the mode
 
 In both `web` and `client`, the question shows the action, the Tool, and the call's arguments. Arguments longer than 2,000 characters are cut, and the question says how many characters it does not show. Deny a call whose arguments you cannot see in full if the hidden part matters. **Allow once** continues the call. **Deny**, decline, cancel, or expiry fails it with `Permission denied`. The model relay never receives an approval: `?elicitation=model` does not apply to it.
 
-An approval allows one call. ByMorning does not save it, and the next call asks again. After the answer, ByMorning evaluates the Workspace rules again: if a rule now denies the action, the call fails.
+An approval allows one call. ByMorning does not save it, and the next call asks again. After the answer, ByMorning evaluates the Workspace rules again: if a rule now denies the action, the call fails. It also reads the mode again: the call fails if approvals are now `off`, or if the answer came from the client's own form and the mode is no longer `client`.
 
 Only Workspace administrators can change `mcp.inbound`. The API is `GET /api/mcp/inbound`, which returns `approvals` and the Installation `limit` when there is one, and `PUT /api/mcp/inbound` with `{ "approvals": "web" }`. Each change is recorded in the audit log as `mcp.inbound.update`.
 

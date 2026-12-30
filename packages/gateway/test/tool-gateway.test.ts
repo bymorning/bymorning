@@ -674,6 +674,63 @@ describe("MCPGateway", () => {
       }),
     )
   })
+
+  it.effect("denies an approval answered after the Workspace turned approvals off", () =>
+    Effect.gen(function* () {
+      const effects = { count: 0 }
+      const answer = yield* Deferred.make<Form.TerminalState>()
+      const form = { ask: () => Deferred.await(answer) } as unknown as Form.Interface
+      const policy: { current: Config.Info["permissions"]; mcp: Config.Info["mcp"] } = {
+        current: [{ action: "write", resource: "*", effect: "ask" }],
+        mcp: { inbound: { approvals: "client" } },
+      }
+      yield* withGateway(
+        policy,
+        Effect.gen(function* () {
+          yield* addWrite(effects)
+          const gateway = yield* MCPGateway.Service
+          const native = yield* gateway.call({ tool: "write", input: { title: "Draft" }, capabilities: { form: true } })
+          if (native.status !== "pending") throw new Error("Expected pending")
+          const browser = yield* gateway.call({ tool: "write", input: { title: "Draft" }, capabilities: { url: true } })
+          if (browser.status !== "pending") throw new Error("Expected pending")
+          expect(browser.mode).toBe("browser")
+          policy.mcp = { inbound: { approvals: "off" } }
+          expect(
+            yield* gateway.resume({ id: native.id, round: native.round, response: approve }).pipe(Effect.flip),
+          ).toMatchObject({ _tag: "Tool.Error", message: "Permission denied: write" })
+          yield* Deferred.succeed(answer, { status: "answered", answer: { __bymorning_gateway_action: "accept" } })
+          expect(
+            yield* gateway.resume({ id: browser.id, round: browser.round, mode: "browser" }).pipe(Effect.flip),
+          ).toMatchObject({ _tag: "Tool.Error", message: "Permission denied: write" })
+          expect(effects.count).toBe(0)
+        }),
+        form,
+      )
+    }),
+  )
+
+  it.effect("denies a client's form answer once the Workspace no longer trusts clients with approvals", () => {
+    const effects = { count: 0 }
+    const policy: { current: Config.Info["permissions"]; mcp: Config.Info["mcp"] } = {
+      current: [{ action: "write", resource: "*", effect: "ask" }],
+      mcp: { inbound: { approvals: "client" } },
+    }
+    return withGateway(
+      policy,
+      Effect.gen(function* () {
+        yield* addWrite(effects)
+        const gateway = yield* MCPGateway.Service
+        const pending = yield* gateway.call({ tool: "write", input: { title: "Draft" }, capabilities: { form: true } })
+        if (pending.status !== "pending") throw new Error("Expected pending")
+        expect(pending.mode).toBe("form")
+        policy.mcp = { inbound: { approvals: "web" } }
+        expect(
+          yield* gateway.resume({ id: pending.id, round: pending.round, response: approve }).pipe(Effect.flip),
+        ).toMatchObject({ _tag: "Tool.Error", message: "Permission denied: write" })
+        expect(effects.count).toBe(0)
+      }),
+    )
+  })
 })
 
 /** A Workspace whose rules mark `write` Ask, with inbound MCP approvals on unless `approvals` says otherwise. */
