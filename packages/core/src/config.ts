@@ -30,7 +30,8 @@ export class StorageError extends Schema.TaggedError<StorageError>()("Config.Sto
 /**
  * Workspace Config sections that decide where member data flows or what code runs:
  * risky Provider admission, model rewrites, Plugin installation, execution and
- * egress selection, and Workspace-wide activity caps. Members may read the whole
+ * egress selection, Workspace-wide activity caps, and whether inbound MCP calls may
+ * run Ask tools on approval. Members may read the whole
  * document but never change these (NIST 3.1.5 least privilege, 3.1.7 privileged
  * functions). `compaction` stays member-writable; `default_model`,
  * `model_policy`, and custom `models` are server-owned and stripped from the
@@ -45,6 +46,7 @@ const adminSections = [
   ["Code Interpreter selection", (info: Config.Info) => info.code_interpreter ?? null],
   ["Tool output limits", (info: Config.Info) => info.tool_output ?? null],
   ["default Agent", (info: Config.Info) => info.default_agent ?? null],
+  ["Inbound MCP approvals", (info: Config.Info) => info.mcp?.inbound ?? null],
 ] satisfies ReadonlyArray<readonly [section: string, select: (info: Config.Info) => unknown]>
 
 /** Refuse a non-administrator's mutation of an admin-only Config section, evaluated against the transaction's own current document. */

@@ -430,7 +430,174 @@ describe("MCPGateway", () => {
       }),
     )
   })
+
+  it.effect("denies an Ask call unless the Workspace opts in to approvals", () =>
+    Effect.gen(function* () {
+      for (const approvals of ["unset", "off"] as const) {
+        const effects = { count: 0 }
+        yield* withGateway(
+          askPolicy(approvals),
+          Effect.gen(function* () {
+            yield* addWrite(effects)
+            const gateway = yield* MCPGateway.Service
+            expect(
+              yield* gateway
+                .call({ tool: "write", input: { title: "Draft" }, capabilities: { form: true } })
+                .pipe(Effect.flip),
+            ).toMatchObject({ _tag: "Tool.Error", message: "Permission denied: write" })
+            expect(effects.count).toBe(0)
+          }),
+        )
+      }
+    }),
+  )
+
+  it.effect("asks the member in the client's form and approves one call only", () => {
+    const effects = { count: 0 }
+    return withGateway(
+      askPolicy(),
+      Effect.gen(function* () {
+        yield* addWrite(effects)
+        const gateway = yield* MCPGateway.Service
+        const pending = yield* gateway.call({ tool: "write", input: { title: "Draft" }, capabilities: { form: true } })
+        expect(pending).toMatchObject({
+          status: "pending",
+          mode: "form",
+          request: { mode: "form", title: "Allow write?", fields: [{ key: "decision", required: true }] },
+        })
+        if (pending.status !== "pending") throw new Error("Expected pending")
+        if (pending.request.mode !== "form") throw new Error("Expected a form")
+        expect(pending.request.message).toContain('"title": "Draft"')
+        expect(effects.count).toBe(0)
+        // An empty accept, as a client that skips fieldless forms would send, settles nothing.
+        expect(
+          yield* gateway
+            .resume({ id: pending.id, round: pending.round, response: { action: "accept", answer: {} } })
+            .pipe(Effect.flip),
+        ).toMatchObject({ _tag: "MCPGateway.RequestError" })
+        expect(effects.count).toBe(0)
+        expect(yield* gateway.resume({ id: pending.id, round: pending.round, response: approve })).toMatchObject({
+          status: "completed",
+          result: { output: 1 },
+        })
+        expect(
+          yield* gateway.call({ tool: "write", input: { title: "Again" }, capabilities: { form: true } }),
+        ).toMatchObject({ status: "pending", mode: "form" })
+        expect(effects.count).toBe(1)
+      }),
+    )
+  })
+
+  it.effect("denies an Ask call the member declines", () => {
+    const effects = { count: 0 }
+    return withGateway(
+      askPolicy(),
+      Effect.gen(function* () {
+        yield* addWrite(effects)
+        const gateway = yield* MCPGateway.Service
+        for (const response of [
+          { action: "decline" },
+          { action: "cancel" },
+          { action: "accept", answer: { decision: "decline" } },
+        ] as const) {
+          const pending = yield* gateway.call({
+            tool: "write",
+            input: { title: "Draft" },
+            capabilities: { form: true },
+          })
+          if (pending.status !== "pending") throw new Error("Expected pending")
+          expect(
+            yield* gateway.resume({ id: pending.id, round: pending.round, response }).pipe(Effect.flip),
+          ).toMatchObject({ _tag: "Tool.Error", message: "Permission denied: write" })
+        }
+        expect(effects.count).toBe(0)
+      }),
+    )
+  })
+
+  it.effect("asks in a browser Form when the client has no form, and never relays an approval to the model", () =>
+    Effect.gen(function* () {
+      const effects = { count: 0 }
+      const asked: Form.CreateInput[] = []
+      const form = {
+        ask: (input: Form.CreateInput) =>
+          Effect.sync(() => {
+            asked.push(input)
+            return { status: "answered", answer: { __bymorning_gateway_action: "accept" } } as Form.TerminalState
+          }),
+      } as unknown as Form.Interface
+      yield* withGateway(
+        askPolicy(),
+        Effect.gen(function* () {
+          yield* addWrite(effects)
+          const gateway = yield* MCPGateway.Service
+          for (const call of [{ capabilities: { url: true } }, { mode: "model" as const }]) {
+            const pending = yield* gateway.call({ tool: "write", input: { title: "Draft" }, ...call })
+            expect(pending).toMatchObject({ status: "pending", mode: "browser" })
+            if (pending.status !== "pending") throw new Error("Expected pending")
+            // The browser Form is the only authority: a model's answer is ignored.
+            expect(
+              yield* gateway.resume({ id: pending.id, round: pending.round, mode: "browser", response: approve }),
+            ).toMatchObject({ status: "completed" })
+          }
+          expect(effects.count).toBe(2)
+          expect(asked.map((input) => input.metadata?.kind)).toEqual(["mcp-permission", "mcp-permission"])
+        }),
+        form,
+      )
+    }),
+  )
+
+  it.effect("rechecks the rules after an approval", () => {
+    const effects = { count: 0 }
+    const policy = askPolicy()
+    return withGateway(
+      policy,
+      Effect.gen(function* () {
+        yield* addWrite(effects)
+        const gateway = yield* MCPGateway.Service
+        const pending = yield* gateway.call({ tool: "write", input: { title: "Draft" }, capabilities: { form: true } })
+        if (pending.status !== "pending") throw new Error("Expected pending")
+        policy.current = [{ action: "write", resource: "*", effect: "deny" }]
+        expect(
+          yield* gateway.resume({ id: pending.id, round: pending.round, response: approve }).pipe(Effect.flip),
+        ).toMatchObject({ _tag: "Tool.Error", message: "Permission denied: write" })
+        expect(effects.count).toBe(0)
+      }),
+    )
+  })
 })
+
+/** A Workspace whose rules mark `write` Ask, with inbound MCP approvals on unless `approvals` says otherwise. */
+const askPolicy = (approvals: "off" | "client" | "unset" = "client") => ({
+  current: [{ action: "write", resource: "*", effect: "ask" }] as Config.Info["permissions"],
+  ...(approvals === "unset" ? {} : { mcp: { inbound: { approvals } } }),
+})
+
+/** Register a `write` Tool that asserts the `write` action before its side effect. */
+const addWrite = (effects: { count: number }) =>
+  Effect.gen(function* () {
+    const tools = yield* Tool.Service
+    yield* Tool.withSource(
+      tools.transform((editor) =>
+        editor.add({
+          name: "write",
+          description: "Write",
+          input: Schema.Struct({ title: Schema.String }),
+          output: Schema.Number,
+          options: { codemode: false },
+          execute: (_input, context) =>
+            context
+              .permission({ action: "write", resources: ["*"] })
+              .pipe(Effect.andThen(Effect.sync(() => ({ output: ++effects.count })))),
+        }),
+      ),
+      { type: "sdk" },
+      workspaceID,
+    )
+  })
+
+const approve = { action: "accept", answer: { decision: "accept" } } as const
 
 const context = (id: string): Tool.Context => ({
   caller: { type: "gateway", userID },
@@ -441,7 +608,7 @@ const context = (id: string): Tool.Context => ({
 })
 
 const withGateway = <A, E>(
-  permissions: Config.Info["permissions"] | { current: Config.Info["permissions"] },
+  permissions: Config.Info["permissions"] | { current: Config.Info["permissions"]; mcp?: Config.Info["mcp"] },
   effect: Effect.Effect<A, E, MCPGateway.Service | Tool.Service | Plugin.Hooks.Service | Scope.Scope>,
   form: Partial<Form.Interface> = {},
 ) => {
@@ -455,6 +622,7 @@ const withGateway = <A, E>(
       get: Effect.sync(() =>
         Config.Info.make({
           permissions: "current" in permissions ? permissions.current : permissions,
+          ...("current" in permissions && permissions.mcp !== undefined ? { mcp: permissions.mcp } : {}),
           compaction: { auto: true, buffer: 20_000, keep: { tokens: 15_000 } },
           model_policy: { disabled: [], seen: [], initialized: [] },
         }),

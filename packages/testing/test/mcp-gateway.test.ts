@@ -182,3 +182,60 @@ test("binds a browser continuation to the authenticated member that received it"
     expect(http.requests()).toHaveLength(1)
   }).pipe(Effect.scoped), { signal })
 })
+
+test("asks the member to approve an Ask Tool in the client's own form when the Workspace opts in", async ({ signal }) => {
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const http = yield* TestHTTP.make((_request, response) => response.writeHead(200).end("approved fixture value"))
+      const app = yield* TestApp.make({ plugins: [ToolScenario.plugin(http.origin)] })
+      const data = yield* ToolScenario.make(app)
+      const config = yield* Effect.tryPromise(() => app.client["api.config"].get())
+      const ask = (approvals: "off" | "client") =>
+        Effect.tryPromise(() =>
+          app.client["api.config"].update({
+            ...config,
+            permissions: [
+              { action: "execute", resource: "*", effect: "allow" },
+              { action: "fixture.http", resource: "*", effect: "ask" },
+            ],
+            mcp: { ...config.mcp, inbound: { approvals } },
+          }),
+        )
+      const decisions: string[] = []
+      const requests: Array<{ message: string; requestedSchema: unknown }> = []
+      const mcp = yield* TestMCP.connect(app, data.owner.properties.workspaceID, {
+        capabilities: { elicitation: { form: {} } },
+        versionNegotiation: { mode: { pin: "2026-07-28" } },
+        configure: (client) => client.setRequestHandler("elicitation/create", async (request) => {
+          if (request.params.mode !== "form") throw new Error("Expected form elicitation")
+          requests.push({ message: request.params.message, requestedSchema: request.params.requestedSchema })
+          return { action: "accept", content: { decision: decisions.shift()! } }
+        }),
+      })
+      const call = () => Effect.tryPromise(() => mcp.callTool({ name: "fixture_http", arguments: {} }))
+
+      yield* ask("off")
+      const off = yield* call()
+      expect(off.isError).toBe(true)
+      expect(JSON.stringify(off.content)).toContain("Permission denied: fixture.http")
+      expect(requests).toHaveLength(0)
+
+      yield* ask("client")
+      decisions.push("decline")
+      const declined = yield* call()
+      expect(declined.isError).toBe(true)
+      expect(JSON.stringify(declined.content)).toContain("Permission denied: fixture.http")
+      expect(http.requests()).toHaveLength(0)
+
+      decisions.push("accept")
+      const approved = yield* call()
+      expect(approved.isError).not.toBe(true)
+      expect(JSON.stringify(approved.content)).toContain("approved fixture value")
+      expect(http.requests()).toHaveLength(1)
+      expect(requests).toHaveLength(2)
+      expect(requests[1]!.message).toContain("fixture.http")
+      expect(requests[1]!.requestedSchema).toMatchObject({ required: ["decision"] })
+    }).pipe(Effect.scoped),
+    { signal },
+  )
+})

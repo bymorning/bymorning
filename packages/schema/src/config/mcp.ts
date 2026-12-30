@@ -244,8 +244,22 @@ export const restore = <T extends HeaderSource>(config: T, stored: HeaderSource)
     value === redacted ? (stored.mcp?.servers?.[server]?.headers?.[header] ?? value) : value,
   )
 
+/** How the Tool Gateway (inbound MCP) handles a call that Workspace permissions mark Ask. */
+export const InboundApprovals = Schema.Literals(["off", "client"])
+export type InboundApprovals = typeof InboundApprovals.Type
+
+/** Workspace settings for the Tool Gateway, the inbound MCP endpoint. */
+export const Inbound = Schema.Struct({
+  approvals: InboundApprovals.pipe(optional).annotate({
+    description:
+      'How an inbound MCP call to an Ask tool is handled. "off" (default) denies it. "client" asks the member to approve each call in the MCP client\'s own form, or in a browser Form when the client has none.',
+  }),
+})
+export interface Inbound extends Schema.Schema.Type<typeof Inbound> {}
+
 export const Info = Schema.Struct({
   servers: Schema.Record(Schema.String, Remote).pipe(optional),
   activation: Schema.Record(Schema.String, Activation).pipe(optional),
+  inbound: Inbound.pipe(optional),
 })
 export interface Info extends Schema.Schema.Type<typeof Info> {}

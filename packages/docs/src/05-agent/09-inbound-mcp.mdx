@@ -25,16 +25,41 @@ The client receives access only to the Workspace you select. An unavailable, inv
 | Effect | Inbound behavior |
 | --- | --- |
 | **Allow** | The action is allowed at resource `*`. A resource-specific rule can still change the result. |
-| **Ask** | The Tool may be advertised, but its assertion fails because inbound MCP cannot open a pending approval. |
+| **Ask** | The assertion fails, unless the Workspace turns on [approvals](#approvals). Then the member approves or denies each call. |
 | **Deny** | The protected operation fails. A wholly denied Code Mode Tool is omitted from `execute`; direct Tools are filtered independently. |
 
-An unmatched Permission defaults to **Allow**. Inbound MCP cannot pause for approval, so every **Ask** assertion fails closed. Code Mode calls also require permission for the outer `execute` action.
+An unmatched Permission defaults to **Allow**. By default every **Ask** assertion fails closed. Code Mode calls also require permission for the outer `execute` action.
 
 Set Tool rules through [Workspace configuration](/configure/permissions), or use the Tool permission controls on **Integrations**. Workspace administrators can edit the Workspace default or select one member. Saving a selected member's displayed value creates or updates that member's wildcard rule. The current API cannot remove a member override.
 
 <Callout type="warning">
-  Inbound MCP uses the Workspace Tool rules captured for the request, but not Agent rules, User rules, saved grants, pending approvals, or persisted Sessions. Every **Ask** or **Deny** permission assertion prevents the protected operation. Custom host Tools must call `context.permission` before sensitive side effects.
+  Inbound MCP uses the Workspace Tool rules, but not Agent rules, User rules, saved grants, or persisted Sessions. Every **Deny** permission assertion prevents the protected operation, and so does every **Ask** unless the member approves it. Custom host Tools must call `context.permission` before sensitive side effects.
 </Callout>
+
+### Approvals
+
+A Workspace administrator can let members approve **Ask** calls:
+
+```json title="Workspace configuration"
+{
+  "mcp": {
+    "inbound": { "approvals": "client" }
+  }
+}
+```
+
+| `mcp.inbound.approvals` | Behavior |
+| --- | --- |
+| `off` (default) | Every **Ask** assertion fails with `Permission denied`. |
+| `client` | The call waits while ByMorning asks the member. The question shows the action, the Tool, and its arguments. **Allow once** continues the call; **Deny**, decline, or cancel fails it with `Permission denied`. |
+
+When the client advertises `elicitation.form`, ByMorning asks in the client's own form. Otherwise it opens a browser Form, the same as a [browser elicitation](#elicitation). The model never answers an approval: `?elicitation=model` does not apply to it.
+
+The approval form has one required **Decision** field. A client that accepts a form without showing it cannot approve the call.
+
+An approval allows one call. ByMorning does not save it, and the next call asks again. After the member answers, ByMorning checks the Workspace rules again: if a rule now denies the action, the call fails.
+
+Only Workspace administrators can change `mcp.inbound`.
 
 ## Elicitation
 

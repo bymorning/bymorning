@@ -3784,6 +3784,31 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "inbound": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "approvals": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": ["off", "client"]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "How an inbound MCP call to an Ask tool is handled. \"off\" (default) denies it. \"client\" asks the member to approve each call in the MCP client's own form, or in a browser Form when the client has none."
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "additionalProperties": false
@@ -4786,6 +4811,31 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "inbound": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "approvals": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": ["off", "client"]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "How an inbound MCP call to an Ask tool is handled. \"off\" (default) denies it. \"client\" asks the member to approve each call in the MCP client's own form, or in a browser Form when the client has none."
+                                    }
+                                  },
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
                             }
                           },
                           "additionalProperties": false
@@ -5625,6 +5675,16 @@
                           "type": "string",
                           "enum": ["enabled", "disabled"]
                         }
+                      },
+                      "inbound": {
+                        "type": "object",
+                        "properties": {
+                          "approvals": {
+                            "type": "string",
+                            "enum": ["off", "client"]
+                          }
+                        },
+                        "additionalProperties": false
                       }
                     },
                     "additionalProperties": false
@@ -6403,6 +6463,31 @@
                                     "type": "string",
                                     "enum": ["enabled", "disabled"]
                                   }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "inbound": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "approvals": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": ["off", "client"]
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "How an inbound MCP call to an Ask tool is handled. \"off\" (default) denies it. \"client\" asks the member to approve each call in the MCP client's own form, or in a browser Form when the client has none."
+                                    }
+                                  },
+                                  "additionalProperties": false
                                 },
                                 {
                                   "type": "null"

@@ -127,6 +127,12 @@ application carries the version from the root `package.json`
 - An installation document reference can name a default: `{ "env": "NAME", "default": "value" }` resolves to the
   default when `NAME` is unset or empty, so a document can name an optional deployment input (#91). A reference
   without a default still stops startup when its variable is unset, and a default that is not a string is refused.
+- Inbound MCP can ask the member to approve a call to an **Ask** Tool (#123). With `mcp.inbound.approvals: "client"`
+  in Workspace configuration, the call waits while the member approves or denies it in the MCP client's own form, or
+  in a browser Form when the client has no form support; the model never answers it. The form shows the action, the
+  Tool, and its arguments, and has a required decision field, so a client that accepts forms unseen cannot approve
+  the call. An approval allows one call, and the Workspace rules are checked again after the answer. The default,
+  `off`, still denies every **Ask** call. Only Workspace administrators can change `mcp.inbound`.
 
 ### Changed
 

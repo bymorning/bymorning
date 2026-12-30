@@ -3406,6 +3406,7 @@ export type ApiConfigGetOutput = {
             }
           | undefined
         activation?: { [x: string]: "enabled" | "disabled" } | undefined
+        inbound?: { approvals?: "off" | "client" | undefined } | undefined
       }
     | undefined
   websearch?: false | ConfigWebSearchInfo | undefined
@@ -3530,6 +3531,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -3672,6 +3674,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -3814,6 +3817,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -3956,6 +3960,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -4098,6 +4103,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -4240,6 +4246,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -4382,6 +4389,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -4524,6 +4532,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -4666,6 +4675,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -4808,6 +4818,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -4950,6 +4961,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -5092,6 +5104,7 @@ export type ApiConfigUpdateInput = {
         }
       }
       readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+      readonly inbound?: { readonly approvals?: "off" | "client" }
     }
     readonly websearch?:
       | false
@@ -5232,6 +5245,7 @@ export type ApiConfigUpdateOutput = {
             }
           | undefined
         activation?: { [x: string]: "enabled" | "disabled" } | undefined
+        inbound?: { approvals?: "off" | "client" | undefined } | undefined
       }
     | undefined
   websearch?: false | ConfigWebSearchInfo | undefined
@@ -5354,6 +5368,7 @@ export type ApiConfigRefreshOutput = {
             }
           | undefined
         activation?: { [x: string]: "enabled" | "disabled" } | undefined
+        inbound?: { approvals?: "off" | "client" | undefined } | undefined
       }
     | undefined
   websearch?: false | ConfigWebSearchInfo | undefined

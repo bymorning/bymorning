@@ -293,6 +293,8 @@ These MCP defaults apply at runtime. Omitted MCP fields remain omitted in `GET /
 - `GET /api/config` returns shared header values to Workspace administrators only; every other caller reads them as `[redacted]`, and returning a redacted document unchanged does not change them. Header text that refers to member values (`${NAME}`, `${member.email}`) stays visible. Treat headers as configuration, not as a secret store. Member values are not part of configuration: each member saves them encrypted through **Connect integration**.
 - Updating configuration reloads the outbound server inventory. Refreshing does so when the persisted value differs from the active value.
 
+Set `mcp.inbound.approvals` to `client` to let members approve inbound MCP calls to **Ask** Tools in their MCP client, or in a browser Form when the client has no form support. The default, `off`, denies them. Only Workspace administrators can change `mcp.inbound`. See [Inbound MCP approvals](/agent/inbound-mcp#approvals).
+
 Use the MCP management UI for connect, disconnect, retry, authentication, and removal workflows. See [Outbound MCP](/agent/outbound-mcp) and [Integrations](/configure/integrations) for server fields, Tool naming, and collisions.
 
 ## Providers

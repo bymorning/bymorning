@@ -1628,6 +1628,7 @@ export type Endpoint10_0Output = {
             }
           | undefined
         readonly activation?: { readonly [x: string]: "enabled" | "disabled" } | undefined
+        readonly inbound?: { readonly approvals?: "off" | "client" | undefined } | undefined
       }
     | undefined
   readonly websearch?:
@@ -1799,6 +1800,7 @@ export type Endpoint10_1Input = {
       }
     }
     readonly activation?: { readonly [x: string]: "enabled" | "disabled" }
+    readonly inbound?: { readonly approvals?: "off" | "client" }
   }
   readonly websearch?:
     | false
@@ -1952,6 +1954,7 @@ export type Endpoint10_1Output = {
             }
           | undefined
         readonly activation?: { readonly [x: string]: "enabled" | "disabled" } | undefined
+        readonly inbound?: { readonly approvals?: "off" | "client" | undefined } | undefined
       }
     | undefined
   readonly websearch?:
@@ -2138,6 +2141,7 @@ export type Endpoint10_2Output = {
             }
           | undefined
         readonly activation?: { readonly [x: string]: "enabled" | "disabled" } | undefined
+        readonly inbound?: { readonly approvals?: "off" | "client" | undefined } | undefined
       }
     | undefined
   readonly websearch?:

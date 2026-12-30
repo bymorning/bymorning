@@ -66,8 +66,8 @@ export const layer = (tools: Registry) => Layer.effect(
           options: { namespace: namespace(server), codemode: remote.codemode !== false, permission: remote.action },
           execute: (input, context) =>
             Effect.gen(function* () {
-              // This is deliberately the caller's callback: gateway callers cannot
-              // obtain approval, and session callers retain their normal policy.
+              // This is deliberately the caller's callback: session callers keep their
+              // normal policy, and gateway callers deny Ask or, when the Workspace opts in, ask the member.
               yield* context.permission({
                 action: remote.action,
                 resources: ["*"],
