@@ -159,36 +159,6 @@ import type {
   ModelUpdateOutput,
   ModelDeleteInput,
   ModelDeleteOutput,
-  IntegrationListInput,
-  IntegrationListOutput,
-  IntegrationGetInput,
-  IntegrationGetOutput,
-  IntegrationConnectKeyInput,
-  IntegrationConnectKeyOutput,
-  IntegrationConnectValuesInput,
-  IntegrationConnectValuesOutput,
-  IntegrationConnectAwsSigV4Input,
-  IntegrationConnectAwsSigV4Output,
-  IntegrationConnectGoogleKeyInput,
-  IntegrationConnectGoogleKeyOutput,
-  IntegrationOauthClientPutInput,
-  IntegrationOauthClientPutOutput,
-  IntegrationOauthClientRemoveInput,
-  IntegrationOauthClientRemoveOutput,
-  IntegrationOauthConnectInput,
-  IntegrationOauthConnectOutput,
-  IntegrationOauthStatusInput,
-  IntegrationOauthStatusOutput,
-  IntegrationOauthCompleteInput,
-  IntegrationOauthCompleteOutput,
-  IntegrationOauthCancelInput,
-  IntegrationOauthCancelOutput,
-  IntegrationCommandConnectInput,
-  IntegrationCommandConnectOutput,
-  IntegrationCommandStatusInput,
-  IntegrationCommandStatusOutput,
-  IntegrationCommandCancelInput,
-  IntegrationCommandCancelOutput,
   McpServersUpdateInput,
   McpServersUpdateOutput,
   McpToolsListInput,
@@ -207,12 +177,6 @@ import type {
   McpServersDisconnectOutput,
   McpServersTestInput,
   McpServersTestOutput,
-  CredentialUpdateInput,
-  CredentialUpdateOutput,
-  CredentialActivateInput,
-  CredentialActivateOutput,
-  CredentialRemoveInput,
-  CredentialRemoveOutput,
   WebsearchProvidersInput,
   WebsearchProvidersOutput,
   WebsearchQueryInput,
@@ -275,22 +239,6 @@ import type {
   AgentDeleteOutput,
   ApiAuditListInput,
   ApiAuditListOutput,
-  ServiceAccountListInput,
-  ServiceAccountListOutput,
-  ServiceAccountCreateInput,
-  ServiceAccountCreateOutput,
-  ServiceAccountGetInput,
-  ServiceAccountGetOutput,
-  ServiceAccountUpdateInput,
-  ServiceAccountUpdateOutput,
-  ServiceAccountRemoveInput,
-  ServiceAccountRemoveOutput,
-  ServiceAccountKeyListInput,
-  ServiceAccountKeyListOutput,
-  ServiceAccountKeyCreateInput,
-  ServiceAccountKeyCreateOutput,
-  ServiceAccountKeyRevokeInput,
-  ServiceAccountKeyRevokeOutput,
   BudgetStatusInput,
   BudgetStatusOutput,
   BudgetLimitInput,
@@ -337,6 +285,58 @@ import type {
   FormReplyOutput,
   FormCancelInput,
   FormCancelOutput,
+  IntegrationListInput,
+  IntegrationListOutput,
+  IntegrationGetInput,
+  IntegrationGetOutput,
+  IntegrationConnectKeyInput,
+  IntegrationConnectKeyOutput,
+  IntegrationConnectValuesInput,
+  IntegrationConnectValuesOutput,
+  IntegrationConnectAwsSigV4Input,
+  IntegrationConnectAwsSigV4Output,
+  IntegrationConnectGoogleKeyInput,
+  IntegrationConnectGoogleKeyOutput,
+  IntegrationOauthClientPutInput,
+  IntegrationOauthClientPutOutput,
+  IntegrationOauthClientRemoveInput,
+  IntegrationOauthClientRemoveOutput,
+  IntegrationOauthConnectInput,
+  IntegrationOauthConnectOutput,
+  IntegrationOauthStatusInput,
+  IntegrationOauthStatusOutput,
+  IntegrationOauthCompleteInput,
+  IntegrationOauthCompleteOutput,
+  IntegrationOauthCancelInput,
+  IntegrationOauthCancelOutput,
+  IntegrationCommandConnectInput,
+  IntegrationCommandConnectOutput,
+  IntegrationCommandStatusInput,
+  IntegrationCommandStatusOutput,
+  IntegrationCommandCancelInput,
+  IntegrationCommandCancelOutput,
+  CredentialUpdateInput,
+  CredentialUpdateOutput,
+  CredentialActivateInput,
+  CredentialActivateOutput,
+  CredentialRemoveInput,
+  CredentialRemoveOutput,
+  ServiceAccountListInput,
+  ServiceAccountListOutput,
+  ServiceAccountCreateInput,
+  ServiceAccountCreateOutput,
+  ServiceAccountGetInput,
+  ServiceAccountGetOutput,
+  ServiceAccountUpdateInput,
+  ServiceAccountUpdateOutput,
+  ServiceAccountRemoveInput,
+  ServiceAccountRemoveOutput,
+  ServiceAccountKeyListInput,
+  ServiceAccountKeyListOutput,
+  ServiceAccountKeyCreateInput,
+  ServiceAccountKeyCreateOutput,
+  ServiceAccountKeyRevokeInput,
+  ServiceAccountKeyRevokeOutput,
 } from "./types.js"
 import { ClientError } from "./client-error.js"
 
@@ -1853,258 +1853,6 @@ export function make(options: ClientOptions) {
           requestOptions,
         ),
     },
-    integration: {
-      list: (input?: IntegrationListInput, requestOptions?: RequestOptions) =>
-        request<IntegrationListOutput>(
-          {
-            schemaKey: '["api.integration","integration.list"]',
-            method: "GET",
-            path: (params, wildcard) => `/api/integration`,
-            query: { ...(input?.["workspace"] === undefined ? {} : { workspace: input?.["workspace"] }) },
-            successStatus: 200,
-            empty: false,
-          },
-          requestOptions,
-        ),
-      get: (input: IntegrationGetInput, requestOptions?: RequestOptions) =>
-        request<IntegrationGetOutput>(
-          {
-            schemaKey: '["api.integration","integration.get"]',
-            method: "GET",
-            path: (params, wildcard) => `/api/integration/${encodeURIComponent(String(params["integrationID"]))}`,
-            params: { integrationID: input["integrationID"] },
-            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-            successStatus: 200,
-            empty: false,
-          },
-          requestOptions,
-        ),
-      connect: {
-        key: (input: IntegrationConnectKeyInput, requestOptions?: RequestOptions) =>
-          request<IntegrationConnectKeyOutput>(
-            {
-              schemaKey: '["api.integration","integration.connect.key"]',
-              method: "POST",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/key`,
-              params: { integrationID: input["integrationID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              body: {
-                key: input["key"],
-                ...(input["label"] === undefined ? {} : { label: input["label"] }),
-                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
-                ...(input["answer"] === undefined ? {} : { answer: input["answer"] }),
-                ...(input["configuration"] === undefined ? {} : { configuration: input["configuration"] }),
-              },
-              successStatus: 204,
-              empty: true,
-            },
-            requestOptions,
-          ),
-        values: (input: IntegrationConnectValuesInput, requestOptions?: RequestOptions) =>
-          request<IntegrationConnectValuesOutput>(
-            {
-              schemaKey: '["api.integration","integration.connect.values"]',
-              method: "POST",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/values`,
-              params: { integrationID: input["integrationID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              body: { values: input["values"], ...(input["label"] === undefined ? {} : { label: input["label"] }) },
-              successStatus: 204,
-              empty: true,
-            },
-            requestOptions,
-          ),
-        awsSigV4: (input: IntegrationConnectAwsSigV4Input, requestOptions?: RequestOptions) =>
-          request<IntegrationConnectAwsSigV4Output>(
-            {
-              schemaKey: '["api.integration","integration.connect.awsSigV4"]',
-              method: "POST",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/aws-sigv4`,
-              params: { integrationID: input["integrationID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              body: {
-                accessKeyId: input["accessKeyId"],
-                secretAccessKey: input["secretAccessKey"],
-                ...(input["sessionToken"] === undefined ? {} : { sessionToken: input["sessionToken"] }),
-                region: input["region"],
-                ...(input["label"] === undefined ? {} : { label: input["label"] }),
-                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
-                ...(input["methodID"] === undefined ? {} : { methodID: input["methodID"] }),
-              },
-              successStatus: 204,
-              empty: true,
-            },
-            requestOptions,
-          ),
-        googleKey: (input: IntegrationConnectGoogleKeyInput, requestOptions?: RequestOptions) =>
-          request<IntegrationConnectGoogleKeyOutput>(
-            {
-              schemaKey: '["api.integration","integration.connect.googleKey"]',
-              method: "POST",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/google-key`,
-              params: { integrationID: input["integrationID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              body: {
-                key: input["key"],
-                ...(input["label"] === undefined ? {} : { label: input["label"] }),
-                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
-              },
-              successStatus: 204,
-              empty: true,
-            },
-            requestOptions,
-          ),
-      },
-      oauth: {
-        client: {
-          put: (input: IntegrationOauthClientPutInput, requestOptions?: RequestOptions) =>
-            request<IntegrationOauthClientPutOutput>(
-              {
-                schemaKey: '["api.integration","integration.oauth.client.put"]',
-                method: "PUT",
-                path: (params, wildcard) =>
-                  `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/oauth/${encodeURIComponent(String(params["methodID"]))}/client`,
-                params: { integrationID: input["integrationID"], methodID: input["methodID"] },
-                query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-                body: { answer: input["answer"] },
-                successStatus: 204,
-                empty: true,
-              },
-              requestOptions,
-            ),
-          remove: (input: IntegrationOauthClientRemoveInput, requestOptions?: RequestOptions) =>
-            request<IntegrationOauthClientRemoveOutput>(
-              {
-                schemaKey: '["api.integration","integration.oauth.client.remove"]',
-                method: "DELETE",
-                path: (params, wildcard) =>
-                  `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/oauth/${encodeURIComponent(String(params["methodID"]))}/client`,
-                params: { integrationID: input["integrationID"], methodID: input["methodID"] },
-                query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-                successStatus: 204,
-                empty: true,
-              },
-              requestOptions,
-            ),
-        },
-        connect: (input: IntegrationOauthConnectInput, requestOptions?: RequestOptions) =>
-          request<IntegrationOauthConnectOutput>(
-            {
-              schemaKey: '["api.integration","integration.oauth.connect"]',
-              method: "POST",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/oauth`,
-              params: { integrationID: input["integrationID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              body: {
-                methodID: input["methodID"],
-                ...(input["answer"] === undefined ? {} : { answer: input["answer"] }),
-                ...(input["label"] === undefined ? {} : { label: input["label"] }),
-                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
-              },
-              successStatus: 200,
-              empty: false,
-            },
-            requestOptions,
-          ),
-        status: (input: IntegrationOauthStatusInput, requestOptions?: RequestOptions) =>
-          request<IntegrationOauthStatusOutput>(
-            {
-              schemaKey: '["api.integration","integration.oauth.status"]',
-              method: "GET",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/oauth/${encodeURIComponent(String(params["attemptID"]))}`,
-              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              successStatus: 200,
-              empty: false,
-            },
-            requestOptions,
-          ),
-        complete: (input: IntegrationOauthCompleteInput, requestOptions?: RequestOptions) =>
-          request<IntegrationOauthCompleteOutput>(
-            {
-              schemaKey: '["api.integration","integration.oauth.complete"]',
-              method: "POST",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/oauth/${encodeURIComponent(String(params["attemptID"]))}/complete`,
-              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              body: { ...(input["code"] === undefined ? {} : { code: input["code"] }) },
-              successStatus: 204,
-              empty: true,
-            },
-            requestOptions,
-          ),
-        cancel: (input: IntegrationOauthCancelInput, requestOptions?: RequestOptions) =>
-          request<IntegrationOauthCancelOutput>(
-            {
-              schemaKey: '["api.integration","integration.oauth.cancel"]',
-              method: "DELETE",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/oauth/${encodeURIComponent(String(params["attemptID"]))}`,
-              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              successStatus: 204,
-              empty: true,
-            },
-            requestOptions,
-          ),
-      },
-      command: {
-        connect: (input: IntegrationCommandConnectInput, requestOptions?: RequestOptions) =>
-          request<IntegrationCommandConnectOutput>(
-            {
-              schemaKey: '["api.integration","integration.command.connect"]',
-              method: "POST",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/command`,
-              params: { integrationID: input["integrationID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              body: {
-                methodID: input["methodID"],
-                ...(input["label"] === undefined ? {} : { label: input["label"] }),
-                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
-              },
-              successStatus: 200,
-              empty: false,
-            },
-            requestOptions,
-          ),
-        status: (input: IntegrationCommandStatusInput, requestOptions?: RequestOptions) =>
-          request<IntegrationCommandStatusOutput>(
-            {
-              schemaKey: '["api.integration","integration.command.status"]',
-              method: "GET",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/command/${encodeURIComponent(String(params["attemptID"]))}`,
-              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              successStatus: 200,
-              empty: false,
-            },
-            requestOptions,
-          ),
-        cancel: (input: IntegrationCommandCancelInput, requestOptions?: RequestOptions) =>
-          request<IntegrationCommandCancelOutput>(
-            {
-              schemaKey: '["api.integration","integration.command.cancel"]',
-              method: "DELETE",
-              path: (params, wildcard) =>
-                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/command/${encodeURIComponent(String(params["attemptID"]))}`,
-              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              successStatus: 204,
-              empty: true,
-            },
-            requestOptions,
-          ),
-      },
-    },
     mcp: {
       servers: {
         update: (input: McpServersUpdateInput, requestOptions?: RequestOptions) =>
@@ -2237,49 +1985,6 @@ export function make(options: ClientOptions) {
             requestOptions,
           ),
       },
-    },
-    credential: {
-      update: (input: CredentialUpdateInput, requestOptions?: RequestOptions) =>
-        request<CredentialUpdateOutput>(
-          {
-            schemaKey: '["api.credential","credential.update"]',
-            method: "PATCH",
-            path: (params, wildcard) => `/api/credential/${encodeURIComponent(String(params["credentialID"]))}`,
-            params: { credentialID: input["credentialID"] },
-            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-            body: { label: input["label"] },
-            successStatus: 204,
-            empty: true,
-          },
-          requestOptions,
-        ),
-      activate: (input: CredentialActivateInput, requestOptions?: RequestOptions) =>
-        request<CredentialActivateOutput>(
-          {
-            schemaKey: '["api.credential","credential.activate"]',
-            method: "POST",
-            path: (params, wildcard) =>
-              `/api/credential/${encodeURIComponent(String(params["credentialID"]))}/activate`,
-            params: { credentialID: input["credentialID"] },
-            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-            successStatus: 204,
-            empty: true,
-          },
-          requestOptions,
-        ),
-      remove: (input: CredentialRemoveInput, requestOptions?: RequestOptions) =>
-        request<CredentialRemoveOutput>(
-          {
-            schemaKey: '["api.credential","credential.remove"]',
-            method: "DELETE",
-            path: (params, wildcard) => `/api/credential/${encodeURIComponent(String(params["credentialID"]))}`,
-            params: { credentialID: input["credentialID"] },
-            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-            successStatus: 204,
-            empty: true,
-          },
-          requestOptions,
-        ),
     },
     websearch: {
       providers: (input?: WebsearchProvidersInput, requestOptions?: RequestOptions) =>
@@ -2762,123 +2467,6 @@ export function make(options: ClientOptions) {
           requestOptions,
         ),
     },
-    serviceAccount: {
-      list: (input?: ServiceAccountListInput, requestOptions?: RequestOptions) =>
-        request<ServiceAccountListOutput>(
-          {
-            schemaKey: '["api.service-account","service-account.list"]',
-            method: "GET",
-            path: (params, wildcard) => `/api/service-account`,
-            query: { ...(input?.["workspace"] === undefined ? {} : { workspace: input?.["workspace"] }) },
-            successStatus: 200,
-            empty: false,
-          },
-          requestOptions,
-        ),
-      create: (input: ServiceAccountCreateInput, requestOptions?: RequestOptions) =>
-        request<ServiceAccountCreateOutput>(
-          {
-            schemaKey: '["api.service-account","service-account.create"]',
-            method: "POST",
-            path: (params, wildcard) => `/api/service-account`,
-            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-            body: { name: input["name"], ...(input["policy"] === undefined ? {} : { policy: input["policy"] }) },
-            successStatus: 201,
-            empty: false,
-          },
-          requestOptions,
-        ),
-      get: (input: ServiceAccountGetInput, requestOptions?: RequestOptions) =>
-        request<ServiceAccountGetOutput>(
-          {
-            schemaKey: '["api.service-account","service-account.get"]',
-            method: "GET",
-            path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}`,
-            params: { id: input["id"] },
-            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-            successStatus: 200,
-            empty: false,
-          },
-          requestOptions,
-        ),
-      update: (input: ServiceAccountUpdateInput, requestOptions?: RequestOptions) =>
-        request<ServiceAccountUpdateOutput>(
-          {
-            schemaKey: '["api.service-account","service-account.update"]',
-            method: "PATCH",
-            path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}`,
-            params: { id: input["id"] },
-            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-            body: {
-              ...(input["name"] === undefined ? {} : { name: input["name"] }),
-              ...(input["policy"] === undefined ? {} : { policy: input["policy"] }),
-              ...(input["status"] === undefined ? {} : { status: input["status"] }),
-            },
-            successStatus: 200,
-            empty: false,
-          },
-          requestOptions,
-        ),
-      remove: (input: ServiceAccountRemoveInput, requestOptions?: RequestOptions) =>
-        request<ServiceAccountRemoveOutput>(
-          {
-            schemaKey: '["api.service-account","service-account.remove"]',
-            method: "DELETE",
-            path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}`,
-            params: { id: input["id"] },
-            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-            successStatus: 204,
-            empty: true,
-          },
-          requestOptions,
-        ),
-      key: {
-        list: (input: ServiceAccountKeyListInput, requestOptions?: RequestOptions) =>
-          request<ServiceAccountKeyListOutput>(
-            {
-              schemaKey: '["api.service-account","service-account.key.list"]',
-              method: "GET",
-              path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}/key`,
-              params: { id: input["id"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              successStatus: 200,
-              empty: false,
-            },
-            requestOptions,
-          ),
-        create: (input: ServiceAccountKeyCreateInput, requestOptions?: RequestOptions) =>
-          request<ServiceAccountKeyCreateOutput>(
-            {
-              schemaKey: '["api.service-account","service-account.key.create"]',
-              method: "POST",
-              path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}/key`,
-              params: { id: input["id"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              body: {
-                name: input["name"],
-                ...(input["timeExpires"] === undefined ? {} : { timeExpires: input["timeExpires"] }),
-              },
-              successStatus: 201,
-              empty: false,
-            },
-            requestOptions,
-          ),
-        revoke: (input: ServiceAccountKeyRevokeInput, requestOptions?: RequestOptions) =>
-          request<ServiceAccountKeyRevokeOutput>(
-            {
-              schemaKey: '["api.service-account","service-account.key.revoke"]',
-              method: "DELETE",
-              path: (params, wildcard) =>
-                `/api/service-account/${encodeURIComponent(String(params["id"]))}/key/${encodeURIComponent(String(params["keyID"]))}`,
-              params: { id: input["id"], keyID: input["keyID"] },
-              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
-              successStatus: 204,
-              empty: true,
-            },
-            requestOptions,
-          ),
-      },
-    },
     budget: {
       status: (input?: BudgetStatusInput, requestOptions?: RequestOptions) =>
         request<BudgetStatusOutput>(
@@ -3204,6 +2792,418 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
+    },
+    integration: {
+      list: (input?: IntegrationListInput, requestOptions?: RequestOptions) =>
+        request<IntegrationListOutput>(
+          {
+            schemaKey: '["api.integration","integration.list"]',
+            method: "GET",
+            path: (params, wildcard) => `/api/integration`,
+            query: { ...(input?.["workspace"] === undefined ? {} : { workspace: input?.["workspace"] }) },
+            successStatus: 200,
+            empty: false,
+          },
+          requestOptions,
+        ),
+      get: (input: IntegrationGetInput, requestOptions?: RequestOptions) =>
+        request<IntegrationGetOutput>(
+          {
+            schemaKey: '["api.integration","integration.get"]',
+            method: "GET",
+            path: (params, wildcard) => `/api/integration/${encodeURIComponent(String(params["integrationID"]))}`,
+            params: { integrationID: input["integrationID"] },
+            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+            successStatus: 200,
+            empty: false,
+          },
+          requestOptions,
+        ),
+      connect: {
+        key: (input: IntegrationConnectKeyInput, requestOptions?: RequestOptions) =>
+          request<IntegrationConnectKeyOutput>(
+            {
+              schemaKey: '["api.integration","integration.connect.key"]',
+              method: "POST",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/key`,
+              params: { integrationID: input["integrationID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: {
+                key: input["key"],
+                ...(input["label"] === undefined ? {} : { label: input["label"] }),
+                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
+                ...(input["answer"] === undefined ? {} : { answer: input["answer"] }),
+                ...(input["configuration"] === undefined ? {} : { configuration: input["configuration"] }),
+              },
+              successStatus: 204,
+              empty: true,
+            },
+            requestOptions,
+          ),
+        values: (input: IntegrationConnectValuesInput, requestOptions?: RequestOptions) =>
+          request<IntegrationConnectValuesOutput>(
+            {
+              schemaKey: '["api.integration","integration.connect.values"]',
+              method: "POST",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/values`,
+              params: { integrationID: input["integrationID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: { values: input["values"], ...(input["label"] === undefined ? {} : { label: input["label"] }) },
+              successStatus: 204,
+              empty: true,
+            },
+            requestOptions,
+          ),
+        awsSigV4: (input: IntegrationConnectAwsSigV4Input, requestOptions?: RequestOptions) =>
+          request<IntegrationConnectAwsSigV4Output>(
+            {
+              schemaKey: '["api.integration","integration.connect.awsSigV4"]',
+              method: "POST",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/aws-sigv4`,
+              params: { integrationID: input["integrationID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: {
+                accessKeyId: input["accessKeyId"],
+                secretAccessKey: input["secretAccessKey"],
+                ...(input["sessionToken"] === undefined ? {} : { sessionToken: input["sessionToken"] }),
+                region: input["region"],
+                ...(input["label"] === undefined ? {} : { label: input["label"] }),
+                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
+                ...(input["methodID"] === undefined ? {} : { methodID: input["methodID"] }),
+              },
+              successStatus: 204,
+              empty: true,
+            },
+            requestOptions,
+          ),
+        googleKey: (input: IntegrationConnectGoogleKeyInput, requestOptions?: RequestOptions) =>
+          request<IntegrationConnectGoogleKeyOutput>(
+            {
+              schemaKey: '["api.integration","integration.connect.googleKey"]',
+              method: "POST",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/google-key`,
+              params: { integrationID: input["integrationID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: {
+                key: input["key"],
+                ...(input["label"] === undefined ? {} : { label: input["label"] }),
+                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
+              },
+              successStatus: 204,
+              empty: true,
+            },
+            requestOptions,
+          ),
+      },
+      oauth: {
+        client: {
+          put: (input: IntegrationOauthClientPutInput, requestOptions?: RequestOptions) =>
+            request<IntegrationOauthClientPutOutput>(
+              {
+                schemaKey: '["api.integration","integration.oauth.client.put"]',
+                method: "PUT",
+                path: (params, wildcard) =>
+                  `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/oauth/${encodeURIComponent(String(params["methodID"]))}/client`,
+                params: { integrationID: input["integrationID"], methodID: input["methodID"] },
+                query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+                body: { answer: input["answer"] },
+                successStatus: 204,
+                empty: true,
+              },
+              requestOptions,
+            ),
+          remove: (input: IntegrationOauthClientRemoveInput, requestOptions?: RequestOptions) =>
+            request<IntegrationOauthClientRemoveOutput>(
+              {
+                schemaKey: '["api.integration","integration.oauth.client.remove"]',
+                method: "DELETE",
+                path: (params, wildcard) =>
+                  `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/oauth/${encodeURIComponent(String(params["methodID"]))}/client`,
+                params: { integrationID: input["integrationID"], methodID: input["methodID"] },
+                query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+                successStatus: 204,
+                empty: true,
+              },
+              requestOptions,
+            ),
+        },
+        connect: (input: IntegrationOauthConnectInput, requestOptions?: RequestOptions) =>
+          request<IntegrationOauthConnectOutput>(
+            {
+              schemaKey: '["api.integration","integration.oauth.connect"]',
+              method: "POST",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/oauth`,
+              params: { integrationID: input["integrationID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: {
+                methodID: input["methodID"],
+                ...(input["answer"] === undefined ? {} : { answer: input["answer"] }),
+                ...(input["label"] === undefined ? {} : { label: input["label"] }),
+                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
+              },
+              successStatus: 200,
+              empty: false,
+            },
+            requestOptions,
+          ),
+        status: (input: IntegrationOauthStatusInput, requestOptions?: RequestOptions) =>
+          request<IntegrationOauthStatusOutput>(
+            {
+              schemaKey: '["api.integration","integration.oauth.status"]',
+              method: "GET",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/oauth/${encodeURIComponent(String(params["attemptID"]))}`,
+              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              successStatus: 200,
+              empty: false,
+            },
+            requestOptions,
+          ),
+        complete: (input: IntegrationOauthCompleteInput, requestOptions?: RequestOptions) =>
+          request<IntegrationOauthCompleteOutput>(
+            {
+              schemaKey: '["api.integration","integration.oauth.complete"]',
+              method: "POST",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/oauth/${encodeURIComponent(String(params["attemptID"]))}/complete`,
+              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: { ...(input["code"] === undefined ? {} : { code: input["code"] }) },
+              successStatus: 204,
+              empty: true,
+            },
+            requestOptions,
+          ),
+        cancel: (input: IntegrationOauthCancelInput, requestOptions?: RequestOptions) =>
+          request<IntegrationOauthCancelOutput>(
+            {
+              schemaKey: '["api.integration","integration.oauth.cancel"]',
+              method: "DELETE",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/oauth/${encodeURIComponent(String(params["attemptID"]))}`,
+              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              successStatus: 204,
+              empty: true,
+            },
+            requestOptions,
+          ),
+      },
+      command: {
+        connect: (input: IntegrationCommandConnectInput, requestOptions?: RequestOptions) =>
+          request<IntegrationCommandConnectOutput>(
+            {
+              schemaKey: '["api.integration","integration.command.connect"]',
+              method: "POST",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/command`,
+              params: { integrationID: input["integrationID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: {
+                methodID: input["methodID"],
+                ...(input["label"] === undefined ? {} : { label: input["label"] }),
+                ...(input["scope"] === undefined ? {} : { scope: input["scope"] }),
+              },
+              successStatus: 200,
+              empty: false,
+            },
+            requestOptions,
+          ),
+        status: (input: IntegrationCommandStatusInput, requestOptions?: RequestOptions) =>
+          request<IntegrationCommandStatusOutput>(
+            {
+              schemaKey: '["api.integration","integration.command.status"]',
+              method: "GET",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/command/${encodeURIComponent(String(params["attemptID"]))}`,
+              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              successStatus: 200,
+              empty: false,
+            },
+            requestOptions,
+          ),
+        cancel: (input: IntegrationCommandCancelInput, requestOptions?: RequestOptions) =>
+          request<IntegrationCommandCancelOutput>(
+            {
+              schemaKey: '["api.integration","integration.command.cancel"]',
+              method: "DELETE",
+              path: (params, wildcard) =>
+                `/api/integration/${encodeURIComponent(String(params["integrationID"]))}/connect/command/${encodeURIComponent(String(params["attemptID"]))}`,
+              params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              successStatus: 204,
+              empty: true,
+            },
+            requestOptions,
+          ),
+      },
+    },
+    credential: {
+      update: (input: CredentialUpdateInput, requestOptions?: RequestOptions) =>
+        request<CredentialUpdateOutput>(
+          {
+            schemaKey: '["api.credential","credential.update"]',
+            method: "PATCH",
+            path: (params, wildcard) => `/api/credential/${encodeURIComponent(String(params["credentialID"]))}`,
+            params: { credentialID: input["credentialID"] },
+            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+            body: { label: input["label"] },
+            successStatus: 204,
+            empty: true,
+          },
+          requestOptions,
+        ),
+      activate: (input: CredentialActivateInput, requestOptions?: RequestOptions) =>
+        request<CredentialActivateOutput>(
+          {
+            schemaKey: '["api.credential","credential.activate"]',
+            method: "POST",
+            path: (params, wildcard) =>
+              `/api/credential/${encodeURIComponent(String(params["credentialID"]))}/activate`,
+            params: { credentialID: input["credentialID"] },
+            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+            successStatus: 204,
+            empty: true,
+          },
+          requestOptions,
+        ),
+      remove: (input: CredentialRemoveInput, requestOptions?: RequestOptions) =>
+        request<CredentialRemoveOutput>(
+          {
+            schemaKey: '["api.credential","credential.remove"]',
+            method: "DELETE",
+            path: (params, wildcard) => `/api/credential/${encodeURIComponent(String(params["credentialID"]))}`,
+            params: { credentialID: input["credentialID"] },
+            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+            successStatus: 204,
+            empty: true,
+          },
+          requestOptions,
+        ),
+    },
+    serviceAccount: {
+      list: (input?: ServiceAccountListInput, requestOptions?: RequestOptions) =>
+        request<ServiceAccountListOutput>(
+          {
+            schemaKey: '["api.service-account","service-account.list"]',
+            method: "GET",
+            path: (params, wildcard) => `/api/service-account`,
+            query: { ...(input?.["workspace"] === undefined ? {} : { workspace: input?.["workspace"] }) },
+            successStatus: 200,
+            empty: false,
+          },
+          requestOptions,
+        ),
+      create: (input: ServiceAccountCreateInput, requestOptions?: RequestOptions) =>
+        request<ServiceAccountCreateOutput>(
+          {
+            schemaKey: '["api.service-account","service-account.create"]',
+            method: "POST",
+            path: (params, wildcard) => `/api/service-account`,
+            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+            body: { name: input["name"], ...(input["policy"] === undefined ? {} : { policy: input["policy"] }) },
+            successStatus: 201,
+            empty: false,
+          },
+          requestOptions,
+        ),
+      get: (input: ServiceAccountGetInput, requestOptions?: RequestOptions) =>
+        request<ServiceAccountGetOutput>(
+          {
+            schemaKey: '["api.service-account","service-account.get"]',
+            method: "GET",
+            path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}`,
+            params: { id: input["id"] },
+            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+            successStatus: 200,
+            empty: false,
+          },
+          requestOptions,
+        ),
+      update: (input: ServiceAccountUpdateInput, requestOptions?: RequestOptions) =>
+        request<ServiceAccountUpdateOutput>(
+          {
+            schemaKey: '["api.service-account","service-account.update"]',
+            method: "PATCH",
+            path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}`,
+            params: { id: input["id"] },
+            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+            body: {
+              ...(input["name"] === undefined ? {} : { name: input["name"] }),
+              ...(input["policy"] === undefined ? {} : { policy: input["policy"] }),
+              ...(input["status"] === undefined ? {} : { status: input["status"] }),
+            },
+            successStatus: 200,
+            empty: false,
+          },
+          requestOptions,
+        ),
+      remove: (input: ServiceAccountRemoveInput, requestOptions?: RequestOptions) =>
+        request<ServiceAccountRemoveOutput>(
+          {
+            schemaKey: '["api.service-account","service-account.remove"]',
+            method: "DELETE",
+            path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}`,
+            params: { id: input["id"] },
+            query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+            successStatus: 204,
+            empty: true,
+          },
+          requestOptions,
+        ),
+      key: {
+        list: (input: ServiceAccountKeyListInput, requestOptions?: RequestOptions) =>
+          request<ServiceAccountKeyListOutput>(
+            {
+              schemaKey: '["api.service-account","service-account.key.list"]',
+              method: "GET",
+              path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}/key`,
+              params: { id: input["id"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              successStatus: 200,
+              empty: false,
+            },
+            requestOptions,
+          ),
+        create: (input: ServiceAccountKeyCreateInput, requestOptions?: RequestOptions) =>
+          request<ServiceAccountKeyCreateOutput>(
+            {
+              schemaKey: '["api.service-account","service-account.key.create"]',
+              method: "POST",
+              path: (params, wildcard) => `/api/service-account/${encodeURIComponent(String(params["id"]))}/key`,
+              params: { id: input["id"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              body: {
+                name: input["name"],
+                ...(input["timeExpires"] === undefined ? {} : { timeExpires: input["timeExpires"] }),
+              },
+              successStatus: 201,
+              empty: false,
+            },
+            requestOptions,
+          ),
+        revoke: (input: ServiceAccountKeyRevokeInput, requestOptions?: RequestOptions) =>
+          request<ServiceAccountKeyRevokeOutput>(
+            {
+              schemaKey: '["api.service-account","service-account.key.revoke"]',
+              method: "DELETE",
+              path: (params, wildcard) =>
+                `/api/service-account/${encodeURIComponent(String(params["id"]))}/key/${encodeURIComponent(String(params["keyID"]))}`,
+              params: { id: input["id"], keyID: input["keyID"] },
+              query: { ...(input["workspace"] === undefined ? {} : { workspace: input["workspace"] }) },
+              successStatus: 204,
+              empty: true,
+            },
+            requestOptions,
+          ),
+      },
     },
   }
 }

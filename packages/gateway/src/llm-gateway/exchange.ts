@@ -8,6 +8,7 @@ import { Sse } from "./sse.js"
 import { Headers, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http"
 import { ModelResolver } from "@bymorning/core/model-resolver"
 import { Catalog as CoreCatalog } from "@bymorning/core/catalog"
+import { Provider } from "@bymorning/core/provider"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../llm-gateway.js"
 import {
@@ -45,6 +46,8 @@ export interface Input {
   readonly invocation: Plugin.Hooks.Invocation
   /** Edge-supplied settlement of the priced cost. */
   readonly settle: (amount: number) => Effect.Effect<void>
+  /** Bedrock request metadata for this invocation; only bedrock-runtime calls send it. */
+  readonly metadata: Readonly<Record<string, string>>
 }
 
 /**
@@ -63,6 +66,8 @@ export interface JudgeInput {
   readonly destination: ModelResolver.Resolved
   readonly system: string
   readonly prompt: string
+  /** Bedrock request metadata for the judge inference; only Converse sends it. */
+  readonly metadata: Readonly<Record<string, string>>
 }
 
 /** Private Provider exchange authority. */
@@ -103,6 +108,9 @@ export const layer = Layer.effect(
               system: input.system,
               messages: [Message.user(input.prompt)],
               toolChoice: "none",
+              ...(input.destination.runtimeModel.route.protocol === "bedrock-converse"
+                ? { providerOptions: { requestMetadata: input.metadata } }
+                : {}),
             }),
             { http: (outgoing, handler) => input.destination.authentication(outgoing, handler) },
           )
@@ -152,10 +160,11 @@ export const layer = Layer.effect(
         if (baseURL === undefined) return yield* new UnavailableError({ reason: "Provider execution unavailable" })
         const prepared = Bedrock.prepare(input.request.body, input.headers["anthropic-beta"])
         const request = HttpClientRequest.post(Bedrock.url(baseURL, model.apiID, input.request.stream)).pipe(
-          HttpClientRequest.setHeader(
-            "accept",
-            input.request.stream ? "application/vnd.amazon.eventstream" : "application/json",
-          ),
+          HttpClientRequest.setHeaders({
+            accept: input.request.stream ? "application/vnd.amazon.eventstream" : "application/json",
+            // Signed with the request, as Bedrock requires.
+            [Provider.BedrockMetadata.header]: JSON.stringify(input.metadata),
+          }),
           HttpClientRequest.bodyUint8Array(new TextEncoder().encode(JSON.stringify(prepared.body)), "application/json"),
         )
         const upstream = yield* input.destination

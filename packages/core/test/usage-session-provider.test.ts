@@ -11,6 +11,7 @@ import { NodeCrypto } from "@effect/platform-node"
 import { describe, expect, it } from "@effect/vitest"
 import { Auth } from "@opencode/ai/route"
 import { configure } from "@opencode/ai/providers/openai-compatible"
+import { configure as bedrock } from "@opencode/ai/providers/amazon-bedrock"
 import type { StreamEvent } from "@opencode/ai"
 import { Deferred, Effect, Fiber, Layer, Ref, Stream } from "effect"
 import { Actor } from "../src/actor.js"
@@ -41,11 +42,17 @@ const input: Provider.StreamInput = {
   messages: [], authentication: (request, handler) => handler(request), http: (request, handler) => handler(request),
 }
 
-const fixture = (source: Stream.Stream<StreamEvent, Provider.FailureError>, refusal?: ModelError) =>
+const fixture = (
+  source: Stream.Stream<StreamEvent, Provider.FailureError>,
+  refusal?: ModelError,
+  email?: string,
+) =>
   Effect.gen(function* () {
     const events = yield* Ref.make<ReadonlyArray<SessionInput>>([])
     const calls = yield* Ref.make<ReadonlyArray<string>>([])
     const started = yield* Deferred.make<void>()
+    const sent = yield* Ref.make<ReadonlyArray<Provider.StreamInput>>([])
+    const emailReads = yield* Ref.make(0)
     const add = (value: string) => Ref.update(calls, (items) => [...items, value])
     const hooks = Layer.effect(Plugin.Hooks.Service, Effect.gen(function* () {
       const hooks = yield* Plugin.Hooks.Service
@@ -63,10 +70,22 @@ const fixture = (source: Stream.Stream<StreamEvent, Provider.FailureError>, refu
       NodeCrypto.layer,
       Layer.succeed(Provider.Service, Provider.Service.of({
         get: () => Effect.die("unused"), list: Effect.succeed([]),
-        stream: () => Stream.unwrap(add("provider").pipe(Effect.andThen(Deferred.succeed(started, undefined)), Effect.as(source))),
+        stream: (input) =>
+          Stream.unwrap(
+            Ref.update(sent, (items) => [...items, input]).pipe(
+              Effect.andThen(add("provider")),
+              Effect.andThen(Deferred.succeed(started, undefined)),
+              Effect.as(source),
+            ),
+          ),
       })),
-      // These cases never observe usage. Any persistence access is an unexpected path.
-      Layer.mock(Database.Service, { use: () => Effect.die("Unexpected persistence") }),
+      // These cases never observe usage; only the Bedrock attribution reads the account email.
+      Layer.mock(Database.Service, {
+        use: ((name: string) =>
+          name === "Usage.accountEmail" && email !== undefined
+            ? Ref.update(emailReads, (count) => count + 1).pipe(Effect.as([{ email }]))
+            : Effect.die("Unexpected persistence")) as Database.Interface["use"],
+      }),
       // These cases never exhaust or persist spend. Any Budget store access is an unexpected path.
       Layer.succeed(
         Budget.Service,
@@ -79,7 +98,7 @@ const fixture = (source: Stream.Stream<StreamEvent, Provider.FailureError>, refu
       Layer.succeed(Actor.Binding.Service, { workspaceID, accountID, userID, role: "admin" as const }),
       Layer.mock(UserService, { select: () => Effect.succeed(actor) }),
     )))
-    return { events, calls, started, layer }
+    return { events, calls, started, sent, emailReads, layer }
   })
 
 describe("Usage.sessionProviderLayer", () => {
@@ -95,6 +114,33 @@ describe("Usage.sessionProviderLayer", () => {
     expect(new Set(events.map((event) => event.id)).size).toBe(4)
     expect(events).toEqual(expect.arrayContaining([expect.objectContaining({ workspaceID, model: ref, publicModel: "bymorning/model", stream: true })]))
     expect(yield* Ref.get(current.calls)).toEqual(["provider", "close", "provider", "close", "provider", "close", "provider", "close"])
+  }))
+
+  it.effect("sends Bedrock Converse request metadata that names the attempt, member and Session", () => Effect.gen(function* () {
+    const current = yield* fixture(Stream.empty, undefined, "member@example.com")
+    const converse = { ...input, runtimeModel: bedrock({ region: "us-east-1", apiKey: "fixture" }).model("anthropic.claude-sonnet-5") }
+    yield* Effect.gen(function* () {
+      const provider = yield* Provider.Service
+      yield* provider.stream(converse).pipe(Stream.runDrain)
+      yield* provider.stream(input).pipe(Stream.runDrain)
+      yield* provider.stream(converse).pipe(Stream.runDrain)
+    }).pipe(Effect.provide(current.layer))
+    const [event] = yield* Ref.get(current.events)
+    const [bedrockCall, otherCall, laterCall] = yield* Ref.get(current.sent)
+    // The email is read once for the member graph, not on every Session step.
+    expect(yield* Ref.get(current.emailReads)).toBe(1)
+    expect((laterCall?.providerOptions as { requestMetadata?: Record<string, string> } | undefined)?.requestMetadata?.bymorning_email).toBe("member@example.com")
+    expect(bedrockCall?.providerOptions).toEqual({
+      requestMetadata: {
+        bymorning_request_id: event?.id,
+        bymorning_workspace: workspaceID,
+        bymorning_principal: `user:${userID}`,
+        bymorning_email: "member@example.com",
+        bymorning_session: input.context.sessionID,
+      },
+    })
+    // Other Providers take no request metadata.
+    expect(otherCall?.providerOptions).toBeUndefined()
   }))
 
   it.effect("maps typed refusals and closes failed admission before calling Provider", () => Effect.gen(function* () {

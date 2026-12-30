@@ -375,10 +375,11 @@ for (const transport of [undefined, "mantle"] as const)
       Effect.gen(function* () {
         const profile = "eu.anthropic.claude-sonnet-5"
         const foundation = "anthropic.claude-sonnet-5"
-        const { app, upstream, headers } = yield* Bedrock.make({
+        const { app, upstream, owner, headers } = yield* Bedrock.make({
           models: [profile],
           ...(transport === undefined ? {} : { claudeTransport: transport }),
         })
+        let metadata: string | undefined
         const caller = {
           model: profile,
           stream: true,
@@ -392,6 +393,7 @@ for (const transport of [undefined, "mantle"] as const)
           transport: transport === "mantle" ? "messages" : "invoke",
           response: "text",
           expect: (request) => {
+            metadata = request.headers["x-amzn-bedrock-request-metadata"]
             if (transport === "mantle") {
               expect(request.url).toBe("https://bedrock-mantle.eu-west-1.api.aws/anthropic/v1/messages")
               expect(request.headers.authorization).toContain("/eu-west-1/bedrock-mantle/aws4_request")
@@ -402,6 +404,8 @@ for (const transport of [undefined, "mantle"] as const)
                 `https://bedrock-runtime.eu-west-1.amazonaws.com/model/${encodeURIComponent(profile)}/invoke-with-response-stream`,
               )
               expect(request.headers.authorization).toContain("/eu-west-1/bedrock/aws4_request")
+              // Bedrock refuses request metadata that is not signed.
+              expect(request.headers.authorization).toMatch(/SignedHeaders=[^,]*x-amzn-bedrock-request-metadata/)
               const { model: _model, stream: _stream, ...rest } = caller
               expect(request.body).toEqual({
                 anthropic_version: "bedrock-2023-05-31",
@@ -432,6 +436,16 @@ for (const transport of [undefined, "mantle"] as const)
         yield* step.settled
         const records = yield* Effect.tryPromise(() => app.client.usage.records({ limit: 10 }))
         expect(records.data[0]?.usage.tokens).toMatchObject({ input: 10, output: 5, cache: { read: 2, write: 1 } })
+        if (transport === "mantle") {
+          // Mantle takes no request metadata.
+          expect(metadata).toBeUndefined()
+        } else {
+          expect(JSON.parse(metadata ?? "{}")).toEqual({
+            bymorning_request_id: records.data[0]?.requestID,
+            bymorning_workspace: owner.properties.workspaceID,
+            bymorning_principal: expect.stringMatching(/^service_account:/),
+          })
+        }
         yield* upstream.verify
       }).pipe(Effect.scoped),
       { signal },

@@ -133,6 +133,7 @@ const invoke = (settles: Array<Tokens | undefined>, callerHeaders: Headers.Input
       endpointID: "provider/test",
       publicModel: "public-model",
       requestID: "test-attempt",
+      metadata: {},
       invocation,
       settle: (amount) => Effect.sync(() => { settled.push(amount) }),
     })

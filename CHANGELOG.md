@@ -32,6 +32,15 @@ application carries the version from the root `package.json`
   Vertex key from the Google Vertex AI Provider's Connections in each Workspace. Stored keys are hidden while the
   Installation Policy turns keys off, so permit keys first.
 
+- OAuth access tokens on the control-plane API (#81). An installation declares Configured Clients in `OAUTH_CLIENTS`; such
+  a client may ask for `scope=api`, and after consent its token acts as the member on Workspace and Session routes
+  (`Authorization: Bearer`, no cookie or `Origin` check). The token reaches only its grant's Workspace, and never
+  Account, installation, Key, Credential, or Integration routes. Other clients are unchanged: their tokens reach the LLM and Tool
+  Gateways only, and a request for `scope=api` gets `invalid_scope`. Removing a client from `OAUTH_CLIENTS` withdraws
+  API access from its grants for good: declaring it again needs new consent. Audit Entries made through such a token
+  name the grant and client (`grantID`, `clientID` on the `user` principal). Token responses and server metadata now
+  carry `scope` and `scopes_supported`.
+- Loopback redirect URIs (`http://127.0.0.1`, `http://[::1]`) match on any port (RFC 8252 section 7.3) (#81).
 - The shipped apps package `@bymorning/plugin-google-mcp` without enabling it (#103), so a Workspace can load the
   Google-hosted Google Workspace MCP servers with `{ "plugins": [{ "package": "@bymorning/plugin-google-mcp" }] }`.
   The plugin follows Google's general availability: it adds the Tasks server, keeps only Universal Search off by
@@ -59,6 +68,11 @@ application carries the version from the root `package.json`
   Provider's spelling. A Workspace cannot undo it. It matches names, not the model a name reaches: a Bedrock
   application inference profile ARN or an alias behind an OpenAI-compatible endpoint is not denied, so use IAM or an
   SCP where a Model must be unreachable.
+- Amazon Bedrock model invocation log records now say who each call was for (#99). Every InvokeModel and Converse
+  call carries Bedrock request metadata: the request ID of the matching Usage record, the Workspace, the member or
+  Service Account, the member's account email, and the Session for Session steps. Bedrock writes it to the record's
+  `requestMetadata` field. A value Bedrock cannot store, such as an email with an apostrophe, is left out. Bedrock
+  Mantle takes no request metadata and is not in the invocation log.
 - The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
   `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
   section. The effective allowlist is the intersection of both. Providers outside it are hidden from

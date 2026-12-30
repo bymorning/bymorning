@@ -44,6 +44,14 @@ its standard hostname, announced at startup. The FIPS Bedrock Runtime hostname h
 PrivateLink service name, `com.amazonaws.<region>.bedrock-runtime-fips`; a
 `bedrock-runtime` interface endpoint's private DNS does not cover it.
 
+InvokeModel and Converse calls carry Bedrock request metadata: the Usage
+request ID, the Workspace ID, the member or Service Account ID, the member's
+account email, and the Session ID for Session steps. Bedrock writes it to the
+model invocation log of the AWS account that the Bedrock Connection's
+credentials belong to. That account can be another account than the
+deployment's, if a Workspace stores a Bedrock credential for it. The email is
+PII, so that log needs the handling in §3.4. Mantle calls carry none.
+
 | Endpoint (AWS installer) | Used by | Purpose |
 | ------------------------ | ------- | ------- |
 | `bedrock-runtime-fips.<region>.amazonaws.com` (`bedrock-runtime` without FIPS) | Task | Converse inference for Bedrock Models; InvokeModel for Anthropic Messages requests to Claude |

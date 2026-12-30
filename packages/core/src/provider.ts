@@ -1,4 +1,5 @@
 export * as Provider from "./provider.js"
+export * as BedrockMetadata from "./provider/bedrock-metadata.js"
 
 import { Provider } from "@bymorning/schema/provider"
 import type { Agent } from "@bymorning/schema/agent"
