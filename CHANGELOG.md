@@ -117,7 +117,7 @@ application carries the version from the root `package.json`
   default credential chain. It accepts only a `https://<id>.gateway.bedrock-agentcore.<region>.amazonaws.com/mcp`
   gateway, and `"off"` registers no provider. Queries over 200 characters are shortened at a word boundary.
   AgentCore gateways have no FIPS hostname, so with `AWS_USE_FIPS_ENDPOINT=true` the plugin logs that once. The AWS
-  installer's new `web_search` input (needs `code_interpreter`) creates the gateway with the `web-search` connector
+  installer's new `web_search` input (needs `code_interpreter` or an `installation_config`) creates the gateway with the `web-search` connector
   1.3.0 and lets the task role invoke only that gateway. Set the Installation Policy's web search allowlist to
   `agentcore` to keep every query in AWS.
 - Outbound MCP servers can authenticate with AWS SigV4 (#69), for example an Amazon Bedrock AgentCore Gateway. Set
