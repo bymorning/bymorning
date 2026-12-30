@@ -142,9 +142,10 @@ application carries the version from the root `package.json`
 ### Changed
 
 - The Installation Policy page shows radio group titles in the same style as its other field labels.
-- Inbound MCP sends a browser Form to a client that advertises `elicitation.url` as a URL elicitation (#123), so the
-  client, not the model, shows the member the link. A client that declines it cancels the Form. Other clients still
-  receive the pending result, whose text now gives the link on its own line, tells the model that it cannot answer
+- Inbound MCP can send a browser Form as a URL elicitation (#123), so the client, not the model, shows the member
+  the link. Connect to `/mcp?elicitation=url` with a client that advertises `elicitation.url` to use it; some clients
+  advertise it but do not show it. A client that declines it cancels the Form. Other connections still receive the
+  pending result, whose text now gives the link on its own line, tells the model that it cannot answer
   for the member, and gives the continuation for `mcp_resume`. A retry or `mcp_resume` call waits up to 45 seconds
   for the Form, then returns the pending result again.
 - LLM Gateway Anthropic Messages requests for Claude on Amazon Bedrock are no longer translated to Converse (#79).
@@ -233,6 +234,8 @@ application carries the version from the root `package.json`
 
 ### Fixed
 
+- Signing in from a link, for example to a browser Form, returns to that page. Before, a signed-out person who opened
+  a link went to the Overview page after signing in.
 - Inbound MCP `mcp_resume` returns a Tool's non-object output as `{ "output": ... }`, as the Tool's advertised output
   schema says. It returned the bare value, or `{ "result": ... }` to older clients, so a client that reads
   `structuredContent` saw a result that did not match the schema.

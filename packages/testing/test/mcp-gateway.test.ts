@@ -269,7 +269,7 @@ test("asks the member to approve a Tool set to Ask in the client's own form or o
   )
 })
 
-test("sends a browser round to a URL-capable client as a URL elicitation that only the member's Form can accept", async ({ signal }) => {
+test("sends a browser round as a URL elicitation, when the client opts in, that only the member's Form can accept", async ({ signal }) => {
   await Effect.runPromise(
     Effect.gen(function* () {
       const http = yield* TestHTTP.make((_request, response) => response.writeHead(200).end("approved fixture value"))
@@ -289,7 +289,19 @@ test("sends a browser round to a URL-capable client as a URL elicitation that on
       )
       const consents: Array<"decline" | "accept"> = []
       const requests: Array<{ message: string; url: string }> = []
+      // Advertising elicitation.url alone is not enough: some clients advertise it but do not show it.
+      const advertised = yield* TestMCP.connect(app, workspace, {
+        capabilities: { elicitation: { url: {} } },
+        versionNegotiation: { mode: { pin: "2026-07-28" } },
+        configure: (client) => client.setRequestHandler("elicitation/create", async () => {
+          throw new Error("Expected no elicitation without the opt-in")
+        }),
+      })
+      const unopted = yield* Effect.tryPromise(() => advertised.callTool({ name: "fixture_http", arguments: {} }))
+      expect(unopted.structuredContent).toMatchObject({ status: "pending", mode: "browser" })
+
       const mcp = yield* TestMCP.connect(app, workspace, {
+        elicitation: "url",
         capabilities: { elicitation: { url: {} } },
         versionNegotiation: { mode: { pin: "2026-07-28" } },
         configure: (client) => client.setRequestHandler("elicitation/create", async (request) => {

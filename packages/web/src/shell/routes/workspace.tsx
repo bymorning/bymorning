@@ -28,6 +28,7 @@ import { useWorkspaceInventory, WorkspaceInventoryScope, WorkspaceScope } from "
 import { createHomeCommands } from "../commands/registry/home"
 import { createWorkspaceCommands } from "../commands/registry/workspace"
 import { SessionGate, SessionGateProvider, useSessionGate } from "../session-gate"
+import { loginPath } from "../../utils/login-path"
 
 const identityContext = createContext<string>()
 
@@ -68,7 +69,7 @@ function WorkspaceDiscovery(props: ParentProps): JSX.Element {
       ([isUnauthorized, pathname, error]) => {
         // Once the session gate has taken the screen, it owns the sign-in affordance.
         if (gate.ended() !== undefined) return
-        if (isUnauthorized) return navigate("/login", { replace: true })
+        if (isUnauthorized) return navigate(loginPath(location), { replace: true })
         if (error || pathname !== "/") return
         const workspace = untrack(() => list.data)?.[0]
         if (workspace) navigate(`/w/${workspace.id}`, { replace: true })

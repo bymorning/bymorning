@@ -1,3 +1,4 @@
+import { useLocation } from "@solidjs/router"
 import { Show, createEffect, createSignal, onCleanup, onMount, type JSX, type ParentProps } from "solid-js"
 
 import { useSDK } from "../context/sdk"
@@ -6,6 +7,7 @@ import { useOptionalDialog } from "../context/dialog"
 import { Button } from "../ui/components/button"
 import { Icon } from "../ui/components/icon"
 import { Wordmark } from "../ui/components/wordmark"
+import { loginPath } from "../utils/login-path"
 import "./session-gate.css"
 
 /** Why authenticated content was taken down: client-observed inactivity or a server refusal. */
@@ -120,6 +122,7 @@ export const useSessionGate = Object.assign(useSessionGateBase, { optional: useS
  * beneath is inert and fully covered (3.1.10 pattern-hiding display).
  */
 function SessionEnded(props: { readonly reason: Ended }): JSX.Element {
+  const location = useLocation()
   let action: HTMLAnchorElement | undefined
   onMount(() => action?.focus())
   return (
@@ -146,7 +149,7 @@ function SessionEnded(props: { readonly reason: Ended }): JSX.Element {
             : "Your session has expired or was signed out elsewhere. Sign in again to continue."}
         </p>
         <div data-slot="session-gate-actions">
-          <Button as="a" variant="primary" size="large" href="/login" target="_self" ref={action}>
+          <Button as="a" variant="primary" size="large" href={loginPath(location)} target="_self" ref={action}>
             Sign in again
           </Button>
         </div>

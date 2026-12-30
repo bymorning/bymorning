@@ -37,6 +37,8 @@ export const handle = Effect.fn("ToolGateway.handle")(function* (request: HttpSe
     const wrappedOutputs = new Set<string>()
     const elicitation = new URL(webRequest.url).searchParams.get("elicitation")
     const override = elicitation === "model" || elicitation === "browser" ? elicitation : undefined
+    // Opt-in: some clients advertise elicitation.url but do not show URL elicitations to their user.
+    const browserAsURL = elicitation === "url"
     const state = createRequestStateCodec<{
       readonly id: string
       readonly tool: string
@@ -135,10 +137,10 @@ export const handle = Effect.fn("ToolGateway.handle")(function* (request: HttpSe
         ).pipe(
           Effect.flatMap((outcome): Effect.Effect<any, Tool.Error | Member.RequestError | Member.NotFoundError> => {
             if (outcome.status === "pending") {
-              // A browser round goes to the client as a URL elicitation when it can show one, so the client,
-              // not the model, puts the link in front of the member.
+              // With ?elicitation=url a browser round goes to the client as a URL elicitation when it can show
+              // one, so the client, not the model, puts the link in front of the member.
               const browserURL =
-                outcome.mode === "browser" && override === undefined && capabilities(context).url
+                outcome.mode === "browser" && browserAsURL && capabilities(context).url
                   ? new URL(outcome.url!, webRequest.url).toString()
                   : undefined
               // A retry that comes back still waiting has already shown the link: the model resumes from here.

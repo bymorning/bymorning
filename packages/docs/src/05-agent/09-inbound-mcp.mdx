@@ -84,8 +84,8 @@ ByMorning selects native MCP elicitation per request when the client advertises 
 
 When a request cannot go to the client as a native form, ByMorning asks in an authenticated browser Form. Approvals with `web`, and with `client` when the client has no form support, also use it.
 
-- A client that advertises `elicitation.url` receives the Form link as a URL elicitation. The client shows the link to its user and opens it with their consent. If the user refuses, the client declines, ByMorning cancels the Form, and the request is declined. When the user accepts, the client retries the call, which waits for the member's reply in the Form.
-- Other clients receive a pending `tools/call` result. Its text tells the model to give the user the link, that it cannot answer for them, and to call `mcp_resume` with the continuation when the user is done:
+- With `/mcp?elicitation=url`, a client that advertises `elicitation.url` receives the Form link as a URL elicitation. The client shows the link to its user and opens it with their consent. This is opt-in because some clients advertise `elicitation.url` but do not show URL elicitations. If the user refuses, the client declines, ByMorning cancels the Form, and the request is declined. When the user accepts, the client retries the call, which waits for the member's reply in the Form.
+- Otherwise the client receives a pending `tools/call` result. Its text tells the model to give the user the link, that it cannot answer for them, and to call `mcp_resume` with the continuation when the user is done:
 
 ```json
 {

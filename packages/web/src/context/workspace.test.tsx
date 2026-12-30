@@ -175,4 +175,31 @@ describe("WorkspaceProvider", () => {
     await waitFor(() => expect(history.get()).toBe("/login"))
     expect(screen.getByText("Login")).toBeInTheDocument()
   })
+
+  it("sends an unauthorized deep link to Login with the page to return to", async () => {
+    const history = createMemoryHistory()
+    history.set({ value: "/w/wrk_1/form/frm_1" })
+    const client = ByMorning.make({ baseUrl: "http://localhost" })
+    vi.spyOn(ByMorning, "make").mockReturnValue({
+      ...client,
+      workspace: {
+        ...client.workspace,
+        list: vi.fn().mockRejectedValue({ _tag: "UnauthorizedError", message: "Unauthorized" }),
+      },
+    })
+
+    render(() => (
+      <SDKProvider>
+        <MemoryRouter history={history}>
+          <Route path="/login" component={() => <p>Login</p>} />
+          <Route component={WorkspaceProvider}>
+            <Route path="/w/:workspace/form/:formID" />
+          </Route>
+        </MemoryRouter>
+      </SDKProvider>
+    ))
+
+    await waitFor(() => expect(history.get()).toBe(`/login?redirect=${encodeURIComponent("/w/wrk_1/form/frm_1")}`))
+    expect(screen.getByText("Login")).toBeInTheDocument()
+  })
 })
