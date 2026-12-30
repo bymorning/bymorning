@@ -223,6 +223,11 @@ application carries the version from the root `package.json`
 
 ### Fixed
 
+- A remote MCP server whose authorization server advertises RFC 9207 (`authorization_response_iss_parameter_supported`),
+  such as Google's, can be connected. The Integration callback now keeps the `iss` parameter and the token exchange
+  checks it; before, the MCP SDK refused every authorization code because the issuer was missing, and the member saw
+  only "Authentication failed". Error callbacks are checked the same way. A refused issuer fails the attempt with a
+  fixed message, never the issuer or error text the callback carried. Tested as `SEC-MCP-07` and `SEC-MCP-08`.
 - Removing an MCP server from the Integrations page or the server's page asks for confirmation again. The confirmation
   opened from the server's menu closed as soon as the menu finished closing, so the server could not be removed there.
 - The Outbound MCP documentation's AWS SigV4 example puts the server under `mcp.servers`. It put the server directly

@@ -398,6 +398,7 @@ export const authHandler = (
             ...(query.code === undefined ? {} : { code: query.code }),
             ...(query.error === undefined ? {} : { error: query.error }),
             ...(query.error_description === undefined ? {} : { errorDescription: query.error_description }),
+            ...(query.iss === undefined ? {} : { iss: query.iss }),
           })
           if (!delivered) return HttpServerResponse.empty({ status: 503, headers: { "cache-control": "no-store" } })
           return redirect(new URL("/auth/integration/callback/complete", appOrigin), 303)

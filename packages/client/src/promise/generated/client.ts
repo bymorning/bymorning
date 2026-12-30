@@ -708,6 +708,7 @@ export function make(options: ClientOptions) {
                 ...(input?.["error_description"] === undefined
                   ? {}
                   : { error_description: input?.["error_description"] }),
+                ...(input?.["iss"] === undefined ? {} : { iss: input?.["iss"] }),
               },
               successStatus: 303,
               empty: true,
