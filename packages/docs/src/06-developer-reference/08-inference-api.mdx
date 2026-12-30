@@ -103,6 +103,19 @@ curl -X POST "https://<gateway>/inference/anthropic/v1/messages" \
   }'
 ```
 
+#### Web search for Claude on Bedrock
+
+Amazon Bedrock does not run Claude's `web_search` server tool. When a Claude Model is served by Bedrock with the `invoke` [transport](/configure/models#bedrock), the Gateway runs the tool itself with the caller's [web search](/configure/integrations#search). The model gets a client tool of the same name. Each search goes to the caller's default web search provider, as for the `websearch` Tool in a Session. The reply has the blocks Anthropic returns for the server tool (`server_tool_use`, `web_search_tool_result`, and `usage.server_tool_use.web_search_requests`), so Claude Code and Claude Desktop need no change.
+
+- Only user callers, such as Claude Code signed in with OAuth, get web search. For a Service Account key, or when web search is off or has no provider, the tool is removed and named in `x-bymorning-dropped-fields`.
+- A search runs only when the Workspace `permissions` allow the `websearch` action for the query. A rule that asks or denies gives the model an `unavailable` error result, because a Gateway caller cannot answer a prompt. See [Permissions](/configure/permissions).
+- `max_uses`, `allowed_domains` and `blocked_domains` apply. Providers take no location, so `user_location` is removed and named. Queries over 400 characters get a `query_too_long` error result. At most 3 searches of one reply run at a time.
+- A turn makes at most 5 Bedrock calls, then ends with `stop_reason: "pause_turn"`. Claude clients send the turn again to continue.
+- Each Bedrock call of the turn is its own invocation: it has its own request ID and usage row, passes Spend Limit and Workspace Plugin admission on its own, and reports its own usage to Plugins. `x-bymorning-request-id` names the first call. If a later call is refused, a streamed reply ends with an `error` event.
+- The search provider's own cost is not counted against Spend Limits, as for the `websearch` Tool in a Session.
+- Each `web_search_result` carries its URL, title, age and text in `encrypted_content`, signed with a key derived from the installation's `WEB_COOKIE_KEY`. The content is signed, not encrypted. When a conversation is sent again, the Gateway reads only results it signed. Any other `web_search_tool_result` is refused with `400`. This includes results from the Anthropic API and results signed before `WEB_COOKIE_KEY` was rotated. Start a new conversation in that case.
+- With the `mantle` transport, a request that sends `server_tool_use` or `web_search_tool_result` blocks for web search is refused with `400`.
+
 ### Count tokens
 
 `POST /inference/anthropic/v1/messages/count_tokens`
@@ -181,7 +194,7 @@ Errors the Gateway generates use the protocol you called: OpenAI `{ error: { mes
 
 | Status | Meaning |
 | --- | --- |
-| `400` | Invalid JSON body or missing Model |
+| `400` | Invalid JSON body, missing Model, or resent web search results the Gateway cannot read ([web search for Claude on Bedrock](#web-search-for-claude-on-bedrock)) |
 | `401` | Missing or invalid credential |
 | `403` | Model denied by the Workspace allow-list or a Workspace Plugin |
 | `404` | `model_not_found`: unknown Model, an Auto name no rule matches, no active and executable Provider serves it for the protocol, or routing failed |

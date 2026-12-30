@@ -1,5 +1,6 @@
 export * as LLMGateway from "./llm-gateway.js"
 export * as Lease from "./llm-gateway/lease.js"
+export { Search } from "./llm-gateway/search.js"
 export { StreamError, UnavailableError } from "./llm-gateway/failure.js"
 
 import { Provider as ProviderSchema } from "@bymorning/schema/provider"
@@ -9,7 +10,7 @@ import { Message } from "@opencode/ai"
 import type { Workspace } from "@bymorning/schema/workspace"
 import { makeGlobalNode } from "@bymorning/util/effect/app-node"
 import { LayerNodePlatform } from "@bymorning/util/effect/app-node-platform"
-import { Context, Effect, Exit, Layer, Option, Scope, Stream } from "effect"
+import { Context, Effect, Exit, Layer, Option, type Redacted, Scope, Stream } from "effect"
 import { SecureRandom } from "effect/crypto"
 import { Headers, HttpClient, HttpServerRequest } from "effect/http"
 import { Plugin } from "@bymorning/core/plugin"
@@ -20,6 +21,7 @@ import { Limiter } from "@bymorning/core/limiter"
 import { Routing } from "@bymorning/core/routing"
 import { Catalog } from "./llm-gateway/catalog.js"
 import { Exchange } from "./llm-gateway/exchange.js"
+import { ServerSearch } from "./llm-gateway/server-search.js"
 import {
   DeniedError,
   modelFailure,
@@ -29,6 +31,7 @@ import {
   UnavailableError,
 } from "./llm-gateway/failure.js"
 import { Lease } from "./llm-gateway/lease.js"
+import type { Search } from "./llm-gateway/search.js"
 import { adapters, reparse, type Rendered } from "./llm-gateway/protocol.js"
 import { jsonHeaders } from "./llm-gateway/protocol/body.js"
 import { Translation } from "./llm-gateway/translation/input.js"
@@ -64,6 +67,16 @@ export interface InvokeInput extends ListInput {
   readonly reserve?: (
     estimate?: number,
   ) => Effect.Effect<{ readonly settle: (amount: number) => Effect.Effect<void, unknown> }, unknown, Scope.Scope>
+  /**
+   * Claude's `web_search` tool on Bedrock. `key` verifies resent search results; absent, a request
+   * resending them is refused. `member` is the caller's member web search, acquired only for a
+   * Claude-on-Bedrock request that sends the tool; absent, or without `reserve` for the follow-up
+   * calls, the tool is dropped.
+   */
+  readonly webSearch?: {
+    readonly key: Redacted.Redacted<Uint8Array>
+    readonly member?: Effect.Effect<Search.Member | undefined, never, Scope.Scope>
+  }
 }
 
 /**
@@ -362,22 +375,24 @@ export const layer = Layer.effect(
             const requestID = yield* crypto.uuidV4().pipe(
               Effect.mapError(() => new UnavailableError({ reason: "Request ID unavailable" })),
             )
-            const invocation = yield* hooks
-              .open({
-                domain: "gateway",
-                event: Object.freeze({
-                  id: requestID,
-                  workspaceID: input.workspaceID,
-                  model: Object.freeze({
-                    provider: resolved.execution.selection.info.provider,
-                    id: resolved.execution.selection.info.id,
+            const open = (id: string) =>
+              hooks
+                .open({
+                  domain: "gateway",
+                  event: Object.freeze({
+                    id,
+                    workspaceID: input.workspaceID,
+                    model: Object.freeze({
+                      provider: resolved.execution.selection.info.provider,
+                      id: resolved.execution.selection.info.id,
+                    }),
+                    publicModel: resolved.entry.id,
+                    stream: request.stream,
+                    protocol: request.protocol,
                   }),
-                  publicModel: resolved.entry.id,
-                  stream: request.stream,
-                  protocol: request.protocol,
-                }),
-              })
-              .pipe(Effect.mapError(modelFailure))
+                })
+                .pipe(Effect.mapError(modelFailure))
+            const invocation = yield* open(requestID)
             // Only bedrock-runtime calls (InvokeModel and Converse) take request metadata, so only they read the email.
             const attributed =
               target.type === "bedrock"
@@ -402,6 +417,34 @@ export const layer = Layer.effect(
                   })
                 : {},
             }
+            const webSearch =
+              target.type === "bedrock" && target.transport === "invoke" && input.webSearch !== undefined
+                ? {
+                    key: input.webSearch.key,
+                    turn: yield* searcher(request.body, input, (reserve) =>
+                      // Each follow-up Bedrock call is admitted as its own invocation, as a Routing judge call is.
+                      Effect.gen(function* () {
+                        const reservation = yield* reserve().pipe(
+                          Effect.mapError(() => new DeniedError({ reason: "budget" })),
+                        )
+                        const id = yield* crypto.uuidV4().pipe(
+                          Effect.mapError(() => new UnavailableError({ reason: "Request ID unavailable" })),
+                        )
+                        return {
+                          requestID: id,
+                          invocation: yield* open(id),
+                          settle: (amount: number) => reservation.settle(amount).pipe(Effect.orDie),
+                          metadata: Provider.BedrockMetadata.make({
+                            requestID: id,
+                            workspaceID: input.workspaceID,
+                            principal: input.principal,
+                            email: input.email === undefined ? undefined : yield* input.email,
+                          }),
+                        }
+                      }),
+                    ),
+                  }
+                : undefined
             const exchangeCall =
               target.type === "native"
                 ? exchange.invoke({ ...exchangeInput, destination: target.destination })
@@ -411,6 +454,7 @@ export const layer = Layer.effect(
                       destination: target.destination,
                       transport: target.transport,
                       mantle: target.mantle,
+                      webSearch,
                     })
                   : exchange.translate({ ...exchangeInput, canonical: target.canonical, destination: target.destination })
             const exchanged = yield* exchangeCall
@@ -454,6 +498,24 @@ export const node = makeGlobalNode({
   service: Service,
   layer,
   deps: [Lease.node, LayerNodePlatform.httpClient, LayerNodePlatform.crypto, KV.node, Limiter.node],
+})
+
+type Reserve = NonNullable<InvokeInput["reserve"]>
+
+/** The turn's web search for a Claude-on-Bedrock request, when the caller sent the tool and can search. */
+const searcher = Effect.fn("LLMGateway.searcher")(function* <E>(
+  body: Readonly<Record<string, unknown>>,
+  input: InvokeInput,
+  attempt: (reserve: Reserve) => Effect.Effect<Exchange.FollowUp, E, Scope.Scope>,
+) {
+  const request = ServerSearch.read(body)
+  const reserve = input.reserve
+  const acquire = input.webSearch?.member
+  if (request === undefined || acquire === undefined || reserve === undefined) return undefined
+  const member = yield* acquire
+  if (member === undefined) return undefined
+  const searcher = yield* ServerSearch.searcher(request, member)
+  return searcher === undefined ? undefined : { searcher, attempt: attempt(reserve) }
 })
 
 const json = (rendered: Rendered): Reply => ({

@@ -54,6 +54,9 @@ import type { Days } from "@bymorning/schema/usage"
 import { ToolUsageSchema } from "@bymorning/schema/tool-usage"
 import { Workspace } from "@bymorning/schema/workspace"
 import { Credential } from "@bymorning/core/credential"
+import { ServiceAccount } from "@bymorning/core/service-account"
+import { ApiKey } from "@bymorning/schema/api-key"
+import type { ServiceAccount as ServiceAccountSchema } from "@bymorning/schema/service-account"
 import { makeGlobalNode, makeWorkspaceNode } from "@bymorning/util/effect/app-node"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
 import { DateTime, Deferred, Effect, Layer, ManagedRuntime, Redacted, Schema, Stream } from "effect"
@@ -1098,6 +1101,25 @@ const oauthNode = makeGlobalNode({
     } as unknown as OAuth.Interface),
   ),
 })
+/** Verifies only `bm_service`, as a Key of one Service Account in the test Workspace. */
+const serviceAccountNode = makeGlobalNode({
+  service: ServiceAccount.Service,
+  deps: [],
+  layer: Layer.succeed(ServiceAccount.Service, {
+    key: {
+      verify: (secret: string) =>
+        Effect.succeed(
+          secret === "bm_service"
+            ? {
+                workspaceID: actor.properties.workspaceID,
+                account: { id: "sva_routes" as ServiceAccountSchema.ID },
+                keyID: ApiKey.ID.make("apk_routes"),
+              }
+            : undefined,
+        ),
+    },
+  } as unknown as ServiceAccount.Interface),
+})
 const llmLeaseNode = makeGlobalNode({
   service: LLMGateway.Lease.Service,
   deps: [],
@@ -1145,6 +1167,7 @@ const cookieNode = makeGlobalNode({
               ? expiredAttempt
               : loginSession,
         ),
+      derive: () => Redacted.make(new Uint8Array(32)),
     }),
   ),
 })
@@ -1225,6 +1248,7 @@ const withServer = async (
       Auth.node.replace(authNode),
       AuthProvider.node.replace(authProviderNode),
       Installation.node.replace(installationNode),
+      ServiceAccount.node.replace(serviceAccountNode),
       OAuth.node.replace(oauthNode),
       Budget.node.replace(
         Layer.succeed(
@@ -1631,6 +1655,32 @@ describe("HTTP authentication admission", () => {
       })
       expect(completion.status).toBe(200)
       expect(budgetReserves).toBe(1)
+    }))
+
+  it("[SEC-GWSEARCH-01] gives only a user caller its member web search, and every caller the result key", () =>
+    withServer(async (baseURL) => {
+      const seen: Array<{ readonly key: boolean; readonly member: boolean }> = []
+      gatewayInvoke = (input) =>
+        Effect.sync(() => {
+          seen.push({ key: input.webSearch?.key !== undefined, member: input.webSearch?.member !== undefined })
+          return gatewayReply()
+        })
+      try {
+        for (const token of ["valid", "bm_service"]) {
+          const response = await fetch(`${baseURL}/inference/anthropic/v1/messages`, {
+            method: "POST",
+            headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+            body: JSON.stringify({ model: "public-model", max_tokens: 1, messages: [] }),
+          })
+          expect(response.status).toBe(200)
+        }
+        expect(seen).toEqual([
+          { key: true, member: true },
+          { key: true, member: false },
+        ])
+      } finally {
+        gatewayInvoke = () => Effect.succeed(gatewayReply())
+      }
     }))
 
   it("refuses an exhausted Spend Limit as a native 429 with retry-after", () =>

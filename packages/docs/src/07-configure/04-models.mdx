@@ -226,6 +226,8 @@ The email is personal data. Bedrock writes it to the invocation log of the AWS a
 
 Token counts (`/inference/anthropic/v1/messages/count_tokens`) take the same endpoint. On `mantle` they go to Mantle's token count. On `invoke` they go to Bedrock CountTokens, which counts only some Claude Models in each Region; the Gateway answers `404` for the others, and Claude Code estimates instead.
 
+With `invoke`, the Gateway runs Claude's `web_search` server tool itself, with the caller's [web search](/configure/integrations#search) provider. See [web search for Claude on Bedrock](/developer-reference/inference-api#web-search-for-claude-on-bedrock).
+
 The rest of this section applies to translated requests: every other request format, and Models other than Claude.
 
 - Unsupported request features return an explicit error.

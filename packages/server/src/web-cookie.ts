@@ -4,7 +4,7 @@ import { NodeCrypto } from "@effect/platform-node"
 import { Auth } from "@bymorning/schema/auth"
 import { Config, Context, Duration, Effect, Layer, Redacted, Schema } from "effect"
 import { SecureRandom } from "effect/crypto"
-import { createCipheriv, createDecipheriv } from "node:crypto"
+import { createCipheriv, createDecipheriv, hkdfSync } from "node:crypto"
 import { makeGlobalNode, tags } from "@bymorning/util/effect/app-node"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
 
@@ -53,6 +53,11 @@ export class CookieError extends Schema.TaggedError<CookieError>()("WebCookie.Co
 export interface Interface {
   readonly encrypt: (payload: Payload) => Effect.Effect<Value, CookieError>
   readonly decrypt: (value: Value) => Effect.Effect<Payload, CookieError>
+  /**
+   * A 32-byte key for another purpose, derived from the cookie key with HKDF-SHA256 and the
+   * purpose as its label. Rotating the cookie key rotates every derived key.
+   */
+  readonly derive: (purpose: string) => Redacted.Redacted<Uint8Array>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@bymorning/server/WebCookie") {}
@@ -144,7 +149,10 @@ const layerWith = (key: Key): Layer.Layer<Service, ConfigError, SecureRandom.Sec
         )(plaintext).pipe(Effect.mapError(() => fail("decrypt")))
       })
 
-      return Service.of({ encrypt, decrypt })
+      const derive = (purpose: string) =>
+        Redacted.make(new Uint8Array(hkdfSync("sha256", keyBytes, new Uint8Array(0), `bymorning/${purpose}`, 32)))
+
+      return Service.of({ encrypt, decrypt, derive })
     }),
   )
 

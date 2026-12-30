@@ -3,7 +3,7 @@ import { AI, ai } from "@opencode/ai/effect"
 import { Tokens } from "@bymorning/schema/usage"
 import type { Principal } from "@bymorning/schema/usage"
 import type { Workspace } from "@bymorning/schema/workspace"
-import { Context, Effect, Layer, Option, Redacted, Schema, type Scope, Stream } from "effect"
+import { Context, Effect, Layer, Option, Redacted, Schema, Scope, Stream } from "effect"
 import { Sse } from "./sse.js"
 import { Headers, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http"
 import { ModelResolver } from "@bymorning/core/model-resolver"
@@ -11,18 +11,12 @@ import { Catalog as CoreCatalog } from "@bymorning/core/catalog"
 import { Provider } from "@bymorning/core/provider"
 import { Usage } from "@bymorning/core/usage"
 import type { Reply } from "../llm-gateway.js"
-import {
-  modelFailure,
-  StreamError,
-  UnavailableError,
-  UpstreamError,
-  type DeniedError,
-  type InputError,
-} from "./failure.js"
+import { type DeniedError, InputError, modelFailure, StreamError, UnavailableError, UpstreamError } from "./failure.js"
 import { adapters } from "./protocol.js"
 import type { Plugin } from "@bymorning/core/plugin"
 import { RequestExecutor } from "@opencode/ai/route"
 import { Bedrock } from "./bedrock.js"
+import { ServerSearch } from "./server-search.js"
 import { Translation } from "./translation/exchange.js"
 import { Output } from "./translation/output.js"
 import { Message } from "@opencode/ai"
@@ -59,6 +53,17 @@ export interface BedrockInput extends Omit<Input, "destination"> {
   readonly transport: ModelResolver.ClaudeTransport
   /** Bedrock Mantle origin in the destination's Region. */
   readonly mantle: string
+  /** Claude's `web_search` tool, run by the Gateway on the `invoke` transport. */
+  readonly webSearch?: {
+    /** Signs the results the Gateway returns and verifies resent ones. Absent, resent results are refused. */
+    readonly key: ServerSearch.Key
+    /** The turn's searches. Absent, the tool is dropped. */
+    readonly turn?: {
+      readonly searcher: ServerSearch.Searcher
+      /** Admit one follow-up Bedrock call of the turn as its own invocation. */
+      readonly attempt: Effect.Effect<FollowUp, DeniedError | UnavailableError, Scope.Scope>
+    }
+  }
 }
 
 /** One Anthropic Messages token count. No inference runs, so nothing is recorded or settled. */
@@ -76,6 +81,15 @@ export interface CountInput {
     | { readonly type: "native"; readonly destination: ModelResolver.Native }
   readonly endpointID: string
   readonly requestID: string
+}
+
+/** One follow-up Bedrock call of a web search turn, admitted on its own. */
+export interface FollowUp {
+  readonly requestID: string
+  readonly invocation: Plugin.Hooks.Invocation
+  readonly settle: (amount: number) => Effect.Effect<void>
+  /** Bedrock request metadata for the follow-up call, naming its own request ID. */
+  readonly metadata: Readonly<Record<string, string>>
 }
 
 /** One Routing judge inference: a short, tool-free, non-streamed completion. */
@@ -101,7 +115,7 @@ export interface Interface {
   ) => Effect.Effect<Reply, UpstreamError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
   readonly bedrock: (
     input: BedrockInput,
-  ) => Effect.Effect<Reply, UpstreamError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
+  ) => Effect.Effect<Reply, UpstreamError | InputError | DeniedError | UnavailableError, Usage.Service | Scope.Scope>
   /** Count the input tokens of one request, or undefined when the Provider cannot count this Model. */
   readonly count: (input: CountInput) => Effect.Effect<Reply | undefined, UpstreamError | UnavailableError>
 }
@@ -153,7 +167,13 @@ export const layer = Layer.effect(
         const usage = yield* Usage.Service
         const runtime = yield* Effect.context<Usage.Service>()
         const model = input.destination.selection.info
+        const messages = Array.isArray(input.request.body.messages) ? input.request.body.messages : undefined
         if (input.transport === "mantle") {
+          // Mantle runs no server tools, and only the `invoke` path converts the Gateway's own search results.
+          if (messages !== undefined && ServerSearch.resent(messages))
+            return yield* new InputError({
+              reason: "Web search results in messages are not supported with the Amazon Bedrock mantle transport",
+            })
           // Mantle answers "model does not exist" for system inference profile IDs; it takes the foundation model.
           const upstreamModel = CoreCatalog.bedrockFoundation(model.apiID)
           const request = HttpClientRequest.post(`${input.mantle.replace(/\/$/, "")}${ModelResolver.mantlePath}`).pipe(
@@ -177,28 +197,68 @@ export const layer = Layer.effect(
         }
         const baseURL = input.destination.runtimeModel.route.endpoint.baseURL
         if (baseURL === undefined) return yield* new UnavailableError({ reason: "Provider execution unavailable" })
-        const prepared = Bedrock.prepare(input.request.body, input.headers["anthropic-beta"])
-        const request = HttpClientRequest.post(Bedrock.url(baseURL, model.apiID, input.request.stream)).pipe(
-          HttpClientRequest.setHeaders({
-            accept: input.request.stream ? "application/vnd.amazon.eventstream" : "application/json",
-            // Signed with the request, as Bedrock requires.
-            [Provider.BedrockMetadata.header]: JSON.stringify(input.metadata),
-          }),
-          HttpClientRequest.bodyUint8Array(new TextEncoder().encode(JSON.stringify(prepared.body)), "application/json"),
-        )
-        const upstream = yield* input.destination
-          .authentication(request, (signed) => http.execute(signed))
-          .pipe(Effect.mapError((cause) => new UpstreamError({ phase: "connect", cause })))
+        const key = input.webSearch?.key
+        const turn = input.webSearch?.turn
+        // Resent web search blocks become tool calls and results, which Bedrock reads, whether or not search runs now.
+        const converted = messages === undefined ? undefined : ServerSearch.history(messages, key)
+        if (messages !== undefined && converted === undefined)
+          return yield* new InputError({ reason: "Web search results in messages failed verification" })
+        const caller = converted === undefined ? input.request.body : { ...input.request.body, messages: converted }
+        const searching = turn === undefined ? undefined : ServerSearch.prepare(caller, turn.searcher.request)
+        const prepared = Bedrock.prepare(searching?.body ?? caller, input.headers["anthropic-beta"])
+        const dropped = [...(searching?.dropped ?? []), ...prepared.dropped]
+        // Each Bedrock call of a web search turn sends the request metadata of its own invocation.
+        const metadata = new Map([[input.requestID, input.metadata]])
+        const call = (body: Record<string, unknown>, stream: boolean, requestID = input.requestID) =>
+          input.destination
+            .authentication(
+              HttpClientRequest.post(Bedrock.url(baseURL, model.apiID, stream)).pipe(
+                HttpClientRequest.setHeaders({
+                  accept: stream ? "application/vnd.amazon.eventstream" : "application/json",
+                  // Signed with the request, as Bedrock requires.
+                  [Provider.BedrockMetadata.header]: JSON.stringify(metadata.get(requestID) ?? {}),
+                }),
+                HttpClientRequest.bodyUint8Array(new TextEncoder().encode(JSON.stringify(body)), "application/json"),
+              ),
+              (signed) => http.execute(signed),
+            )
+            .pipe(Effect.mapError((cause) => new UpstreamError({ phase: "connect", cause })))
+        const replyHeaders = (status: number) =>
+          Headers.fromInput({
+            "content-type":
+              input.request.stream && status >= 200 && status < 300 ? "text/event-stream" : "application/json",
+            "cache-control": "no-store",
+            "x-bymorning-endpoint-id": input.endpointID,
+            "x-bymorning-upstream-model-id": model.apiID,
+            "x-bymorning-request-id": input.requestID,
+            ...(dropped.length > 0 ? { [Bedrock.droppedHeader]: dropped.join(", ") } : {}),
+          })
+        if (turn !== undefined && key !== undefined) {
+          const scope = yield* Scope.Scope
+          return yield* ServerSearch.loop({
+            searcher: turn.searcher,
+            stream: input.request.stream,
+            key,
+            body: prepared.body,
+            headers: replyHeaders,
+            call,
+            // The caller's invocation is the first call. Each follow-up is its own invocation, with its own
+            // request ID, admission, Usage record and settlement.
+            admit: (iteration) =>
+              iteration === 0
+                ? Effect.succeed({ requestID: input.requestID, record: recorder(usage, input, model) })
+                : turn.attempt.pipe(
+                    Scope.provide(scope),
+                    Effect.map((follow) => {
+                      metadata.set(follow.requestID, follow.metadata)
+                      return { requestID: follow.requestID, record: recorder(usage, { ...input, ...follow }, model) }
+                    }),
+                  ),
+          })
+        }
+        const upstream = yield* call(prepared.body, input.request.stream)
         const status = upstream.status
-        const headers = Headers.fromInput({
-          "content-type":
-            input.request.stream && status >= 200 && status < 300 ? "text/event-stream" : "application/json",
-          "cache-control": "no-store",
-          "x-bymorning-endpoint-id": input.endpointID,
-          "x-bymorning-upstream-model-id": model.apiID,
-          "x-bymorning-request-id": input.requestID,
-          ...(prepared.dropped.length > 0 ? { [Bedrock.droppedHeader]: prepared.dropped.join(", ") } : {}),
-        })
+        const headers = replyHeaders(status)
         const text = (bytes: string) => new TextEncoder().encode(bytes)
         if (status < 200 || status >= 300) {
           const reply = yield* upstream.text.pipe(

@@ -93,6 +93,7 @@ import { AuditPrune } from "./application/audit-prune.js"
 import { TaskScheduler } from "./application/scheduler.js"
 import { WorkspaceMapGraph } from "./workspace-map/graph.js"
 import { ToolGatewayRuntime } from "./tool-gateway-runtime.js"
+import { LLMGatewaySearch } from "./llm-gateway-search.js"
 
 export interface Config {
   readonly configuration?: readonly ConfigSchema.Entry[]
@@ -263,6 +264,7 @@ export const process = <EDatabase = never, EStorage = never, EIdentity = never, 
   )
   const workspaces = WorkspaceMap.node(workspaceRuntime)
   const toolRuntime = ToolGatewayRuntime.node(workspaces)
+  const llmSearch = LLMGatewaySearch.node(workspaces, cookie)
   const toolGateway = makeGlobalNode({
     service: ToolGateway.Service,
     layer: ToolGateway.layer,
@@ -289,6 +291,7 @@ export const process = <EDatabase = never, EStorage = never, EIdentity = never, 
     llmGateway,
     toolGateway,
     toolRuntime,
+    llmSearch,
     cookiePolicy: config.cookiePolicy,
     // Invitations admit the same domains a sign-in can complete with: enabled
     // Auth Providers always, plus the Local Login domains only when Local Login

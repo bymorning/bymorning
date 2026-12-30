@@ -81,6 +81,16 @@ application carries the version from the root `package.json`
   Claude Models that CountTokens cannot count answer 404, and Claude Code estimates as before. Amazon Bedrock
   deployments need `bedrock-mantle:CountTokens` on the Mantle project, or `bedrock:CountTokens` on the
   foundation-model ARN; the AWS installer and the SST stack now grant both.
+- Claude's `web_search` server tool works for Claude on Amazon Bedrock with the `invoke` transport (#112). Bedrock
+  does not run it, so the Gateway gives the model a tool of the same name, runs each call through the caller's own
+  web search provider, and returns the blocks Anthropic returns for the server tool. Claude Code and Claude Desktop
+  need no change. Only user callers get it. A search runs only when the Workspace `permissions` allow `websearch`
+  for the query, and `max_uses`, `allowed_domains` and `blocked_domains` apply. At most 3 searches of one reply run
+  at a time. Each Bedrock call of the turn is its own invocation, with its own request ID, usage row, Spend Limit and
+  Plugin admission. A turn makes at most 5 calls, then ends with `pause_turn`. Results are signed with a key derived
+  from `WEB_COOKIE_KEY`, and resent results the Gateway did not sign are refused with `400`, as are resent web search
+  blocks on the `mantle` transport. Without web search the tool is still removed and named in
+  `x-bymorning-dropped-fields`.
 - The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
   `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
   section. The effective allowlist is the intersection of both. Providers outside it are hidden from
