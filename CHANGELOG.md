@@ -246,6 +246,18 @@ application carries the version from the root `package.json`
 - DOMPurify is 3.5.0 everywhere, including under `mermaid` and `blume`. The 3.5.0 bumps in `packages/web` and
   `packages/session-ui` had no effect: the root override added for the 1.3.1 advisories still pinned 3.4.17, and
   `bun.lock` kept it. The override and the lockfile now name 3.5.0.
+- Every Critical and High advisory in the source scan is fixed or has an OpenVEX statement. Scanned with grype 0.119.0,
+  `bun.lock` goes from 3 Critical and 38 High matches to none Critical and 30 High, each with a statement. Root
+  overrides move `cross-spawn` 7.0.6 to 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh: Windows
+  only, and used only by the MCP stdio transport, which the Gateway does not bundle), `es-toolkit` 1.50.0 to 1.54.0
+  under `mermaid` (GHSA-mc5p-3gj7-h877), `ws` 8.21.1 to 8.23.1 under `jsdom` (GHSA-37g9-w4hg-h9qr),
+  `http-cache-semantics` 4.2.0 to 4.3.0 (GHSA-f27v-pv5m-c5g6), and `tar` 7.5.22 to 7.5.24 (GHSA-ph3c-p786-j4rp). The
+  `vite` catalog range moves to 7.3.8, and the `vite` that `astro` and `vitest` use moves from 8.2.0 to 8.2.6
+  (GHSA-p4f5-76q4-ffq7, in the development server). The other 21 `tar` advisories and two in `domutils`
+  (GHSA-67qx-9g9r-35qr, GHSA-42h4-gpjh-8xhf) are fixed only in major versions that the packages depending on them do
+  not accept. Both come with the documentation site's build toolchain (`blume`) and neither is in either image: the
+  Gateway uses only the `htmlparser2` streaming parser, which does not call `domutils`. Their OpenVEX statements say
+  not affected.
 
 ## [1.3.4] — 2026-11-10
 
