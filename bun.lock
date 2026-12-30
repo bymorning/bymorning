@@ -35,6 +35,7 @@
         "@bymorning/plugin-code-interpreter-kubernetes": "workspace:*",
         "@bymorning/plugin-context7": "workspace:*",
         "@bymorning/plugin-google": "workspace:*",
+        "@bymorning/plugin-google-mcp": "workspace:*",
         "@bymorning/plugin-share": "workspace:*",
         "@bymorning/plugin-slack": "workspace:*",
         "@bymorning/plugin-websearch-agentcore": "workspace:*",
