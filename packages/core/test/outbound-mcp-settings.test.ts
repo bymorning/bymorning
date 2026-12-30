@@ -19,7 +19,7 @@ describe("OutboundMCPSettings", () => {
         update: () => Effect.die("unused"),
         put: (name, server) => Effect.sync(() => { writes.push([name, server]); return {} as never }),
         remove: () => Effect.die("unused"),
-        inbound: () => Effect.die("unused"),
+        configure: () => Effect.die("unused"),
       },
       plugin: Config.pluginUnavailable, entries: () => Effect.die("unused"), changes: () => Stream.never,
     }

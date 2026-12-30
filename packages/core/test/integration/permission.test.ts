@@ -124,7 +124,7 @@ const workspaceConfig = (rules: PermissionSchema.Ruleset) => {
         update: () => Effect.die("unused"),
         put: () => Effect.die("unused"),
         remove: () => Effect.die("unused"),
-        inbound: () => Effect.die("unused"),
+        configure: () => Effect.die("unused"),
       },
       plugin: Config.pluginUnavailable,
       entries: () => Effect.succeed([{ type: "document", info: value }]),

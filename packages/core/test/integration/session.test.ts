@@ -249,7 +249,7 @@ const config = Layer.succeed(
       update: () => Effect.die("unused"),
       put: () => Effect.die("unused"),
       remove: () => Effect.die("unused"),
-      inbound: () => Effect.die("unused"),
+      configure: () => Effect.die("unused"),
     },
     modelPolicy: {
       reconcile: () => Effect.die("unused"),
@@ -1353,7 +1353,7 @@ describe("PostgreSQL Session Workspace isolation", () => {
           update: () => Effect.die("unused"),
           put: () => Effect.die("unused"),
           remove: () => Effect.die("unused"),
-          inbound: () => Effect.die("unused"),
+          configure: () => Effect.die("unused"),
         },
         modelPolicy: {
           reconcile: () => Effect.die("unused"),

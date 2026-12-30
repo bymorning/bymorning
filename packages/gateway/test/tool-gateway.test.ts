@@ -744,7 +744,7 @@ const withGateway = <A, E>(
         update: () => Effect.die("unused"),
         put: () => Effect.die("unused"),
         remove: () => Effect.die("unused"),
-        inbound: () => Effect.die("unused"),
+        configure: () => Effect.die("unused"),
       },
       plugin: WorkspaceConfig.pluginUnavailable,
       update: () => Effect.die("unused"),

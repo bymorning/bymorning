@@ -23,7 +23,7 @@ import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/ap
 import { Actor } from "./actor.js"
 
 export class StorageError extends Schema.TaggedError<StorageError>()("Config.StorageError", {
-  operation: Schema.Literals(["provider.update", "mcp.update", "mcp.inbound", "model.put", "model.remove"]),
+  operation: Schema.Literals(["provider.update", "mcp.update", "mcp.configure", "model.put", "model.remove"]),
   message: Schema.String,
 }) {}
 
@@ -125,7 +125,7 @@ export interface Interface {
     readonly put: (name: string, server: ConfigMCP.Remote, actor: Actor.Info) => Effect.Effect<Config.Info, Actor.ForbiddenError>
     readonly remove: (name: string, actor: Actor.Info) => Effect.Effect<Config.Info, Actor.ForbiddenError>
     /** Choose how inbound MCP calls to Tools set to Ask are approved, leaving the rest of the document as it is. */
-    readonly inbound: (
+    readonly configure: (
       approvals: ConfigMCP.InboundApprovals,
       actor: Actor.Info,
     ) => Effect.Effect<Config.Info, StorageError | Actor.ForbiddenError>
@@ -500,14 +500,14 @@ export const layer = (workspaceID: Workspace.ID, defaults: readonly Config.Entry
               ),
             ),
           ),
-          inbound: Effect.fn("Config.mcp.inbound")((approvals, actor: Actor.Info) =>
+          configure: Effect.fn("Config.mcp.configure")((approvals, actor: Actor.Info) =>
             Actor.requireAdmin(actor, "Only Workspace administrators can change Inbound MCP approvals").pipe(
               Effect.andThen(
                 patch((current) => ({
                   ...current,
                   mcp: { ...current.mcp, inbound: { ...current.mcp?.inbound, approvals } },
                 })).pipe(
-                  Effect.catchCause((cause) => new StorageError({ operation: "mcp.inbound", message: String(cause) })),
+                  Effect.catchCause((cause) => new StorageError({ operation: "mcp.configure", message: String(cause) })),
                   Effect.flatMap(locked),
                 ),
               ),

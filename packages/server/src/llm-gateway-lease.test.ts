@@ -37,7 +37,7 @@ const capabilities = Layer.mergeAll(
     provider: { update: unused },
     modelPolicy: { reconcile: unused, toggle: unused, setDefault: unused },
     model: { put: unused, remove: unused },
-    mcp: { update: () => Effect.die(new Error("unused")), put: unused, remove: unused, inbound: unused },
+    mcp: { update: () => Effect.die(new Error("unused")), put: unused, remove: unused, configure: unused },
     plugin: WorkspaceConfig.pluginUnavailable,
   }),
 ) as Layer.Layer<LLMGateway.Capabilities>

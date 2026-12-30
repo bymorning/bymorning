@@ -283,7 +283,7 @@ describe("PostgreSQL Integration to OAuth-protected outbound MCP", () => {
               update: () => Effect.die("unused"),
               put: () => Effect.die("unused"),
               remove: () => Effect.die("unused"),
-              inbound: () => Effect.die("unused"),
+              configure: () => Effect.die("unused"),
             },
             modelPolicy: {
               reconcile: () => Effect.die("unused"),

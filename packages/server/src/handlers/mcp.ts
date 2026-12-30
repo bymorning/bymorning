@@ -38,7 +38,7 @@ export const McpSettingsHandler = HttpApiBuilder.group(Api, "api.mcp", (handlers
             error: `The Installation Policy allows inbound MCP approvals up to ${limit}`,
           })
         const config = yield* Config.Service
-        yield* Audit.audited(config.mcp.inbound(payload.approvals, actor), {
+        yield* Audit.audited(config.mcp.configure(payload.approvals, actor), {
           actor: Audit.principal(actor),
           action: "mcp.inbound.update",
           workspaceID: actor.properties.workspaceID,

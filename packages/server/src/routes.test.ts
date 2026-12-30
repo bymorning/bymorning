@@ -707,7 +707,7 @@ const workspaceMapNode = WorkspaceMap.node({
             outboundConfigs.set(workspaceID, value)
             return value
           }),
-        inbound: (approvals) =>
+        configure: (approvals) =>
           Effect.sync(() => {
             const current = readOutboundConfig()
             const value = Info.make({ ...current, mcp: { ...current.mcp, inbound: { approvals } } })

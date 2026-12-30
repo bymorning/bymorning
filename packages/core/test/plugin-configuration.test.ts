@@ -199,7 +199,7 @@ function testLayer(state: TestState, outcome: "success" | "failure" | "stale") {
       update: () => Effect.die("unused"),
       put: () => Effect.die("unused"),
       remove: () => Effect.die("unused"),
-      inbound: () => Effect.die("unused"),
+      configure: () => Effect.die("unused"),
     },
     plugin: {
       configure: (_source, id, options) =>

@@ -299,7 +299,7 @@ const realOutputLayer = ToolOutput.layer(workspaceID).pipe(
             update: () => Effect.die("unused"),
             put: () => Effect.die("unused"),
             remove: () => Effect.die("unused"),
-            inbound: () => Effect.die("unused"),
+            configure: () => Effect.die("unused"),
           },
           modelPolicy: {
             reconcile: () => Effect.die("unused"),
