@@ -22,6 +22,9 @@ appOrigin: ""
 #   Vertex: BYMORNING_VERTEX_PROJECT, BYMORNING_VERTEX_LOCATION, and for federation of the pod's
 #          AWS identity BYMORNING_VERTEX_AUDIENCE (optionally BYMORNING_VERTEX_STS_LOCATION and
 #          BYMORNING_VERTEX_SERVICE_ACCOUNT)
+#   OAuth: OAUTH_CLIENTS, the Configured Clients as a JSON array of
+#          { "id": "ocl_...", "name": "...", "redirectUris": ["..."] }
+#   Bedrock: BEDROCK_CLAUDE_TRANSPORT=invoke (default) or mantle for Claude's Anthropic Messages
 # See https://bymorning.ai/docs/deploy/environment for every variable and rule.
 config: {}
 
