@@ -233,6 +233,9 @@ application carries the version from the root `package.json`
   but the AWS backend has run them since 1.3.1. The AWS check that names only the configured key ARN to KMS Decrypt
   shared `SEC-CRYPT-11` with the backend contract check and is now `SEC-CRYPT-15`. The report counts 134 numbered
   checks.
+- On **AI Gateway → Models**, a Model the Installation Policy denies shows its switch off and its row as disabled. The
+  switch showed the Workspace's own setting, so a denied Model that the Workspace had enabled looked enabled behind the
+  disabled switch, though it never runs. The Workspace setting is kept for when the policy stops denying the Model.
 
 ### Security
 
