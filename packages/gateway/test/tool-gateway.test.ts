@@ -568,7 +568,7 @@ describe("MCPGateway", () => {
           const pending = yield* gateway.call({ tool: "write", input: { title: "Draft" }, capabilities: { form: true } })
           expect(pending).toMatchObject({ status: "pending", mode: "browser" })
           if (pending.status !== "pending") throw new Error("Expected pending")
-          // A native answer cannot settle a browser round: only the signed-in member's Form reply does.
+          // A native answer cannot settle a browser round: only a reply to its Form does.
           expect(
             yield* gateway.resume({ id: pending.id, round: pending.round, mode: "browser", response: approve }),
           ).toMatchObject({ status: "completed", result: { output: 1 } })

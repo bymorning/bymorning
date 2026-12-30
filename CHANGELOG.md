@@ -129,7 +129,9 @@ application carries the version from the root `package.json`
   without a default still stops startup when its variable is unset, and a default that is not a string is refused.
 - Inbound MCP can ask the member to approve a call to a Tool set to **Ask** (#123). Choose the mode on the
   **Integrations** page, through `GET`/`PUT /api/mcp/inbound`, or with `mcp.inbound.approvals` in Workspace
-  configuration. `web` makes the call wait on a browser Form that the member answers signed in to ByMorning.
+  configuration. `web` makes the call wait on a browser Form that the member answers signed in to ByMorning. A
+  client with API access (`scope=api`) can reply to that Form itself, so ByMorning trusts such a client with `web`
+  as with `client`; a client whose token reaches only the Gateways cannot.
   `client` asks in the MCP client's own form when the client supports forms, and the browser Form otherwise. With
   `client`, ByMorning trusts the client to show the question to its user: a client that answers it itself, or lets
   its model answer, approves every call. The model relay never receives an approval. The question shows the action,

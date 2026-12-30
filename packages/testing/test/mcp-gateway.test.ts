@@ -244,7 +244,7 @@ test("asks the member to approve a Tool set to Ask in the client's own form or o
       expect(requests[1]!.message).toContain("fixture.http")
       expect(requests[1]!.requestedSchema).toMatchObject({ required: ["decision"] })
 
-      // With web approvals the same form-capable client is not asked: only the signed-in member's Form reply approves.
+      // With web approvals the same form-capable client is not asked: only a reply to the Form approves.
       yield* ask("web")
       const first = yield* call()
       const pending = first.structuredContent as { status: string; mode: string; url: string; continuation: string }

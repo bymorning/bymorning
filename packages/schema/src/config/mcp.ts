@@ -255,7 +255,7 @@ export type InboundApprovals = typeof InboundApprovals.Type
 export const Inbound = Schema.Struct({
   approvals: InboundApprovals.pipe(optional).annotate({
     description:
-      'How an inbound MCP call to an Ask tool is handled. "off" (default) denies it. "web" asks the member to approve each call in a browser Form signed in to ByMorning. "client" asks in the MCP client\'s own form, or in a browser Form when the client has none; ByMorning then trusts the client to show the question to its user and not answer it itself.',
+      'How an inbound MCP call to an Ask tool is handled. "off" (default) denies it. "web" asks the member to approve each call in a browser Form signed in to ByMorning; a client with API access (scope=api) can also reply to that Form. "client" asks in the MCP client\'s own form, or in a browser Form when the client has none; ByMorning then trusts the client to show the question to its user and not answer it itself.',
   }),
 })
 export interface Inbound extends Schema.Schema.Type<typeof Inbound> {}

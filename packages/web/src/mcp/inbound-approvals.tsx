@@ -104,7 +104,7 @@ export function InboundApprovalsSection(): JSX.Element {
               disabled={!allowed("web")}
               description={
                 <>
-                  The client gets a link to an approval Form in ByMorning. Only the member can allow the call.
+                  The client gets a link to an approval Form in ByMorning. Only the member, or a client with API access, can allow the call.
                   {limited("web")}
                 </>
               }

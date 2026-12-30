@@ -152,7 +152,8 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                    * Hold the call pending on one elicitation round. An approval (`approval` set) is answered by
                    * the member: in the client's own form only when the Workspace trusts clients with approvals
                    * (`native`) and this one supports forms, otherwise in a browser Form here. Never by the model,
-                   * so `mode: "model"` does not apply to it.
+                   * so `mode: "model"` does not apply to it. A client with Protocol API access can reply to the
+                   * browser Form through the API, so for such a client the browser Form is trusted like `native`.
                    */
                   const elicit = (
                     request: Tool.ElicitInput,
@@ -275,7 +276,8 @@ export const layer = (workspaceID: Workspace.ID, userID: User.ID) =>
                   return Effect.succeed(
                     Effect.fail(new RequestError({ message: "Invocation presentation mode does not match" })),
                   )
-                // A browser Form is the only authority that can accept. A retry observes its retained
+                // A browser Form is the only authority that can accept (its reply route admits the member's
+                // cookie and Protocol API tokens, never a Gateway-only token). A retry observes its retained
                 // execution and ignores an accept. It can still withdraw: a decline or cancel (the member
                 // refused the client's URL prompt) cancels the Form, so the round does not wait for it.
                 if (entry.pending.mode === "browser") {

@@ -51,7 +51,7 @@ A Workspace administrator can let members approve **Ask** calls. Choose the mode
 | `mcp.inbound.approvals` | Who answers | Behavior |
 | --- | --- | --- |
 | `off` (default) | Nobody | Every **Ask** assertion fails with `Permission denied`. |
-| `web` | The member, signed in to ByMorning | The call waits on a browser Form, as for a [browser elicitation](#elicitation). The client receives the Form URL. Only the member's reply in ByMorning approves the call; nothing the client or the model sends can approve it. |
+| `web` | The member, signed in to ByMorning | The call waits on a browser Form, as for a [browser elicitation](#elicitation). The client receives the Form URL. A reply to the Form approves the call; nothing the client sends to `/mcp`, and nothing the model sends, can approve it. A client with API access can reply to the Form itself (see below). |
 | `client` | The MCP client, for the member | When the client advertises `elicitation.form`, ByMorning sends the approval to the client as a form elicitation, and accepts the client's answer. Otherwise it uses the browser Form, as for `web`. |
 
 In both `web` and `client`, the question shows the action, the Tool, and the call's arguments. Arguments longer than 2,000 characters are cut, and the question says how many characters it does not show. Deny a call whose arguments you cannot see in full if the hidden part matters. **Allow once** continues the call. **Deny**, decline, cancel, or expiry fails it with `Permission denied`. The model relay never receives an approval: `?elicitation=model` does not apply to it.
@@ -75,7 +75,11 @@ A Workspace value above the cap works as the cap: with `web` in the Installation
 
   The approval form has one required **Decision** field, so a client that accepts empty forms unseen cannot approve a call by accident. This does not stop a client that fills in the form itself.
 
-  Use `client` only when every MCP client that members connect to the Workspace shows elicitations to its user. Otherwise use `web`: there the member must approve in ByMorning, signed in, and the client cannot answer for them.
+  Use `client` only when every MCP client that members connect to the Workspace shows elicitations to its user. Otherwise use `web`: there a client without API access cannot answer for the member.
+</Callout>
+
+<Callout type="warning">
+  With `web`, ByMorning trusts a client that has API access the same way as with `client`. A [Configured Client](/configure/server-runtime#oauth-clients) that the member granted API access (`scope=api`) holds a token that also works on Workspace routes, including the Form reply `POST /api/form/{formID}/reply`. Such a client can read the Form's ID from the URL it receives and approve the call itself. A token that reaches only the Gateways is refused there, so its client cannot approve: that covers every client that registered itself, a Configured Client the member did not grant API access, and every Key. A Configured Client removed from `OAUTH_CLIENTS` loses API access, and with it the Form reply.
 </Callout>
 
 ## Elicitation
@@ -96,7 +100,7 @@ When a request cannot go to the client as a native form, ByMorning asks in an au
 }
 ```
 
-The browser Form is the only way to accept a browser request. A `response` payload from the client cannot accept it; a decline or cancel withdraws it. A retry or `mcp_resume` call waits up to 45 seconds for the Form. If the member has not answered by then, it returns the pending result again, so the model can call `mcp_resume` later.
+The browser Form is the only way to accept a browser request. A `response` payload sent through `/mcp` cannot accept it; a decline or cancel withdraws it. A client with API access can still reply to the Form through the API, as [above](#approvals). A retry or `mcp_resume` call waits up to 45 seconds for the Form. If the member has not answered by then, it returns the pending result again, so the model can call `mcp_resume` later.
 
 Use `/mcp?elicitation=model` to return a model-handled pending result:
 
