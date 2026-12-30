@@ -68,5 +68,5 @@ assigned in §5, not POA&M items.
 | POA&M-33 | In-session toolkit Tools bypassed the HTTP admin gates; admin authority is now enforced at the domain seam | SEC-TOOLAUTHZ |
 | POA&M-37 | Closed in 1.3.1: release signing is keyless with Sigstore, so no release-signing key exists to protect (§8.3) | §8.3 |
 | POA&M-38 | No host-level switch disabled the plugin update check and runtime install paths; the production image now always starts with both disabled, and only the development entry enables them | SEC-CFG |
-| POA&M-42 | Federation from AWS GovCloud to Google STS was verified only from an assumed-role session, not from the ECS task role; a deployed task role has since exchanged its `aws-us-gov` proof at a regional STS endpoint, and Vertex AI at `us` answered as the federated task-role principal | Live test, 2026-12-30 |
+| POA&M-42 | Federation from AWS GovCloud to Google STS was verified only from an assumed-role session, not from the ECS task role. A deployed task role has since exchanged its `aws-us-gov` proof at a regional STS endpoint, and Vertex AI at `us` answered the federated task role | Live test, 2026-12-30 |
 | POA&M-35 (part) | Converse model traffic did not use the FIPS-designated Bedrock Runtime endpoint | SEC-FIPSEP |
