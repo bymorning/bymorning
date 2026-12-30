@@ -329,6 +329,9 @@ function ModelRow(props: {
     defaultMutation.mutate({ model: props.model, intent: latestDefaultIntent, setDefault: props.onSetDefault })
   }
   const denied = () => props.model.unavailableReason === "installation-denied"
+  // A denied Model never runs, so the row shows it off while the Workspace's own setting is kept for when the
+  // Installation Policy stops denying it.
+  const active = () => enabled() && !denied()
   const toggleHint = () =>
     denied()
       ? `The Installation Policy denies ${props.model.info.name}.`
@@ -348,7 +351,7 @@ function ModelRow(props: {
   const canSetDefault = () => enabled() && props.model.unavailableReason === undefined && !isDefault()
   const tiered = () => !!props.model.info.cost.tiers?.length || props.model.info.cost.experimentalOver200K !== undefined
   return (
-    <li data-enabled={enabled() ? "true" : "false"}>
+    <li data-enabled={active() ? "true" : "false"}>
       <GatewayModelIdentity provider={props.model.info.provider} name={props.model.info.name} id={props.model.info.id}>
         <Show when={props.model.info.status === "deprecated"}>
           <Tag>Deprecated</Tag>
@@ -394,13 +397,13 @@ function ModelRow(props: {
       </dl>
       <div data-slot="model-actions">
         <Tooltip value={toggleHint()}>
-          <Switch checked={enabled()} disabled={isDefault() || denied()} hideLabel onChange={update}>
+          <Switch checked={active()} disabled={isDefault() || denied()} hideLabel onChange={update}>
             Enabled {props.model.info.name}
           </Switch>
         </Tooltip>
         <ActionMenu label={props.model.info.name}>
           <ActionMenu.Item disabled={isDefault() || denied()} onSelect={() => update(!enabled())}>
-            {enabled() ? "Disable" : "Enable"}
+            {active() ? "Disable" : "Enable"}
           </ActionMenu.Item>
           <Show when={props.onSetDefault}>
             <ActionMenu.Item disabled={!canSetDefault()} onSelect={setDefault}>
@@ -417,7 +420,7 @@ function ModelRow(props: {
               </ActionMenu.Item>
             )}
           </Show>
-          <Show when={props.onSetDefault && !enabled() && !isDefault()}>
+          <Show when={props.onSetDefault && !enabled() && !isDefault() && !denied()}>
             <p data-slot="action-menu-hint">Enable the model first to set it as the default.</p>
           </Show>
           <Show when={isDefault()}>

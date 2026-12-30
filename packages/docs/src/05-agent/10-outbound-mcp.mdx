@@ -49,7 +49,7 @@ ByMorning reconnects the server with your values and reports whether it accepted
 - Members enter values only through ByMorning's own form, never in a conversation. An agent asked to connect the server tells the member where to save them.
 - Administrators see on the server's page which members have saved values and when, never the values. **Values saved** means the member supplied them, not that the server accepts them.
 - Changing the server's URL or removing it discards every member's saved values. Removing a member discards theirs.
-- Members read shared header values redacted; only administrators see them. Text beside a `${NAME}` placeholder (such as `Bearer `) stays visible, so keep secrets out of it.
+- Members read shared header values redacted; only administrators see them, and only from a signed-in browser session. An app's OAuth access token reads them redacted and cannot add or change them. Text beside a `${NAME}` placeholder (such as `Bearer `) stays visible, so keep secrets out of it.
 - Write `$${` for a literal `${`.
 
 ## AWS SigV4

@@ -71,6 +71,20 @@ variable "web_search" {
   default = false
 }
 
+variable "claude_transport" {
+  type    = string
+  default = null
+}
+
+variable "oauth_clients" {
+  type = list(object({
+    id            = string
+    name          = string
+    redirect_uris = list(string)
+  }))
+  default = []
+}
+
 variable "vertex" {
   type = object({
     project         = string
