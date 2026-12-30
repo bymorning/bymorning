@@ -18,7 +18,7 @@ invitation, purge, and usage suites run through the application test harness
 against a real server and PostgreSQL database. Route, header, CORS,
 rate-limiting, and setup-token suites run at the server route and middleware
 layer. The SSRF guard, cipher, FIPS-endpoint, outbound MCP SigV4 and OAuth, LLM Gateway web search, and most inbound MCP
-approval checks are unit suites, with the cipher migration also exercised against a real PostgreSQL; the FIPS-endpoint
+approval checks are unit suites, with the cipher migration also exercised against a real PostgreSQL. The FIPS-endpoint
 check for InvokeModel and CountTokens runs through the application test harness. The
 configuration-profile suite runs against the host's startup path with the
 bundled installation documents. The login banner, browser security headers,
