@@ -432,7 +432,7 @@ describe("MCPGateway", () => {
     )
   })
 
-  it.effect("denies an Ask call unless the Workspace opts in to approvals", () =>
+  it.effect("[SEC-MCPASK-01] denies an Ask call unless the Workspace opts in to approvals", () =>
     Effect.gen(function* () {
       for (const approvals of ["unset", "off"] as const) {
         const effects = { count: 0 }
@@ -453,7 +453,7 @@ describe("MCPGateway", () => {
     }),
   )
 
-  it.effect("asks the member in the client's form and approves one call only", () => {
+  it.effect("[SEC-MCPASK-02] asks the member in the client's form and approves one call only", () => {
     const effects = { count: 0 }
     return withGateway(
       askPolicy(),
@@ -489,7 +489,7 @@ describe("MCPGateway", () => {
     )
   })
 
-  it.effect("denies an Ask call the member declines", () => {
+  it.effect("[SEC-MCPASK-03] denies an Ask call the member declines", () => {
     const effects = { count: 0 }
     return withGateway(
       askPolicy(),
@@ -516,7 +516,7 @@ describe("MCPGateway", () => {
     )
   })
 
-  it.effect("asks in a browser Form when the client has no form, and never relays an approval to the model", () =>
+  it.effect("[SEC-MCPASK-04] asks in a browser Form when the client has no form, and never relays an approval to the model", () =>
     Effect.gen(function* () {
       const effects = { count: 0 }
       const asked: Form.CreateInput[] = []
@@ -549,7 +549,7 @@ describe("MCPGateway", () => {
     }),
   )
 
-  it.effect("asks only in a browser Form when the Workspace chooses web approvals", () =>
+  it.effect("[SEC-MCPASK-05] asks only in a browser Form when the Workspace chooses web approvals", () =>
     Effect.gen(function* () {
       const effects = { count: 0 }
       const asked: Form.CreateInput[] = []
@@ -579,7 +579,7 @@ describe("MCPGateway", () => {
     }),
   )
 
-  it.effect("lets a client withdraw from a browser round, which only its Form can accept", () =>
+  it.effect("[SEC-MCPASK-06] lets a client withdraw from a browser round, which only its Form can accept", () =>
     Effect.gen(function* () {
       const effects = { count: 0 }
       const gates: Deferred.Deferred<Form.TerminalState>[] = []
@@ -624,7 +624,7 @@ describe("MCPGateway", () => {
     }),
   )
 
-  it.effect("says how much of a large call's arguments the approval hides", () =>
+  it.effect("[SEC-MCPASK-07] says how much of a large call's arguments the approval hides", () =>
     Effect.gen(function* () {
       const asked: Form.CreateInput[] = []
       const form = {
@@ -656,7 +656,7 @@ describe("MCPGateway", () => {
     }),
   )
 
-  it.effect("rechecks the rules after an approval", () => {
+  it.effect("[SEC-MCPASK-08] rechecks the rules after an approval", () => {
     const effects = { count: 0 }
     const policy = askPolicy()
     return withGateway(
@@ -675,7 +675,7 @@ describe("MCPGateway", () => {
     )
   })
 
-  it.effect("denies an approval answered after the Workspace turned approvals off", () =>
+  it.effect("[SEC-MCPASK-09] denies an approval answered after the Workspace turned approvals off", () =>
     Effect.gen(function* () {
       const effects = { count: 0 }
       const answer = yield* Deferred.make<Form.TerminalState>()
@@ -709,7 +709,7 @@ describe("MCPGateway", () => {
     }),
   )
 
-  it.effect("denies a client's form answer once the Workspace no longer trusts clients with approvals", () => {
+  it.effect("[SEC-MCPASK-10] denies a client's form answer once the Workspace no longer trusts clients with approvals", () => {
     const effects = { count: 0 }
     const policy: { current: Config.Info["permissions"]; mcp: Config.Info["mcp"] } = {
       current: [{ action: "write", resource: "*", effect: "ask" }],

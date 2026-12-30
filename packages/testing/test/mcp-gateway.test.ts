@@ -190,7 +190,7 @@ test("binds a browser continuation to the authenticated member that received it"
   }).pipe(Effect.scoped), { signal })
 })
 
-test("asks the member to approve a Tool set to Ask in the client's own form or on the web, as the Workspace chooses", async ({ signal }) => {
+test("[SEC-MCPASK-14] asks the member to approve a Tool set to Ask in the client's own form or on the web, as the Workspace chooses", async ({ signal }) => {
   await Effect.runPromise(
     Effect.gen(function* () {
       const http = yield* TestHTTP.make((_request, response) => response.writeHead(200).end("approved fixture value"))
@@ -269,7 +269,7 @@ test("asks the member to approve a Tool set to Ask in the client's own form or o
   )
 })
 
-test("sends a browser round as a URL elicitation, when the client opts in, that only the member's Form can accept", async ({ signal }) => {
+test("[SEC-MCPASK-15] sends a browser round as a URL elicitation, when the client opts in, that only the member's Form can accept", async ({ signal }) => {
   await Effect.runPromise(
     Effect.gen(function* () {
       const http = yield* TestHTTP.make((_request, response) => response.writeHead(200).end("approved fixture value"))

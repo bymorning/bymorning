@@ -1922,7 +1922,7 @@ describe("HTTP authentication admission", () => {
       }
     }))
 
-  it("lets administrators set inbound MCP approvals within the Installation Policy", () =>
+  it("[SEC-MCPASK-11] lets administrators set inbound MCP approvals within the Installation Policy", () =>
     withServer(async (baseURL) => {
       const headers = { cookie: "__Host-bm_auth=abc", "content-type": "application/json", origin: "https://app.example" }
       const url = `${baseURL}/api/mcp/inbound?workspace=${workspaceID}`

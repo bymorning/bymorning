@@ -103,7 +103,7 @@ describe("applyLock inbound MCP approvals", () => {
     { workspace: "web", limit: "off", effective: "off" },
     { workspace: "web", limit: "client", effective: "web" },
     { workspace: "client", limit: undefined, effective: "client" },
-  ] as const)("caps $workspace at $limit", ({ workspace, limit, effective }) => {
+  ] as const)("[SEC-MCPASK-12] caps $workspace at $limit", ({ workspace, limit, effective }) => {
     const locked = applyLock(
       choose(workspace),
       limit === undefined ? Installation.empty : { mcp: { approvals: limit } },
@@ -111,7 +111,7 @@ describe("applyLock inbound MCP approvals", () => {
     expect(locked.mcp?.inbound?.approvals).toBe(effective)
   })
 
-  it("leaves a Workspace without approvals off", () => {
+  it("[SEC-MCPASK-13] leaves a Workspace without approvals off", () => {
     expect(applyLock(minimalConfig, { mcp: { approvals: "web" } }).mcp?.inbound?.approvals).toBeUndefined()
   })
 })
