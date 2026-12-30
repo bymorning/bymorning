@@ -129,6 +129,25 @@ it.each(["*", "https://gateway.example.com", "gateway.example.com:8443", "10.0.0
   },
 )
 
+it("turns stored Google keys off installation-wide", async () => {
+  const { update } = mount()
+  const keys = await screen.findByRole("switch", { name: "Allow stored Google service-account keys" })
+  expect(keys).toBeChecked()
+
+  await userEvent.click(keys)
+  await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
+  expect(update).toHaveBeenCalledWith(expect.objectContaining({ google: { keys: "off" } }))
+})
+
+it("keeps stored Google keys off when another setting is saved", async () => {
+  const { update } = mount({ google: { keys: "off" } })
+  expect(await screen.findByRole("switch", { name: "Allow stored Google service-account keys" })).not.toBeChecked()
+
+  await userEvent.type(screen.getByRole("textbox", { name: "Invitation domains" }), "example.com")
+  await userEvent.click(screen.getByRole("button", { name: "Save policy" }))
+  expect(update).toHaveBeenCalledWith(expect.objectContaining({ google: { keys: "off" } }))
+})
+
 it("round-trips the denied Model patterns and omits the field when cleared", async () => {
   const { update } = mount({ models: { deny: ["*fable*"] } })
   const denied = await screen.findByRole("textbox", { name: "Denied Models" })

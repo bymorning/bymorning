@@ -265,6 +265,7 @@ describe("Server Auth closed loop", () => {
         token_endpoint: `${appOrigin}/oauth/token`,
         registration_endpoint: `${appOrigin}/oauth/register`,
         response_types_supported: ["code"],
+        scopes_supported: ["gateway", "api"],
         grant_types_supported: ["authorization_code", "refresh_token"],
         code_challenge_methods_supported: ["S256"],
         token_endpoint_auth_methods_supported: ["none"],
@@ -978,6 +979,11 @@ Complete the user's search request efficiently and report your findings clearly.
               names: ["GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "GEMINI_API_KEY"],
             },
           ],
+        },
+        {
+          id: "google-vertex",
+          name: "Google Vertex AI",
+          methods: [{ id: "vertex-key", type: "google-key", label: "Service-account key", keys: false, federation: false }],
         },
         {
           id: "groq",

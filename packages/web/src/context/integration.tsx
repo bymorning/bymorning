@@ -111,6 +111,11 @@ export namespace Integration {
         "accessKeyId" | "secretAccessKey" | "sessionToken" | "region" | "label" | "scope"
       >,
     ) => Promise<boolean>
+    /** Store a Vertex service-account key file's JSON; the Installation configures the project and location. */
+    readonly connectGoogleKey: (
+      integrationID: IntegrationInfo["id"],
+      input: { readonly key: string; readonly label?: string; readonly scope?: Credential.Scope },
+    ) => Promise<boolean>
     readonly connectOAuth: (
       integrationID: IntegrationInfo["id"],
       methodID: Extract<IntegrationInfo["methods"][number], { readonly type: "oauth" }>["id"],
@@ -619,6 +624,15 @@ function createIntegration(): Integration.Interface {
       const connected = await mutate(
         () => client.integration.connect.awsSigV4({ integrationID, methodID, ...input, ...scope }),
         [input.accessKeyId, input.secretAccessKey, input.sessionToken ?? ""],
+      )
+      if (connected && selectedIntegrationID === integrationID) await get(integrationID)
+      return connected
+    },
+    connectGoogleKey: async (integrationID, input) => {
+      input = { ...input }
+      const connected = await mutate(
+        () => client.integration.connect.googleKey({ integrationID, ...input, ...scope }),
+        [input.key],
       )
       if (connected && selectedIntegrationID === integrationID) await get(integrationID)
       return connected

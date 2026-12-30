@@ -6,6 +6,7 @@ import {
   Compatible,
   Deepinfra,
   Google,
+  GoogleVertex,
   Groq,
   Mantle,
   Mistral,
@@ -27,6 +28,7 @@ export const packages = {
   "@opencode/ai/providers/openai/responses": OpenAI,
   "@opencode/ai/providers/anthropic": Anthropic,
   "@opencode/ai/providers/google": Google,
+  "@opencode/ai/providers/google-vertex/gemini": GoogleVertex,
   "@opencode/ai/providers/openai-compatible": {
     model: (modelID: string, settings: { readonly baseURL?: string }) => {
       if (settings.baseURL === undefined) throw new Error("Compatible provider requires baseURL")

@@ -10,6 +10,16 @@ snapshots:
       style: secondary
       start: 26
       end: 49
+  import { JWT } from "google-auth-library":
+    labels:
+    - source: import { JWT } from "google-auth-library"
+      style: primary
+      start: 0
+      end: 41
+    - source: '"google-auth-library"'
+      style: secondary
+      start: 20
+      end: 41
   import { KMSClient } from "@aws-sdk/client-kms":
     labels:
     - source: import { KMSClient } from "@aws-sdk/client-kms"

@@ -40,12 +40,16 @@ export interface Settings {
   readonly cipher: Cipher.Backend
   /** The deployment's own AWS credential source; defaults to unavailable (no deployment Connections resolve). */
   readonly awsCredential?: AwsCredential.Source
+  /** The deployment's Google token source; defaults to unavailable (no Vertex Connections resolve). */
+  readonly googleCredential?: GoogleCredential.Source
   readonly directory?: string
   readonly installPackage?: boolean
   /** Fixed Local Login identity. Honored only on loopback app origins. */
   readonly local?: Auth.Local
   /** Host Auth Provider seed for init and legacy login callback matching. */
   readonly seed?: AuthProvider.Seed
+  /** The installation's Configured Clients (OAUTH_CLIENTS); applied at boot, replacing the previous set. */
+  readonly oauthClients?: ReadonlyArray<OAuthClient.Configured>
   /** Operator-supplied setup token (SETUP_TOKEN). Used on first boot and accepted as an override while configured. */
   readonly setupToken?: Redacted.Redacted<string>
   /** System use notification text shown on the sign-in page; requires acknowledgment before continuing. */
@@ -66,10 +70,12 @@ import { Auth } from "@bymorning/core/auth"
 import { AuthProvider } from "@bymorning/core/auth-provider"
 import { Installation } from "@bymorning/core/installation"
 import { AwsCredential } from "@bymorning/core/aws-credential"
+import { GoogleCredential } from "@bymorning/core/google-credential"
 import { Cipher } from "@bymorning/core/cipher"
 import { Project } from "@bymorning/core/project"
 import { Workspace } from "@bymorning/core/workspace"
 import { OAuth } from "@bymorning/core/oauth"
+import type { OAuthClient } from "@bymorning/schema/oauth-client"
 import { IntegrationOAuthCallback } from "@bymorning/core/integration-oauth-callback"
 import { LLMGateway } from "@bymorning/gateway/llm-gateway"
 import { ToolGateway } from "@bymorning/gateway/tool-gateway"
@@ -99,12 +105,16 @@ export interface Config {
   readonly local?: Auth.Local
   /** Host Auth Provider seed for init and legacy login callback matching. */
   readonly seed?: AuthProvider.Seed
+  /** The installation's Configured Clients (OAUTH_CLIENTS); applied at boot, replacing the previous set. */
+  readonly oauthClients?: ReadonlyArray<OAuthClient.Configured>
   /** Operator-supplied setup token (SETUP_TOKEN). Used on first boot and accepted as an override while configured. */
   readonly setupToken?: Redacted.Redacted<string>
   /** Credential-at-rest Cipher backend. Required: each host must decide (KMS in AWS, key file locally). */
   readonly cipher: Cipher.Backend
   /** The deployment's own AWS credential source; defaults to unavailable (no deployment Connections resolve). */
   readonly awsCredential?: AwsCredential.Source
+  /** The deployment's Google token source; defaults to unavailable (no Vertex Connections resolve). */
+  readonly googleCredential?: GoogleCredential.Source
   /** System use notification text shown on the sign-in page; requires acknowledgment before continuing. */
   readonly banner?: string
   /** Proxy IPs or CIDRs whose X-Forwarded-For chains are trusted when throttling public auth endpoints. */
@@ -153,6 +163,13 @@ export const process = <EDatabase = never, EStorage = never, EIdentity = never, 
       ),
     ),
     deps: [authProvider],
+  })
+  const oauthBoot = makeGlobalNode({
+    name: "@bymorning/core/OAuth.configure",
+    layer: Layer.effectDiscard(
+      OAuth.Service.pipe(Effect.flatMap((service) => service.configure(config.oauthClients ?? []))),
+    ),
+    deps: [OAuth.node],
   })
   // Re-encrypt legacy plaintext secret columns before traffic is served. A
   // migration failure never crashes the host: reads still accept legacy
@@ -213,6 +230,9 @@ export const process = <EDatabase = never, EStorage = never, EIdentity = never, 
     storageBinding,
     Cipher.node.replace(Cipher.configured(config.cipher)),
     AwsCredential.node.replace(AwsCredential.configured(config.awsCredential ?? AwsCredential.unavailable)),
+    GoogleCredential.node.replace(
+      GoogleCredential.configured(config.googleCredential ?? GoogleCredential.unavailable),
+    ),
     identityBinding,
     cookieBinding,
     LLMGateway.lease.replace(LLMGatewayLease.node(pluginRuntime)),
@@ -309,6 +329,7 @@ export const process = <EDatabase = never, EStorage = never, EIdentity = never, 
         scheduler.boot,
         auditPrune,
         authProviderBoot,
+        oauthBoot,
         cipherBoot,
         purgeBoot,
         serviceAccount,

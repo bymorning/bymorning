@@ -50,6 +50,19 @@ const IntegrationConnected = Schema.Struct({
       authKind: Schema.Literal("sigv4"),
       region: Schema.String,
     }),
+    Schema.Struct({
+      type: Schema.Literal("google-key"),
+      id: Schema.String,
+      label: Schema.String,
+      scope: Schema.optionalKey(Schema.Literals(["member", "workspace"])),
+      active: Schema.optionalKey(Schema.Boolean),
+    }),
+    Schema.Struct({
+      type: Schema.Literal("google-deployment"),
+      project: Schema.String,
+      location: Schema.String,
+      serviceAccount: Schema.optionalKey(Schema.String),
+    }),
   ]).pipe(Schema.toTaggedUnion("type")),
 })
 const IntegrationAuthorization = Schema.Struct({
@@ -67,7 +80,7 @@ const IntegrationStatus = Schema.Struct({
 /** One authentication method, reduced to what a model needs to choose it: identity, kind, and OAuth client readiness. */
 const IntegrationMethodRow = Schema.Struct({
   id: Schema.optionalKey(Integration.MethodID),
-  type: Schema.Literals(["oauth", "command", "key", "env", "aws-sigv4", "env-group", "values"]),
+  type: Schema.Literals(["oauth", "command", "key", "env", "aws-sigv4", "env-group", "values", "google-key"]),
   label: Schema.optionalKey(Schema.String),
   /** Present only for OAuth methods that need a Workspace-administrator client configuration. */
   configured: Schema.optionalKey(Schema.Boolean),

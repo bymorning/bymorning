@@ -32,7 +32,7 @@ A suspended Account loses access to the whole Installation on its next request: 
 
 ## Installation Policy
 
-The Installation-owned restriction document constraining every Workspace's effective Config and admission behavior. It carries Provider admission (`providers.allow`), Model Denial (`models.deny`), Plugins (an allowlist or off), web search (off, or an allowlist of web search providers; a Workspace's own allowlist may only narrow it, and an empty result refuses every provider), public Session sharing (off), account provisioning (`open` or `invite-only`), invitation email domains, and Deployment Admission (`deployment.hosts`). A locked capability is a mandatory installation restriction — the same semantics a mandatory Workspace restriction has — so a Workspace may tighten further, never loosen. Provisioning defaults to invite-only: a first login without an invitation is refused, and only an open policy lets an admitted-domain first login provision a new Workspace. Invitation domains default to the union of the enabled Auth Providers' admitted domains.
+The Installation-owned restriction document constraining every Workspace's effective Config and admission behavior. It carries Provider admission (`providers.allow`), Model Denial (`models.deny`), Plugins (an allowlist or off), web search (off, or an allowlist of web search providers; a Workspace's own allowlist may only narrow it, and an empty result refuses every provider), public Session sharing (off), account provisioning (`open` or `invite-only`), invitation email domains, Deployment Admission (`deployment.hosts`), and whether Workspaces may use stored Google service-account keys (`google.keys` off). A locked capability is a mandatory installation restriction — the same semantics a mandatory Workspace restriction has — so a Workspace may tighten further, never loosen. Provisioning defaults to invite-only: a first login without an invitation is refused, and only an open policy lets an admitted-domain first login provision a new Workspace. Invitation domains default to the union of the enabled Auth Providers' admitted domains.
 
 ## Deployment Admission
 
@@ -61,6 +61,12 @@ An authenticated identity that a request or background operation acts as. A pers
 ## Token
 
 Authentication material a caller presents in a request header: either an access token issued by the MCP authorization capability or a Key. Authenticating a Token yields an Actor and nothing more; what that Actor may do is governed by membership, Role, and Policy.
+
+An access token carries an Audience fixed when the member consents: the Gateways (LLM Gateway and Tool Gateway), or the Gateways and the Protocol API. Only a Configured Client may be granted the Protocol API Audience. On the Protocol API a token acts as the member of its grant's one Workspace and reaches no other Workspace; it never reaches Account or installation governance, and never manages Keys or Credentials, which outlive the grant. A Key reaches only the Gateways.
+
+## Configured Client
+
+An OAuth client the Installation declares, with a fixed identifier, name, and redirect addresses, as opposed to a client that registered itself. Its name is the Installation's, so consent may present it as an identity. Removing a client from the declaration withdraws its Protocol API Audience from existing grants, which keep the Gateways; declaring it again does not restore that Audience without new consent.
 
 ## Scope
 
@@ -206,7 +212,7 @@ A custom Provider needs a display label, native request format, endpoint, and an
 
 A Provider's participation in application use, governed by the Catalog through automatic activation, explicit enablement, or explicit disablement. Automatic activation follows supported complete environment credentials, permitted saved Connections for the Provider's Integration, or an explicit choice to require no authentication. Explicit enablement permits participation independently of authentication discovery; explicit disablement prevents participation while preserving discovery and configuration. Activation does not prove credential validity, upstream permission, or Model executability.
 
-Bundled AWS support and a default region do not activate Bedrock. Using the deployment's AWS credential chain requires explicitly enabling the Provider; its temporary credentials are resolved when needed. Supported complete environment credentials and permitted saved Connections can activate a Provider automatically. Connections belonging only to unrelated capabilities do not activate an inference Provider.
+Bundled AWS support and a default region do not activate Bedrock. Using the deployment's AWS credential chain requires explicitly enabling the Provider; its temporary credentials are resolved when needed. Likewise, an Installation's Vertex AI federation does not activate the Provider: a Workspace admin enables it explicitly, and until then no deployment Connection is offered. Supported complete environment credentials and permitted saved Connections can activate a Provider automatically. Connections belonging only to unrelated capabilities do not activate an inference Provider.
 
 ## Routing
 
@@ -237,6 +243,8 @@ A generic authentication identity used by an external capability. An Integration
 An Integration may require a member's own Connection or permit a shared Workspace Connection. Google Gmail and authenticated MCP account Connections belong to the member who authorizes them. Registering an MCP source in a Workspace makes it available to members; it does not authorize another member's account.
 
 Integration owns selection of deployment authentication alongside permitted persisted and environment Connections. Deployment authentication may yield temporary credentials that must be resolved afresh when needed; refresh preserves the selected authentication identity rather than falling back to another identity.
+
+Deployment authentication may also be federated: through a federation the Installation configures, the deployment's own identity is exchanged for another cloud's short-lived credentials, such as a Google access token for Vertex AI. The Installation alone configures the federation; Integration offers it as the deployment Connection, and Provider Activation must enable it explicitly. A failed exchange never falls back to a stored Credential. Only the deployment's AWS identity can be federated today; another identity source can be added without changing who configures or selects the federation.
 
 ## Outbound MCP Enablement
 
@@ -281,6 +289,16 @@ Code Interpreter owns implementation selection and execution admission. It exclu
 ## AWS Region
 
 A region code in an AWS partition the Installation supports: commercial (`aws`) or GovCloud (`aws-us-gov`). The region alone determines its partition and the hostnames of regional AWS endpoints; a Provider with a regional endpoint declares the partitions it serves. China and ISO partitions are not supported. AWS, not the Installation, determines which services and Models a region offers.
+
+## Vertex AI
+
+Google's managed Gemini service on Google Cloud, offered as the Google Vertex AI Provider. ByMorning uses the name Vertex AI in code, settings, and documentation, as Google's API (`aiplatform.googleapis.com`), IAM roles, organization policy constraints, and SDK do, and so the Provider is not confused with the Gemini API, which is the separate Google Provider. Say Gemini only for a Model or for the Gemini API.
+
+A Workspace may store a Google service-account key as a Credential for Vertex AI unless the Installation Policy turns keys off. A key changes only who calls Vertex AI, never the project or Google Location. While keys are off, storing one is refused and stored keys are neither listed as Connections nor used; they are kept, so permitting keys again restores them. Federated deployment authentication is unaffected by that setting.
+
+## Google Location
+
+The Google Cloud location an Installation's Vertex AI requests go to: a region such as `us-east4`, a multi-region (`us` or `eu`), or `global`. The location alone determines the Vertex hostname. The Installation owns its one Google Cloud project and location; no Workspace, Connection, or Model can choose another. Google, not the Installation, determines which Models a location offers.
 
 ## Connection
 
@@ -342,7 +360,7 @@ A typed notification of an occurrence. An Event reports a change or live activit
 
 ## Audit
 
-The Installation-owned capability that durably records security-relevant occurrences with their Actor, in commit order, and exposes them for review and export. Audit records what happened; it never decides whether it may happen. Each recorded occurrence is one immutable Entry carrying its actor, action, outcome, optional Workspace and target, optional secret-free detail, optional request network context (client IP and user agent), and a tamper-evidence digest chaining it to the previous Entry. The domain performing an operation keeps authority over the operation and supplies Audit the facts; the Entry is durable in the same transaction as the operation, so an operation whose Entry cannot persist rolls back — an unaudited security-relevant mutation must not exist. Entries are retained for a host-configurable period, default one year, and then pruned; pruning is the only deletion. Every committed Entry is additionally emitted as one structured log line for the host's log pipeline. A Workspace administrator reads the Entries of their own Workspace; an Installation Admin reads every Entry; other members read none. Audit is none of its neighbors: Bus delivers live Events and retains nothing, Usage owns inference accounting, and Job tracks process-local execution.
+The Installation-owned capability that durably records security-relevant occurrences with their Actor, in commit order, and exposes them for review and export. Audit records what happened; it never decides whether it may happen. Each recorded occurrence is one immutable Entry carrying its actor, action, outcome, optional Workspace and target, optional secret-free detail, optional request network context (client IP and user agent), and a tamper-evidence digest chaining it to the previous Entry. An Entry for a request made with an OAuth access token also names the grant and its client, so it is told apart from the member acting through their own Login Session. The domain performing an operation keeps authority over the operation and supplies Audit the facts; the Entry is durable in the same transaction as the operation, so an operation whose Entry cannot persist rolls back — an unaudited security-relevant mutation must not exist. Entries are retained for a host-configurable period, default one year, and then pruned; pruning is the only deletion. Every committed Entry is additionally emitted as one structured log line for the host's log pipeline. A Workspace administrator reads the Entries of their own Workspace; an Installation Admin reads every Entry; other members read none. Audit is none of its neighbors: Bus delivers live Events and retains nothing, Usage owns inference accounting, and Job tracks process-local execution.
 
 ## Right Sidebar
 

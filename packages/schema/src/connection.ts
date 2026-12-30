@@ -3,6 +3,7 @@ export * as Connection from "./connection.js"
 import { Schema } from "effect"
 import { Credential } from "./credential.js"
 import { AwsRegion } from "./aws-region.js"
+import { GoogleLocation, GoogleProject, GoogleServiceAccount } from "./google-location.js"
 
 export interface CredentialInfo extends Schema.Schema.Type<typeof CredentialInfo> {}
 export const CredentialInfo = Schema.Struct({
@@ -46,7 +47,35 @@ export const Deployment = Schema.Struct({
 /** Secret-free native AWS credential-chain connection. */
 export interface Deployment extends Schema.Schema.Type<typeof Deployment> {}
 
-export const Info = Schema.Union([CredentialInfo, EnvInfo, RegionalCredentialInfo, RegionalEnvInfo, Deployment])
+/** A stored Google service-account key Connection; the Installation owns its project and location. */
+export interface GoogleKey extends Schema.Schema.Type<typeof GoogleKey> {}
+export const GoogleKey = Schema.Struct({
+  type: Schema.Literal("google-key"),
+  id: Credential.ID,
+  label: Schema.String,
+  scope: Schema.optionalKey(Credential.Scope),
+  active: Schema.optionalKey(Schema.Boolean),
+}).annotate({ identifier: "Connection.GoogleKey" })
+
+/** Secret-free deployment Connection federated to Google through the Installation's workload identity pool. */
+export const GoogleDeployment = Schema.Struct({
+  type: Schema.Literal("google-deployment"),
+  project: GoogleProject,
+  location: GoogleLocation,
+  serviceAccount: Schema.optionalKey(GoogleServiceAccount),
+}).annotate({ identifier: "Connection.GoogleDeployment" })
+/** Secret-free deployment Connection federated to Google. */
+export interface GoogleDeployment extends Schema.Schema.Type<typeof GoogleDeployment> {}
+
+export const Info = Schema.Union([
+  CredentialInfo,
+  EnvInfo,
+  RegionalCredentialInfo,
+  RegionalEnvInfo,
+  Deployment,
+  GoogleKey,
+  GoogleDeployment,
+])
   .pipe(Schema.toTaggedUnion("type"))
   .annotate({ identifier: "Connection.Info" })
 export type Info = typeof Info.Type

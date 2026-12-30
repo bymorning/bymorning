@@ -29,6 +29,7 @@ interface State {
   readonly phase: "loading" | "ready" | "error"
   readonly provisioning: "invite-only" | "open"
   readonly share: boolean
+  readonly googleKeys: boolean
   readonly websearchMode: Mode
   readonly websearchAllow: string
   readonly providersAllow: string
@@ -46,6 +47,7 @@ const snapshot = (state: State) =>
   JSON.stringify([
     state.provisioning,
     state.share,
+    state.googleKeys,
     state.websearchMode,
     state.websearchMode === "allowlist" ? (list(state.websearchAllow) ?? []) : [],
     list(state.providersAllow) ?? [],
@@ -89,6 +91,7 @@ export function InstallationPolicyPage(props: {
     phase: "loading",
     provisioning: "invite-only",
     share: true,
+    googleKeys: true,
     websearchMode: "unrestricted",
     websearchAllow: "",
     providersAllow: "",
@@ -128,6 +131,7 @@ export function InstallationPolicyPage(props: {
         phase: "ready",
         provisioning: policy.provisioning ?? "invite-only",
         share: policy.share !== "off",
+        googleKeys: policy.google?.keys !== "off",
         websearchMode:
           policy.websearch === undefined ? "unrestricted" : policy.websearch === "off" ? "off" : "allowlist",
         websearchAllow:
@@ -162,6 +166,7 @@ export function InstallationPolicyPage(props: {
     const policy: PolicyInput = {
       provisioning: state.provisioning,
       ...(state.share ? {} : { share: "off" as const }),
+      ...(state.googleKeys ? {} : { google: { keys: "off" as const } }),
       ...(state.websearchMode === "unrestricted"
         ? {}
         : state.websearchMode === "off"
@@ -247,6 +252,15 @@ export function InstallationPolicyPage(props: {
                   Allow public Session sharing
                 </Toggle>
                 <p data-slot="policy-hint">Disabled installation-wide removes the share Tool from every Workspace.</p>
+              </div>
+              <div data-slot="policy-field">
+                <Toggle checked={state.googleKeys} onChange={(checked) => setState({ googleKeys: checked })}>
+                  Allow stored Google service-account keys
+                </Toggle>
+                <p data-slot="policy-hint">
+                  Disabled hides stored keys in every Workspace and never uses them; the keys stay stored. Google Vertex
+                  AI then runs only through the deployment's workload identity federation.
+                </p>
               </div>
               <RadioGroup
                 label="Web search"

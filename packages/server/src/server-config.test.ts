@@ -1,4 +1,4 @@
-import { ConfigProvider, Effect, Redacted } from "effect"
+import { Cause, ConfigProvider, Effect, Redacted } from "effect"
 import { describe, expect, it } from "vitest"
 import { serverConfig } from "./server-config.js"
 
@@ -12,7 +12,7 @@ describe("Server configuration", () => {
     expect(exit._tag).toBe("Success")
     if (exit._tag === "Success") {
       expect(exit.value.appOrigin.origin).toBe("http://localhost:3000")
-      expect(Object.keys(exit.value)).toEqual(["appOrigin"])
+      expect(exit.value).toEqual({ appOrigin: new URL("http://localhost:3000"), oauthClients: [] })
     }
   })
 
@@ -38,6 +38,51 @@ describe("Server configuration", () => {
         domains: ["example.com"],
       })
     }
+  })
+
+  it("reads Configured Clients from OAUTH_CLIENTS", async () => {
+    const exit = await read({
+      APP_ORIGIN: "https://app.example",
+      OAUTH_CLIENTS: JSON.stringify([
+        { id: "ocl_evening", name: "evening", redirectUris: ["http://127.0.0.1/callback"] },
+      ]),
+    })
+
+    expect(exit._tag).toBe("Success")
+    if (exit._tag === "Success")
+      expect(exit.value.oauthClients).toEqual([
+        { id: "ocl_evening", name: "evening", redirectUris: ["http://127.0.0.1/callback"] },
+      ])
+  })
+
+  it("rejects an OAUTH_CLIENTS value that is not a list of Configured Clients", async () => {
+    for (const value of ["not json", JSON.stringify([{ id: "evening", name: "evening", redirectUris: ["x"] }]), "[{}]"])
+      expect((await read({ APP_ORIGIN: "https://app.example", OAUTH_CLIENTS: value }))._tag).toBe("Failure")
+  })
+
+  it("rejects a Configured Client whose redirect URI is not an absolute URI without a fragment", async () => {
+    for (const uri of ["/callback", "callback", "http://127.0.0.1/callback#done"]) {
+      const value = JSON.stringify([{ id: "ocl_evening", name: "evening", redirectUris: [uri] }])
+      expect((await read({ APP_ORIGIN: "https://app.example", OAUTH_CLIENTS: value }))._tag).toBe("Failure")
+    }
+  })
+
+  it("names a Configured Client whose ID cannot be stored, or that is declared twice", async () => {
+    const long = `ocl_${"x".repeat(27)}`
+    const client = (id: string) => ({ id, name: "evening", redirectUris: ["http://127.0.0.1/callback"] })
+    for (const [clients, message] of [
+      [[client(long)], `Configured Client ID ${long} is longer than 30 characters`],
+      [[client("ocl_evening"), client("ocl_evening")], "Configured Client ID ocl_evening is declared more than once"],
+    ] as const) {
+      const exit = await read({ APP_ORIGIN: "https://app.example", OAUTH_CLIENTS: JSON.stringify(clients) })
+      expect(exit._tag).toBe("Failure")
+      if (exit._tag === "Failure") expect(Cause.pretty(exit.cause)).toContain(message)
+    }
+    const longest = await read({
+      APP_ORIGIN: "https://app.example",
+      OAUTH_CLIENTS: JSON.stringify([client(`ocl_${"x".repeat(26)}`)]),
+    })
+    expect(longest._tag).toBe("Success")
   })
 
   it("rejects a partial AUTH_* set", async () => {

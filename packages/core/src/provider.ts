@@ -112,6 +112,7 @@ export const integrationLayer = Layer.effectDiscard(
         else if (method.type === "aws-sigv4") editor.method.update({ integrationID, method })
         else if (method.type === "command") editor.method.update({ integrationID, method })
         else if (method.type === "env-group") editor.method.update({ integrationID, method })
+        else if (method.type === "google-key") editor.method.update({ integrationID, method })
         else throw new Error("Bundled Provider integrations cannot register OAuth methods")
       }
     }

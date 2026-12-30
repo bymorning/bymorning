@@ -71,6 +71,17 @@ variable "web_search" {
   default = false
 }
 
+variable "vertex" {
+  type = object({
+    project         = string
+    location        = string
+    audience        = optional(string)
+    sts_location    = optional(string)
+    service_account = optional(string)
+  })
+  default = null
+}
+
 variable "cui_profile" {
   type    = bool
   default = false

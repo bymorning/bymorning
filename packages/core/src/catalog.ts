@@ -29,17 +29,19 @@ export * as Catalog from "./catalog.js"
 import type { CatalogEditor, CatalogProviderRecord } from "@bymorning/plugin/effect/catalog"
 import type { Config as ConfigSchema } from "@bymorning/schema/config"
 import type { AwsRegion } from "@bymorning/schema/aws-region"
+import type { GoogleLocation, GoogleProject } from "@bymorning/schema/google-location"
 import type { Connection } from "@bymorning/schema/connection"
 import { Installation } from "@bymorning/schema/installation"
 import type { CustomInput, Identity, Info as ModelInfo, ToggleInput } from "@bymorning/schema/model"
 import { Custom, Management, Ref } from "@bymorning/schema/model"
 import type { Authentication, Info as ProviderInfo, UpdateInput } from "@bymorning/schema/provider"
-import { API, AmazonBedrock, DirectoryEntry, Name } from "@bymorning/schema/provider"
+import { API, AmazonBedrock, DirectoryEntry, GoogleVertex, Name } from "@bymorning/schema/provider"
 import { Context, Effect, Layer, MutableRef, Option, Schema, Stream } from "effect"
 import { Model } from "./model.js"
 import { Provider } from "./provider.js"
 import { State } from "./state.js"
 import { Integration } from "./integration.js"
+import { GoogleCredential } from "./google-credential.js"
 import { Config } from "./config.js"
 import type { Actor } from "./actor.js"
 import { makeWorkspaceNode, type WorkspaceNode } from "@bymorning/util/effect/app-node"
@@ -91,6 +93,14 @@ export type BedrockConnection =
   | { readonly type: "env"; readonly authKind: "bearer" | "sigv4" }
   | { readonly type: "deployment"; readonly authKind: "sigv4" }
 
+/** Authentication selected for a Vertex AI execution. */
+export type VertexConnection =
+  | {
+      readonly type: "key"
+      readonly id: Extract<Connection.Info, { readonly type: "google-key" }>["id"]
+    }
+  | { readonly type: "deployment" }
+
 /** Effective Catalog configuration selected for one Model invocation. */
 export interface Execution {
   readonly implementation: ProviderPackage.Definition
@@ -117,6 +127,14 @@ export interface Execution {
         readonly integration: Integration.ID
         readonly region: AwsRegion
         readonly connection: BedrockConnection
+      }
+    | {
+        /** The project and location come from Installation settings, never from the Workspace. */
+        readonly type: "google-vertex"
+        readonly integration: Integration.ID
+        readonly project: GoogleProject
+        readonly location: GoogleLocation
+        readonly connection: VertexConnection
       }
 }
 
@@ -437,6 +455,32 @@ const layerWith = (coordinator?: State.Coordinator) =>
           authentication,
           package: selection.package,
           settings: selection.settings,
+        }
+        if (provider.name === GoogleVertex) {
+          const vertex = yield* GoogleCredential.settings.pipe(Effect.orElseSucceed(() => undefined))
+          if (!vertex) return yield* new ModelUnavailableError({ model, reason: "connection-unavailable" })
+          // Only the Vertex Gemini package carries a Vertex token, and the
+          // upstream ID becomes a path segment that must stay on the publisher route.
+          if (
+            selection.package !== "@opencode/ai/providers/google-vertex/gemini" ||
+            !/^[A-Za-z0-9][A-Za-z0-9._@-]*$/.test(selection.info.apiID)
+          )
+            return yield* new ModelUnavailableError({ model, reason: "transport-unsupported" })
+          const active = yield* integrations.connection.active(integrationID, {
+            deployment: provider.status === "enabled" ? "allow" : "omit",
+          })
+          if (!active || (active.type !== "google-key" && active.type !== "google-deployment"))
+            return yield* new ModelUnavailableError({ model, reason: "connection-unavailable" })
+          return {
+            ...binding,
+            routing: {
+              type: "google-vertex",
+              integration: integrationID,
+              project: vertex.project,
+              location: vertex.location,
+              connection: active.type === "google-key" ? { type: "key", id: active.id } : { type: "deployment" },
+            },
+          } satisfies Execution
         }
         if (provider.name !== AmazonBedrock) {
           const api = typeof selection.settings.baseURL === "string" ? selection.settings.baseURL : provider.api

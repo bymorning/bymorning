@@ -2,7 +2,7 @@ id: no-core-cloud-sdk
 language: TypeScript
 message: >-
   Core must not import cloud SDKs. Cloud backends live in their own workspace
-  packages (backends/aws, backends/azure) and are imported only by the host
+  packages (backends/aws, backends/azure, backends/google) and are imported only by the host
   that needs them.
 severity: error
 files:
@@ -12,5 +12,5 @@ rule:
     - kind: import_statement
     - has:
         kind: string
-        regex: ^["'](@aws-sdk/|@smithy/|@azure/|@google-cloud/)
+        regex: ^["'](@aws-sdk/|@smithy/|@azure/|@google-cloud/|google-auth-library["'/])
         stopBy: end

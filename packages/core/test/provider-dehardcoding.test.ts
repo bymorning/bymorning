@@ -19,6 +19,11 @@ const allowedProviderEnvironmentNames = new Set([
   // The Gemini CLI reads its gateway origin from this name; it is not a credential.
   "GOOGLE_GEMINI_BASE_URL",
   "OPENCODE_API_KEY",
+  // Named only to prove Vertex ignores them; the Installation's BYMORNING_VERTEX_* settings decide.
+  "GOOGLE_VERTEX_PROJECT",
+  "GOOGLE_VERTEX_LOCATION",
+  "GOOGLE_VERTEX_API_KEY",
+  "GOOGLE_CLOUD_PROJECT",
 ])
 
 describe("provider de-hardcoding", () => {

@@ -7,6 +7,7 @@ import { useDialog } from "../../context/dialog"
 import type { ChangeReason } from "../dialog/controller"
 import { IntegrationDialog } from "../dialog/dialog"
 import { ProviderUnavailable } from "./browser"
+import { deploymentActivation } from "./deployment"
 import type { ProviderCatalog } from "./model"
 import { useScope } from "../../runtime/server/runtime"
 import { showToast } from "../../ui/components/toast"
@@ -41,13 +42,11 @@ export function useProviderManagement(catalog: ProviderCatalog) {
         providerOnly: true,
         get onEnable() {
           const current = catalog.directory().find((candidate) => candidate.info.name === entry.info.name) ?? entry
-          return current.info.name === "amazon-bedrock" && !current.active
+          const deployment = deploymentActivation(current.info.name, current.integration?.methods ?? [])
+          return deployment && !current.active
             ? () =>
                 activation.update(current.info.name, "enabled").catch((cause) =>
-                  showToast({
-                    variant: "error",
-                    title: errorMessage(cause, "Could not enable deployment AWS credentials."),
-                  }),
+                  showToast({ variant: "error", title: errorMessage(cause, deployment.failure) }),
                 )
             : undefined
         },

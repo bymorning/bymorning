@@ -73,6 +73,20 @@ export const IntegrationGroup = HttpApiGroup.make("api.integration")
     }),
   )
   .add(
+    HttpApiEndpoint.post("integration.connect.googleKey", "/integration/:integrationID/connect/google-key", {
+      params: { integrationID: Integration.ID },
+      query: WorkspaceQuery,
+      payload: Schema.Struct({
+        /** The service-account key JSON. The Installation supplies the project and location. */
+        key: Schema.NonEmptyString,
+        label: Schema.optional(Schema.String),
+        scope: Schema.optional(Credential.Scope),
+      }),
+      success: HttpApiSchema.NoContent,
+      error: [InvalidRequestError, ForbiddenError, InternalError],
+    }),
+  )
+  .add(
     HttpApiEndpoint.put("integration.oauth.client.put", "/integration/:integrationID/oauth/:methodID/client", {
       params: { integrationID: Integration.ID, methodID: Integration.MethodID },
       query: WorkspaceQuery,

@@ -42,12 +42,18 @@ digest-pinned `image`; the Azure installer's ConfigMap component carries the exa
 ### You may add
 
 `SETUP_TOKEN`, `LOGIN_BANNER`, `SESSION_IDLE_TIMEOUT`, `SESSION_ABSOLUTE_TIMEOUT`, `AUTH_*` (seed one Auth Provider:
-`AUTH_ISSUER`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `AUTH_PROVIDER`, `AUTH_EMAIL_DOMAINS`; all five or none), and any
+`AUTH_ISSUER`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `AUTH_PROVIDER`, `AUTH_EMAIL_DOMAINS`; all five or none),
+`OAUTH_CLIENTS` (the installation's Configured Clients, as JSON; see Server runtime in the docs), and any
 variable your installation document references through `{ "env": "NAME" }` (`CODE_INTERPRETER_ID` for AgentCore;
 `AWS_ROLE_ARN`, `AWS_WEB_IDENTITY_TOKEN_FILE`, `AWS_BEARER_TOKEN_BEDROCK` for Bedrock from Azure). An unset reference
 stops startup. A reference with a default, `{ "env": "NAME", "default": "value" }`, is optional: unset or empty, it
 resolves to the default. The default is a string and is part of the document, so it is never a secret. Both AWS
 documents reference `WEB_SEARCH_GATEWAY_URL` this way, with the default `off`.
+
+`BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` offer Google Vertex AI in that project and location;
+`BYMORNING_VERTEX_AUDIENCE` (a workload identity pool provider) adds federation of the deployment's AWS identity,
+`BYMORNING_VERTEX_STS_LOCATION` a Google Cloud region whose regional STS endpoint the exchange uses, and
+`BYMORNING_VERTEX_SERVICE_ACCOUNT` a service account to impersonate. The AWS installer sets them from `vertex`.
 
 ### Image-owned; do not override
 
@@ -78,11 +84,18 @@ Effect `ConfigError` naming the variable instead.
 - `PORT` is 1–65535 (default 3210).
 - `TLS_CERT` and `TLS_KEY` are set together or not at all.
 - `BYMORNING_DATA_DIR` is ignored in production: the Plugin cache lives under the system temporary directory.
+- The `BYMORNING_VERTEX_*` settings are all unset, or `BYMORNING_VERTEX_PROJECT` and `BYMORNING_VERTEX_LOCATION` are
+  both set. Each must be a Google Cloud project ID, a Vertex location, a workload identity pool provider audience, or a
+  user-managed service account email, or a single Google Cloud region, and `BYMORNING_VERTEX_SERVICE_ACCOUNT` and
+  `BYMORNING_VERTEX_STS_LOCATION` need `BYMORNING_VERTEX_AUDIENCE`.
+  `BYMORNING_VERTEX_AUDIENCE` also needs `AWS_REGION` or `AWS_DEFAULT_REGION`: federation never signs for a default
+  Region.
 - `BYMORNING_EVALUATION`, when set, is exactly `true` or `false`. Anything else refuses startup. See
   [Evaluation installations](#evaluation-installations).
 
 After the rules pass the host logs one `Host resolved` line naming the storage provider, the key identity (the KMS ARN,
-the versioned Key Vault URL, or `local`), `AZURE_CLOUD`, `AWS_REGION`, and the FIPS flag.
+the versioned Key Vault URL, or `local`), `AZURE_CLOUD`, `AWS_REGION`, the FIPS flag, and the Vertex location
+(`-` without Vertex).
 
 `AWS_USE_FIPS_ENDPOINT=true` routes S3, KMS, and Bedrock Converse to FIPS-designated endpoints; Bedrock Mantle has no
 FIPS endpoint and keeps its standard hostname, announced once at startup.

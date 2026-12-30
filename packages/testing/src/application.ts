@@ -1,10 +1,12 @@
 /** Scoped real Application fixture shared by backend, SDK, and browser tests. */
 export * as TestApp from "./application.js"
 
+import type { OAuthClient } from "@bymorning/schema/oauth-client"
 import { ByMorning, type ByMorningClient } from "@bymorning/client"
 import { Actor } from "@bymorning/core/actor"
 import { Auth } from "@bymorning/core/auth"
 import type { AwsCredential } from "@bymorning/core/aws-credential"
+import type { GoogleCredential } from "@bymorning/core/google-credential"
 import { Cipher } from "@bymorning/core/cipher"
 import { CodeInterpreter } from "@bymorning/core/code-interpreter"
 import { Config } from "@bymorning/core/config"
@@ -91,10 +93,14 @@ export interface Input {
    * variables. Pair with a non-loopback `appOrigin` for external sign-in flows.
    */
   readonly seed?: AuthProviderSchema.Seed
+  /** Configured Clients applied at boot, mirroring the OAUTH_CLIENTS deployment setting. */
+  readonly oauthClients?: ReadonlyArray<OAuthClient.Configured>
   /** Credential-at-rest Cipher backend; defaults to an ephemeral local key. */
   readonly cipher?: Cipher.Backend
   /** The deployment's AWS credential source; defaults to unavailable, as on a host without AWS. */
   readonly awsCredential?: AwsCredential.Source
+  /** The deployment's Google token source; defaults to unavailable, as on a host without Vertex. */
+  readonly googleCredential?: GoogleCredential.Source
   /**
    * Parent of the Application's resource directory; defaults to the OS temporary
    * directory. Materialized Project plugins are imported from beneath it, and the
@@ -203,11 +209,13 @@ const acquire = (options: Input) =>
             Effect.mapError((cause) => new SetupError({ stage: "cipher", cause })),
           )),
         ...(options.awsCredential === undefined ? {} : { awsCredential: options.awsCredential }),
+        ...(options.googleCredential === undefined ? {} : { googleCredential: options.googleCredential }),
         directory,
         installPackage: false,
         configuration: installation,
         local,
         ...(options.seed === undefined ? {} : { seed: options.seed }),
+        ...(options.oauthClients === undefined ? {} : { oauthClients: options.oauthClients }),
         ...(options.banner === undefined ? {} : { banner: options.banner }),
       },
       deps: {

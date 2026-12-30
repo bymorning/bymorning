@@ -37,6 +37,7 @@ and confirm `terraform plan` shows no drift.
 | `cui_profile`, `code_interpreter` | `true`, `true` | Loads the CUI installation document: AgentCore only, no Share or Google plugin | #5 |
 | `installation_config` | Unset, so the packaged CUI document loads. Where the deployment needs other approved plugins, the full document instead of `cui_profile`, reviewed like the Azure installer's ConfigMap: no Share plugin, and only plugins the Installation Policy admits | The document decides which plugins load and whether public Session links exist | #5 |
 | `web_search` | `true` where AgentCore Web Search is offered, otherwise `false` (default) | AWS serves the search; the task role may invoke only the module's gateway. Gateways have no FIPS hostname | plan |
+| `vertex` | Unset (default). Only where the customer authorizes Google Vertex AI under §6.3: `location = "us"`, `audience` set so no key is stored, `sts_location` set to a US region such as `us-west1`, and `service_account` unset (the federated principal holds the Vertex role directly). The Assured Workloads ITAR data boundary covers Vertex only at `aiplatform.us.rep.googleapis.com` and workload identity federation only at the regional STS endpoints, and does not list IAM Credentials. Federation from GovCloud is verified from an assumed-role session, not yet from the task role (POA&M-42) | Gemini inference in the customer's Google Cloud project; no FIPS hostnames (POA&M-41) | plan |
 | `bedrock_model_arns` | An explicit list of approved model and inference-profile ARNs | The task role may invoke only these; wildcards are refused | plan |
 | `database.deletion_protection` | `true` (default) | Prevents accidental deletion | #7 |
 | `database.backup_retention_days` | `7` (default) or longer per policy | Point-in-time recovery window | #7 |
@@ -113,7 +114,8 @@ resolves against; a Workspace may tighten it, never loosen it (SEC-INST).
 | Setting | CUI profile value | Why |
 | ------- | ----------------- | --- |
 | `provisioning` | `invite-only` (default) | First logins require an invitation |
-| `providers.allow` | `["amazon-bedrock"]` | Installation-wide Provider admission clamp |
+| `providers.allow` | `["amazon-bedrock"]`, plus `google-vertex` only under §6.3 | Installation-wide Provider admission clamp |
+| `google` | `{ "keys": "off" }` | Stored service-account keys are long-lived Google secrets outside the customer's key management; federation of the task role stores none. Stored keys are hidden and never used |
 | `share` | `"off"` | Defense in depth beneath the profile's missing Share plugin |
 | `websearch` | `{ "allow": ["agentcore"] }` with `web_search`, otherwise `"off"` | Only AgentCore Web Search, which AWS serves, may receive query text; the built-in providers are third-party services outside the boundary |
 | `plugins` | `"off"`, or an allowlist naming only the installation's Code Interpreter plugin and, with `web_search`, `@bymorning/plugin-websearch-agentcore` | Enforced plugin allowlist; the image never installs packages at runtime. Leaving the web search plugin out of the allowlist turns web search off even when the `websearch` allowlist admits `agentcore` |
@@ -139,7 +141,7 @@ ConfigMap.
 
 | Setting | CUI profile value | Why |
 | ------- | ----------------- | --- |
-| `providers.allow` | `["amazon-bedrock"]` only | Any other Provider is outside the CUI boundary (§6.3) |
+| `providers.allow` | `["amazon-bedrock"]` only, plus `google-vertex` under §6.3 | Any other Provider is outside the CUI boundary (§6.3) |
 | Routing rules, model policy | Restricted to Models of allowed Providers | Routing rewrites destination Models, never authentication |
 | Share plugin | Not loaded: the CUI profile omits `@bymorning/plugin-share`, so the share Tool does not exist (SEC-CFG) | The default document enables unauthenticated public links |
 | WebSearch | `agentcore` only (the Installation Policy allowlist), or off | Third-party search providers are outside the boundary |
@@ -161,6 +163,7 @@ and the risk belong to the customer (§5).
 | Integration | Why it is outside the CUI boundary | CUI profile |
 | ----------- | ---------------------------------- | ----------- |
 | OpenRouter or any commercial LLM API provider | Prompts and Tool outputs transit a commercial service; export risk if accessible to unauthorized persons | Denied unless the customer issues a written authorization after export-control review |
+| Google Vertex AI (`vertex`) | Prompts and Tool content leave AWS for the customer's Google Cloud project; Google publishes no FIPS hostnames for Vertex, STS, or IAM Credentials | Denied unless the customer authorizes it in writing. The customer then puts the project in an Assured Workloads ITAR folder with `constraints/vertexai.allowOnlyITARCompliantAPIs` enforced and sets `location = "us"` (the ITAR boundary covers `aiplatform.us.rep.googleapis.com`). It routes the Google endpoints over a private connection (HA VPN with FIPS-validated ciphers, or Interconnect) to Private Service Connect endpoints, with DNS for those hostnames pointing at them. It federates the task role directly (no `service_account`: the ITAR boundary does not list IAM Credentials) at a regional STS endpoint (`sts_location`: the boundary covers only those), with an attribute condition naming `arn:aws-us-gov:sts::` and the task role (the `vertex_attribute_condition` output). Federation from AWS GovCloud is verified from an assumed-role session but not yet from the task role (POA&M-42); the customer verifies one exchange from the task role before relying on it. It admits only Models Google lists as ITAR-supported, enforced with `constraints/vertexai.allowedModels`, and sets the Installation Policy `google.keys` to `"off"` |
 | WebSearch providers (Exa, Firecrawl, Parallel, Tavily) | Query text leaves the boundary to a commercial API | Off: the Installation Policy web search allowlist admits only `agentcore` |
 | Third-party MCP servers | Tool calls and results go to an operator the customer has not assessed | Only internal, customer-operated MCP servers |
 | Bundled SaaS plugins (Google, Google Workspace MCP, Slack, Atlassian, Context7) | OAuth-connected commercial services; content leaves the boundary; plugins execute in-process | None enabled |

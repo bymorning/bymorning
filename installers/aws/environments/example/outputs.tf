@@ -34,3 +34,7 @@ output "setup_token" {
 output "fips_endpoints" {
   value = module.bymorning.fips_endpoints
 }
+
+output "vertex_attribute_condition" {
+  value = module.bymorning.vertex_attribute_condition
+}

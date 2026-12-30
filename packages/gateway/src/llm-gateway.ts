@@ -335,27 +335,28 @@ export const layer = Layer.effect(
                 .prepare({ execution: resolved.execution, headers: {} })
                 .pipe(Effect.mapError(() => new UnavailableError({ reason: "Provider execution unavailable" })))
             const target =
-              resolved.execution.routing.type === "aws-bedrock"
-                ? // Claude takes Anthropic Messages bodies through Mantle or InvokeModel; anything else is translated to Converse.
-                  request.protocol === "anthropic-messages" &&
-                  resolved.execution.selection.info.apiID.includes("anthropic.claude-")
+              resolved.execution.routing.type === "aws-bedrock" &&
+              // Claude takes Anthropic Messages bodies through Mantle or InvokeModel; anything else is translated.
+              request.protocol === "anthropic-messages" &&
+              resolved.execution.selection.info.apiID.includes("anthropic.claude-")
+                ? {
+                    type: "bedrock" as const,
+                    destination: yield* prepared(),
+                    transport: ModelResolver.claudeTransport(),
+                    mantle: ProviderSchema.bedrockMantleAPI(resolved.execution.routing.region),
+                  }
+                : resolved.execution.routing.type !== "fixed"
                   ? {
-                      type: "bedrock" as const,
-                      destination: yield* prepared(),
-                      transport: ModelResolver.claudeTransport(),
-                      mantle: ProviderSchema.bedrockMantleAPI(resolved.execution.routing.region),
-                    }
-                  : {
                       type: "translated" as const,
                       canonical: yield* Translation.parse(request),
                       destination: yield* prepared(),
                     }
-                : {
-                    type: "native" as const,
-                    destination: yield* resolver
-                      .native(resolved.execution)
-                      .pipe(Effect.mapError(() => new NotFoundError({ model: request.model }))),
-                  }
+                  : {
+                      type: "native" as const,
+                      destination: yield* resolver
+                        .native(resolved.execution)
+                        .pipe(Effect.mapError(() => new NotFoundError({ model: request.model }))),
+                    }
             if (target.type === "native" && !compatible(request.protocol, target.destination.format))
               return yield* new NotFoundError({ model: request.model })
             const requestID = yield* crypto.uuidV4().pipe(

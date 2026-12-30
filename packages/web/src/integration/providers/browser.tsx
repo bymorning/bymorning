@@ -6,6 +6,7 @@ import { Button } from "../../ui/components/button"
 import { Catalog, CatalogBody, CatalogCopy, CatalogRow } from "../../ui/components/catalog"
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "../../ui/components/dialog"
 import { TextInput } from "../../ui/components/text-input"
+import { deploymentActivation } from "./deployment"
 
 const unavailableLabel = (reason: NonNullable<ModelListOutput[number]["unavailableReason"]>) => {
   if (reason === "installation-denied") return "The Installation Policy blocks this model."
@@ -91,18 +92,19 @@ export function ProviderBrowser(props: {
       <DialogFooter>
         <Show
           when={
-            props.entry.info.name === "amazon-bedrock" &&
             !props.entry.active &&
-            props.entry.integration?.methods.some((method) => method.type === "aws-sigv4") &&
-            props.onEnable
+            props.onEnable &&
+            deploymentActivation(props.entry.info.name, props.entry.integration?.methods ?? [])
           }
         >
-          <div>
-            <p>Enable Bedrock using this deployment&apos;s AWS credential chain. Credentials are resolved when a model is invoked.</p>
-            <Button disabled={props.enablePending} onClick={() => void props.onEnable?.()}>
-              Use deployment AWS credentials
-            </Button>
-          </div>
+          {(deployment) => (
+            <div>
+              <p>{deployment().description}</p>
+              <Button disabled={props.enablePending} onClick={() => void props.onEnable?.()}>
+                {deployment().action}
+              </Button>
+            </div>
+          )}
         </Show>
         <Show when={props.entry.integration} fallback={<p>Connection setup is not available for this provider.</p>}>
           <Button onClick={props.onConnect}>Connect provider</Button>
