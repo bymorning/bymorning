@@ -7,6 +7,27 @@ application carries the version from the root `package.json`
 
 ## [Unreleased]
 
+One additive database migration, `20261211223958_oauth-audience`: it adds `oauth_authorization.audience` and
+`oauth_grant.audience` (default `'gateway'`) and `oauth_client.configured` (default `false`). It runs with `migrate`
+and needs no action.
+
+**Rolling back.** Migrations only move forward, so the supported rollback restores the pre-upgrade database snapshot
+together with the earlier image (runbook §14.3). On AWS, roll the installer module back with the image: the 1.3.4
+image does not declare the `/config` volume that `installation_config` writes to. An earlier image re-applied to the
+upgraded database instead loses the following:
+
+- An Installation Policy `websearch: { allow: [...] }` makes every Policy read fail, and with it every Workspace
+  Config read, Plugin load, and new-user sign-in. Set `websearch` to `"off"` or remove it first.
+- The Installation Policy's `models.deny`, `deployment.hosts`, and `google.keys`, a Workspace's `websearch.allow`,
+  and MCP servers' `oauth.client`, `oauth.authorization_params`, and `sigv4` are ignored, so denied Models become
+  usable. Saving the Policy or Workspace Config under the earlier image erases them for good.
+- MCP servers that use `oauth: { client: "workspace" }` or `sigv4` stop working.
+- Configured Clients' tokens get 401 on the Protocol API; they reach only the Gateways.
+- A stored Vertex key Credential cannot be decoded, so every read of the Credentials it is visible to fails, such as
+  listing Integrations: for the whole Workspace when the key is shared, and for its member when it is personal.
+  Remove every stored Vertex key from the Google Vertex AI Provider's Connections in each Workspace first. Stored
+  keys are hidden while the Installation Policy turns keys off, so permit keys before removing them.
+
 ### Added
 
 - Gemini on Google Vertex AI as the `google-vertex` Provider (#70). The deployment sets one Google Cloud project and
@@ -25,21 +46,14 @@ application carries the version from the root `package.json`
   `vertex_attribute_condition`. Google publishes no FIPS hostnames for these endpoints (POA&M-41), and federation from
   AWS GovCloud is verified from an assumed-role session but not yet from an ECS task role (POA&M-42). New security
   checks `SEC-VERTEX-01` to `SEC-VERTEX-10`.
-
-  **Rolling back.** Earlier images cannot decode a stored Vertex key Credential. Once one is saved, an earlier image
-  fails every read of all the Credentials it is visible to, such as listing Integrations: for the whole Workspace when
-  the key is shared, and for its member when it is personal. Before re-applying an earlier image, remove every stored
-  Vertex key from the Google Vertex AI Provider's Connections in each Workspace. Stored keys are hidden while the
-  Installation Policy turns keys off, so permit keys first.
-
-- OAuth access tokens on the control-plane API (#81). An installation declares Configured Clients in `OAUTH_CLIENTS`; such
+- OAuth access tokens on the Protocol API (#81). An installation declares Configured Clients in `OAUTH_CLIENTS`; such
   a client may ask for `scope=api`, and after consent its token acts as the member on Workspace and Session routes
   (`Authorization: Bearer`, no cookie or `Origin` check). The token reaches only its grant's Workspace, and never
   Account, installation, Key, Credential, or Integration routes. Other clients are unchanged: their tokens reach the LLM and Tool
   Gateways only, and a request for `scope=api` gets `invalid_scope`. Removing a client from `OAUTH_CLIENTS` withdraws
   API access from its grants for good: declaring it again needs new consent. Audit Entries made through such a token
   name the grant and client (`grantID`, `clientID` on the `user` principal). Token responses and server metadata now
-  carry `scope` and `scopes_supported`.
+  carry `scope` and `scopes_supported`. Security checks `SEC-OAUTH-API-01` to `SEC-OAUTH-API-07`.
 - Loopback redirect URIs (`http://127.0.0.1`, `http://[::1]`) match on any port (RFC 8252 section 7.3) (#81).
 - The shipped apps package `@bymorning/plugin-google-mcp` without enabling it (#103), so a Workspace can load the
   Google-hosted Google Workspace MCP servers with `{ "plugins": [{ "package": "@bymorning/plugin-google-mcp" }] }`.
@@ -67,7 +81,7 @@ application carries the version from the root `package.json`
   The match is on the name sent upstream, so it also covers custom and Plugin Models, Routing targets, and every
   Provider's spelling. A Workspace cannot undo it. It matches names, not the model a name reaches: a Bedrock
   application inference profile ARN or an alias behind an OpenAI-compatible endpoint is not denied, so use IAM or an
-  SCP where a Model must be unreachable.
+  SCP where a Model must be unreachable. Security check `SEC-INST-09`.
 - Amazon Bedrock model invocation log records now say who each call was for (#99). Every InvokeModel and Converse
   call carries Bedrock request metadata: the request ID of the matching Usage record, the Workspace, the member or
   Service Account, the member's account email, and the Session for Session steps. Bedrock writes it to the record's
@@ -90,14 +104,14 @@ application carries the version from the root `package.json`
   Plugin admission. A turn makes at most 5 calls, then ends with `pause_turn`. Results are signed with a key derived
   from `WEB_COOKIE_KEY`, and resent results the Gateway did not sign are refused with `400`, as are resent web search
   blocks on the `mantle` transport. Without web search the tool is still removed and named in
-  `x-bymorning-dropped-fields`.
+  `x-bymorning-dropped-fields`. Security checks `SEC-GWSEARCH-01` to `SEC-GWSEARCH-07`.
 - The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
   `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
   section. The effective allowlist is the intersection of both. Providers outside it are hidden from
   `GET /api/websearch/provider`, and a query that names one fails with provider-not-found. A selected provider
   outside the allowlist falls back to random selection among the allowed providers. An empty allowlist, including an
   empty intersection, disables web search and refuses every provider. The Console's Installation Policy page
-  replaces the web search switch with Unrestricted, Off, and Allowlist choices.
+  replaces the web search switch with Unrestricted, Off, and Allowlist choices. Security check `SEC-INST-08`.
 - The AWS installer takes your own installation document in `installation_config`, as the Helm chart's
   `installationConfig` does (#67). An AWS installation can now load another set of plugins than the image's three
   documents, for example Google and Slack with the AgentCore Code Interpreter and without Share. A `configure`
@@ -118,7 +132,7 @@ application carries the version from the root `package.json`
   from the URL when it names exactly one. Each request is signed with the member's own AWS credential, else the
   Workspace's, else the deployment's own AWS identity when the Installation Policy admits the host. The signer
   signs only requests to the server's own origin, and the Audit records the signing service and Region on the
-  server's update.
+  server's update. Security checks `SEC-MCP-01` to `SEC-MCP-06` cover this and Deployment Admission.
 - Deployment Admission: the Installation Policy's `deployment.hosts` lists the HTTPS host patterns (`*.` matches one
   label) whose AWS SigV4 MCP servers may sign with the deployment's AWS identity (#69). It is checked on every
   request; an omitted field admits no host. The Installation Policy page edits it.
@@ -170,7 +184,7 @@ application carries the version from the root `package.json`
   AWS installer sets the variable when `web_search` is enabled. Unset or empty, the plugin registers no provider, so
   existing deployments start unchanged with AgentCore web search off. A value that is set must be a gateway URL or
   `off`, or the Gateway refuses to start. The plugin takes `gateway` only from its options and never reads the
-  variable itself.
+  variable itself. Security check `SEC-CFG-05`.
 - The AWS installer needs the Terraform AWS provider 6.63.0 or later (was 6.55.0) for AgentCore connector targets.
 - Changing an outbound MCP server's authentication (OAuth, Member Values, or AWS SigV4) or its `sigv4` settings now
   discards its stored credentials, as changing its URL already did (#69). The Add dialog's **Member
@@ -222,17 +236,16 @@ application carries the version from the root `package.json`
   Bedrock request. Anthropic Messages callers are still refused, because their history needs the signature.
 - The OAuth consent page (`/oauth/consent`) loads on a built server. It answered 404 because every path under `/oauth`
   was treated as a server route; only the Vite dev server served it.
-- The security test report lists the image check for `/config` and counts 131 numbered checks; it still said 121
-  after `SEC-OAUTH-01` and `SEC-INST-08` were added. The `/config` check is `SEC-IMG-14`, because `SEC-IMG-13` was
-  retired in 1.3.1 and an ID is never reused.
+- The security test report counts its numbered checks correctly, 160 with this release's new checks; it still said
+  121 after `SEC-OAUTH-01` and `SEC-INST-08` were added. It lists the image check for `/config` as `SEC-IMG-14`,
+  because `SEC-IMG-13` was retired in 1.3.1 and an ID is never reused. It lists `SEC-CRYPT-03` and `SEC-CRYPT-04` as
+  live checks (#95): it called them retired, but the AWS backend has run them since 1.3.1. The AWS check that names
+  only the configured key ARN to KMS Decrypt shared `SEC-CRYPT-11` with the backend contract check and is now
+  `SEC-CRYPT-15`.
 - A Provider credential that cannot be used now shows in the Session as an authentication failure that says why, for
   example "Amazon Bedrock: authentication failed: Amazon Bedrock credentials are unavailable". Before, a failure to
   read, resolve, or sign with the credential before the request was sent showed as "transport failed:" with no
   message. Session errors also name the Provider by its display name, such as "DeepSeek" and not "Deepseek".
-- The security test report lists `SEC-CRYPT-03` and `SEC-CRYPT-04` as live checks (#95). It called them retired,
-  but the AWS backend has run them since 1.3.1. The AWS check that names only the configured key ARN to KMS Decrypt
-  shared `SEC-CRYPT-11` with the backend contract check and is now `SEC-CRYPT-15`. The report counts 134 numbered
-  checks.
 
 ### Security
 
