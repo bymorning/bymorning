@@ -257,7 +257,10 @@ grant's Workspace only. It is exempt from the `Origin` check: a browser never
 attaches `Authorization` itself, so a cross-site request cannot forge one. It
 never reaches Account, installation, Key, Credential, or Integration routes
 (connecting an Integration creates a Credential), so a token cannot mint
-access that outlives its revocation. A request carrying both the
+access that outlives its revocation. For the same reason it reads shared MCP
+header values redacted and cannot add or change one, or move a server that
+carries one, through the Config or MCP server routes; it may keep or remove
+them. A request carrying both the
 cookie and a bearer token is refused. A Tool that requires
 interactive approval is not implicitly authorized for external Tool Gateway
 execution. LLM Gateway requests reserve spend against the Workspace and caller

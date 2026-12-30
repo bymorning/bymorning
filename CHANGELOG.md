@@ -246,6 +246,12 @@ application carries the version from the root `package.json`
 - DOMPurify is 3.5.0 everywhere, including under `mermaid` and `blume`. The 3.5.0 bumps in `packages/web` and
   `packages/session-ui` had no effect: the root override added for the 1.3.1 advisories still pinned 3.4.17, and
   `bun.lock` kept it. The override and the lockfile now name 3.5.0.
+- An OAuth access token on the control-plane API can no longer store a shared MCP server header value, such as an
+  `Authorization` header, through the Config or MCP server routes. Like a Key or Credential, the value outlives the
+  grant, so adding or changing one, or moving a server that carries one to another URL, needs the administrator's
+  signed-in browser session; the token gets 403. The token may still keep or remove such values while editing the
+  rest of the Config, and now reads them as `[redacted]` even for an administrator, so returning the redacted
+  document leaves them unchanged. New security check `SEC-OAUTH-API-08`.
 
 ## [1.3.4] — 2026-11-10
 
