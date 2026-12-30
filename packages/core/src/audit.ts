@@ -4,6 +4,8 @@ export * as Audit from "./audit.js"
 import { Audit } from "@bymorning/schema/audit"
 import type { AccountActor, Info as ActorInfo } from "@bymorning/schema/actor"
 import type { Account } from "@bymorning/schema/account"
+import type { OAuthClient } from "@bymorning/schema/oauth-client"
+import type { OAuthGrant } from "@bymorning/schema/oauth-grant"
 import type { Workspace } from "@bymorning/schema/workspace"
 import { makeGlobalNode, makeWorkspaceNode, tags, type GlobalNode } from "@bymorning/util/effect/app-node"
 import { LayerNode } from "@bymorning/util/effect/layer-node"
@@ -101,6 +103,26 @@ export const RequestContext = Context.Reference<Audit.Context | undefined>(
   "@bymorning/core/Audit.RequestContext",
   { defaultValue: () => undefined },
 )
+
+/**
+ * The OAuth grant behind one request, supplied by the HTTP edge when the request authenticated with an access token
+ * instead of the browser Login Session. Audit reads it only to name the grant and client on a `user` principal of the
+ * same Account; like `RequestContext`, it is never an authorization input.
+ */
+export const RequestGrant = Context.Reference<Grant | undefined>("@bymorning/core/Audit.RequestGrant", {
+  defaultValue: () => undefined,
+})
+interface Grant {
+  readonly grantID: OAuthGrant.ID
+  readonly clientID: OAuthClient.ID
+  readonly accountID: Account.ID
+}
+
+/** Name the request's grant on a principal of the grant's own Account; any other principal is unchanged. */
+const attribute = (actor: Principal, grant: Grant | undefined): Principal =>
+  grant === undefined || actor.type !== "user" || actor.accountID !== grant.accountID
+    ? actor
+    : { ...actor, grantID: grant.grantID, clientID: grant.clientID }
 
 /** Map an edge-authenticated Actor to its compact Entry principal. */
 export const principal = (actor: AccountActor | ActorInfo): Principal => {
@@ -244,6 +266,7 @@ export const layer = Layer.effect(
     const record = Effect.fn("Audit.record")(function* (input: RecordInput) {
       const fallback = yield* RequestContext
       const context = input.context ?? fallback
+      const principal = attribute(input.actor, yield* RequestGrant)
       const entry = yield* database
         .transact(
           Effect.gen(function* () {
@@ -251,10 +274,10 @@ export const layer = Layer.effect(
             const previous = (yield* store.lastChain)[0]?.chain ?? null
             const id = Audit.ID.create()
             const occurredAt = yield* DateTime.nowAsDate
-            const workspaceID = input.workspaceID ?? workspaceOf(input.actor) ?? null
+            const workspaceID = input.workspaceID ?? workspaceOf(principal) ?? null
             // Store the canonical JSON form of the covered content so the
             // persisted row and its digest never drift apart.
-            const actor = normalize(input.actor)
+            const actor = normalize(principal)
             const detail = input.detail === undefined ? null : normalize(input.detail)
             const covered = {
               id,
@@ -275,7 +298,7 @@ export const layer = Layer.effect(
               id,
               occurredAt,
               actor,
-              accountId: accountOf(input.actor),
+              accountId: accountOf(principal),
               workspaceId: workspaceID,
               action: input.action,
               target: covered.target,

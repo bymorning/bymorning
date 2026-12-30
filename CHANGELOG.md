@@ -9,6 +9,15 @@ application carries the version from the root `package.json`
 
 ### Added
 
+- OAuth access tokens on the control-plane API (#81). An installation declares Configured Clients in `OAUTH_CLIENTS`; such
+  a client may ask for `scope=api`, and after consent its token acts as the member on Workspace and Session routes
+  (`Authorization: Bearer`, no cookie or `Origin` check). The token reaches only its grant's Workspace, and never
+  Account, installation, Key, Credential, or Integration routes. Other clients are unchanged: their tokens reach the LLM and Tool
+  Gateways only, and a request for `scope=api` gets `invalid_scope`. Removing a client from `OAUTH_CLIENTS` withdraws
+  API access from its grants for good: declaring it again needs new consent. Audit Entries made through such a token
+  name the grant and client (`grantID`, `clientID` on the `user` principal). Token responses and server metadata now
+  carry `scope` and `scopes_supported`.
+- Loopback redirect URIs (`http://127.0.0.1`, `http://[::1]`) match on any port (RFC 8252 section 7.3) (#81).
 - The shipped apps package `@bymorning/plugin-google-mcp` without enabling it (#103), so a Workspace can load the
   Google-hosted Google Workspace MCP servers with `{ "plugins": [{ "package": "@bymorning/plugin-google-mcp" }] }`.
   The plugin follows Google's general availability: it adds the Tasks server, keeps only Universal Search off by

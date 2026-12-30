@@ -180,102 +180,90 @@ import type {
   Endpoint20_7Output,
   Endpoint20_8Input,
   Endpoint20_8Output,
-  Endpoint20_9Input,
-  Endpoint20_9Output,
-  Endpoint20_10Input,
-  Endpoint20_10Output,
-  Endpoint20_11Input,
-  Endpoint20_11Output,
-  Endpoint20_12Input,
-  Endpoint20_12Output,
-  Endpoint20_13Input,
-  Endpoint20_13Output,
   Endpoint21_0Input,
   Endpoint21_0Output,
   Endpoint21_1Input,
   Endpoint21_1Output,
-  Endpoint21_2Input,
-  Endpoint21_2Output,
-  Endpoint21_3Input,
-  Endpoint21_3Output,
-  Endpoint21_4Input,
-  Endpoint21_4Output,
-  Endpoint21_5Input,
-  Endpoint21_5Output,
-  Endpoint21_6Input,
-  Endpoint21_6Output,
-  Endpoint21_7Input,
-  Endpoint21_7Output,
-  Endpoint21_8Input,
-  Endpoint21_8Output,
   Endpoint22_0Input,
   Endpoint22_0Output,
   Endpoint22_1Input,
   Endpoint22_1Output,
   Endpoint22_2Input,
   Endpoint22_2Output,
+  Endpoint22_3Input,
+  Endpoint22_3Output,
+  Endpoint22_4Input,
+  Endpoint22_4Output,
+  Endpoint22_5Input,
+  Endpoint22_5Output,
+  Endpoint22_6Input,
+  Endpoint22_6Output,
+  Endpoint22_7Input,
+  Endpoint22_7Output,
+  Endpoint22_8Input,
+  Endpoint22_8Output,
+  Endpoint22_9Input,
+  Endpoint22_9Output,
+  Endpoint22_10Input,
+  Endpoint22_10Output,
+  Endpoint22_11Input,
+  Endpoint22_11Output,
+  Endpoint22_12Input,
+  Endpoint22_12Output,
+  Endpoint22_13Input,
+  Endpoint22_13Output,
+  Endpoint22_14Input,
+  Endpoint22_14Output,
+  Endpoint22_15Input,
+  Endpoint22_15Output,
+  Endpoint22_16Input,
+  Endpoint22_16Output,
+  Endpoint22_17Input,
+  Endpoint22_17Output,
+  Endpoint22_18Input,
+  Endpoint22_18Output,
+  Endpoint22_19Input,
+  Endpoint22_19Output,
+  Endpoint22_20Input,
+  Endpoint22_20Output,
   Endpoint23_0Input,
   Endpoint23_0Output,
-  Endpoint23_1Input,
-  Endpoint23_1Output,
   Endpoint24_0Input,
   Endpoint24_0Output,
-  Endpoint24_1Input,
-  Endpoint24_1Output,
-  Endpoint24_2Input,
-  Endpoint24_2Output,
-  Endpoint24_3Input,
-  Endpoint24_3Output,
-  Endpoint24_4Input,
-  Endpoint24_4Output,
-  Endpoint24_5Input,
-  Endpoint24_5Output,
-  Endpoint24_6Input,
-  Endpoint24_6Output,
-  Endpoint24_7Input,
-  Endpoint24_7Output,
-  Endpoint24_8Input,
-  Endpoint24_8Output,
-  Endpoint24_9Input,
-  Endpoint24_9Output,
-  Endpoint24_10Input,
-  Endpoint24_10Output,
-  Endpoint24_11Input,
-  Endpoint24_11Output,
-  Endpoint24_12Input,
-  Endpoint24_12Output,
-  Endpoint24_13Input,
-  Endpoint24_13Output,
-  Endpoint24_14Input,
-  Endpoint24_14Output,
-  Endpoint24_15Input,
-  Endpoint24_15Output,
-  Endpoint24_16Input,
-  Endpoint24_16Output,
-  Endpoint24_17Input,
-  Endpoint24_17Output,
-  Endpoint24_18Input,
-  Endpoint24_18Output,
-  Endpoint24_19Input,
-  Endpoint24_19Output,
-  Endpoint24_20Input,
-  Endpoint24_20Output,
   Endpoint25_0Input,
   Endpoint25_0Output,
+  Endpoint25_1Input,
+  Endpoint25_1Output,
+  Endpoint25_2Input,
+  Endpoint25_2Output,
+  Endpoint25_3Input,
+  Endpoint25_3Output,
+  Endpoint25_4Input,
+  Endpoint25_4Output,
   Endpoint26_0Input,
   Endpoint26_0Output,
   Endpoint27_0Input,
   Endpoint27_0Output,
   Endpoint27_1Input,
   Endpoint27_1Output,
-  Endpoint27_2Input,
-  Endpoint27_2Output,
-  Endpoint27_3Input,
-  Endpoint27_3Output,
-  Endpoint27_4Input,
-  Endpoint27_4Output,
   Endpoint28_0Input,
   Endpoint28_0Output,
+  Endpoint28_1Input,
+  Endpoint28_1Output,
+  Endpoint28_2Input,
+  Endpoint28_2Output,
+  Endpoint28_3Input,
+  Endpoint28_3Output,
+  Endpoint28_4Input,
+  Endpoint28_4Output,
+  Endpoint28_5Input,
+  Endpoint28_5Output,
+  Endpoint28_6Input,
+  Endpoint28_6Output,
+  Endpoint28_7Input,
+  Endpoint28_7Output,
+  Endpoint28_8Input,
+  Endpoint28_8Output,
   Endpoint29_0Input,
   Endpoint29_0Output,
   Endpoint29_1Input,
@@ -292,28 +280,48 @@ import type {
   Endpoint29_6Output,
   Endpoint29_7Input,
   Endpoint29_7Output,
+  Endpoint29_8Input,
+  Endpoint29_8Output,
+  Endpoint29_9Input,
+  Endpoint29_9Output,
+  Endpoint29_10Input,
+  Endpoint29_10Output,
+  Endpoint29_11Input,
+  Endpoint29_11Output,
   Endpoint30_0Input,
   Endpoint30_0Output,
   Endpoint30_1Input,
   Endpoint30_1Output,
+  Endpoint30_2Input,
+  Endpoint30_2Output,
+  Endpoint30_3Input,
+  Endpoint30_3Output,
+  Endpoint30_4Input,
+  Endpoint30_4Output,
+  Endpoint30_5Input,
+  Endpoint30_5Output,
+  Endpoint30_6Input,
+  Endpoint30_6Output,
+  Endpoint30_7Input,
+  Endpoint30_7Output,
+  Endpoint30_8Input,
+  Endpoint30_8Output,
+  Endpoint30_9Input,
+  Endpoint30_9Output,
+  Endpoint30_10Input,
+  Endpoint30_10Output,
+  Endpoint30_11Input,
+  Endpoint30_11Output,
+  Endpoint30_12Input,
+  Endpoint30_12Output,
+  Endpoint30_13Input,
+  Endpoint30_13Output,
   Endpoint31_0Input,
   Endpoint31_0Output,
   Endpoint31_1Input,
   Endpoint31_1Output,
   Endpoint31_2Input,
   Endpoint31_2Output,
-  Endpoint31_3Input,
-  Endpoint31_3Output,
-  Endpoint31_4Input,
-  Endpoint31_4Output,
-  Endpoint31_5Input,
-  Endpoint31_5Output,
-  Endpoint31_6Input,
-  Endpoint31_6Output,
-  Endpoint31_7Input,
-  Endpoint31_7Output,
-  Endpoint31_8Input,
-  Endpoint31_8Output,
   Endpoint32_0Input,
   Endpoint32_0Output,
   Endpoint32_1Input,
@@ -330,14 +338,6 @@ import type {
   Endpoint32_6Output,
   Endpoint32_7Input,
   Endpoint32_7Output,
-  Endpoint32_8Input,
-  Endpoint32_8Output,
-  Endpoint32_9Input,
-  Endpoint32_9Output,
-  Endpoint32_10Input,
-  Endpoint32_10Output,
-  Endpoint32_11Input,
-  Endpoint32_11Output,
 } from "../api/api.js"
 import { ClientError } from "./client-error.js"
 
@@ -1114,152 +1114,8 @@ const adaptGroup19 = (raw: RawClient["api.model"]) => ({
   delete: Endpoint19_7(raw),
 })
 
-const Endpoint20_0 = (raw: RawClient["api.integration"]) => (input?: Endpoint20_0Input) =>
+const Endpoint20_0 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_0Input) =>
   preserveEffect<Endpoint20_0Output>()(
-    raw["integration.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_1 = (raw: RawClient["api.integration"]) => (input: Endpoint20_1Input) =>
-  preserveEffect<Endpoint20_1Output>()(
-    raw["integration.get"]({
-      params: { integrationID: input["integrationID"] },
-      query: { workspace: input["workspace"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_2 = (raw: RawClient["api.integration"]) => (input: Endpoint20_2Input) =>
-  preserveEffect<Endpoint20_2Output>()(
-    raw["integration.connect.key"]({
-      params: { integrationID: input["integrationID"] },
-      query: { workspace: input["workspace"] },
-      payload: {
-        key: input["key"],
-        label: input["label"],
-        scope: input["scope"],
-        answer: input["answer"],
-        configuration: input["configuration"],
-      },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_3 = (raw: RawClient["api.integration"]) => (input: Endpoint20_3Input) =>
-  preserveEffect<Endpoint20_3Output>()(
-    raw["integration.connect.values"]({
-      params: { integrationID: input["integrationID"] },
-      query: { workspace: input["workspace"] },
-      payload: { values: input["values"], label: input["label"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_4 = (raw: RawClient["api.integration"]) => (input: Endpoint20_4Input) =>
-  preserveEffect<Endpoint20_4Output>()(
-    raw["integration.connect.awsSigV4"]({
-      params: { integrationID: input["integrationID"] },
-      query: { workspace: input["workspace"] },
-      payload: {
-        accessKeyId: input["accessKeyId"],
-        secretAccessKey: input["secretAccessKey"],
-        sessionToken: input["sessionToken"],
-        region: input["region"],
-        label: input["label"],
-        scope: input["scope"],
-        methodID: input["methodID"],
-      },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_5 = (raw: RawClient["api.integration"]) => (input: Endpoint20_5Input) =>
-  preserveEffect<Endpoint20_5Output>()(
-    raw["integration.oauth.client.put"]({
-      params: { integrationID: input["integrationID"], methodID: input["methodID"] },
-      query: { workspace: input["workspace"] },
-      payload: { answer: input["answer"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_6 = (raw: RawClient["api.integration"]) => (input: Endpoint20_6Input) =>
-  preserveEffect<Endpoint20_6Output>()(
-    raw["integration.oauth.client.remove"]({
-      params: { integrationID: input["integrationID"], methodID: input["methodID"] },
-      query: { workspace: input["workspace"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_7 = (raw: RawClient["api.integration"]) => (input: Endpoint20_7Input) =>
-  preserveEffect<Endpoint20_7Output>()(
-    raw["integration.oauth.connect"]({
-      params: { integrationID: input["integrationID"] },
-      query: { workspace: input["workspace"] },
-      payload: { methodID: input["methodID"], answer: input["answer"], label: input["label"], scope: input["scope"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_8 = (raw: RawClient["api.integration"]) => (input: Endpoint20_8Input) =>
-  preserveEffect<Endpoint20_8Output>()(
-    raw["integration.oauth.status"]({
-      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-      query: { workspace: input["workspace"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_9 = (raw: RawClient["api.integration"]) => (input: Endpoint20_9Input) =>
-  preserveEffect<Endpoint20_9Output>()(
-    raw["integration.oauth.complete"]({
-      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-      query: { workspace: input["workspace"] },
-      payload: { code: input["code"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_10 = (raw: RawClient["api.integration"]) => (input: Endpoint20_10Input) =>
-  preserveEffect<Endpoint20_10Output>()(
-    raw["integration.oauth.cancel"]({
-      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-      query: { workspace: input["workspace"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_11 = (raw: RawClient["api.integration"]) => (input: Endpoint20_11Input) =>
-  preserveEffect<Endpoint20_11Output>()(
-    raw["integration.command.connect"]({
-      params: { integrationID: input["integrationID"] },
-      query: { workspace: input["workspace"] },
-      payload: { methodID: input["methodID"], label: input["label"], scope: input["scope"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_12 = (raw: RawClient["api.integration"]) => (input: Endpoint20_12Input) =>
-  preserveEffect<Endpoint20_12Output>()(
-    raw["integration.command.status"]({
-      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-      query: { workspace: input["workspace"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint20_13 = (raw: RawClient["api.integration"]) => (input: Endpoint20_13Input) =>
-  preserveEffect<Endpoint20_13Output>()(
-    raw["integration.command.cancel"]({
-      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
-      query: { workspace: input["workspace"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const adaptGroup20 = (raw: RawClient["api.integration"]) => ({
-  list: Endpoint20_0(raw),
-  get: Endpoint20_1(raw),
-  connect: { key: Endpoint20_2(raw), values: Endpoint20_3(raw), awsSigV4: Endpoint20_4(raw) },
-  oauth: {
-    client: { put: Endpoint20_5(raw), remove: Endpoint20_6(raw) },
-    connect: Endpoint20_7(raw),
-    status: Endpoint20_8(raw),
-    complete: Endpoint20_9(raw),
-    cancel: Endpoint20_10(raw),
-  },
-  command: { connect: Endpoint20_11(raw), status: Endpoint20_12(raw), cancel: Endpoint20_13(raw) },
-})
-
-const Endpoint21_0 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_0Input) =>
-  preserveEffect<Endpoint21_0Output>()(
     raw["mcp.servers.update"]({
       params: { server: input["server"] },
       query: { workspace: input["workspace"] },
@@ -1267,18 +1123,18 @@ const Endpoint21_0 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_0Input) =
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint21_1 = (raw: RawClient["api.mcp"]) => (input?: Endpoint21_1Input) =>
-  preserveEffect<Endpoint21_1Output>()(
+const Endpoint20_1 = (raw: RawClient["api.mcp"]) => (input?: Endpoint20_1Input) =>
+  preserveEffect<Endpoint20_1Output>()(
     raw["mcp.tools.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint21_2 = (raw: RawClient["api.mcp"]) => (input?: Endpoint21_2Input) =>
-  preserveEffect<Endpoint21_2Output>()(
+const Endpoint20_2 = (raw: RawClient["api.mcp"]) => (input?: Endpoint20_2Input) =>
+  preserveEffect<Endpoint20_2Output>()(
     raw["mcp.servers.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint21_3 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_3Input) =>
-  preserveEffect<Endpoint21_3Output>()(
+const Endpoint20_3 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_3Input) =>
+  preserveEffect<Endpoint20_3Output>()(
     raw["mcp.servers.put"]({
       params: { server: input["server"] },
       query: { workspace: input["workspace"] },
@@ -1293,120 +1149,89 @@ const Endpoint21_3 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_3Input) =
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint21_4 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_4Input) =>
-  preserveEffect<Endpoint21_4Output>()(
+const Endpoint20_4 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_4Input) =>
+  preserveEffect<Endpoint20_4Output>()(
     raw["mcp.servers.remove"]({ params: { server: input["server"] }, query: { workspace: input["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint21_5 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_5Input) =>
-  preserveEffect<Endpoint21_5Output>()(
+const Endpoint20_5 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_5Input) =>
+  preserveEffect<Endpoint20_5Output>()(
     raw["mcp.servers.members"]({ params: { server: input["server"] }, query: { workspace: input["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-type Endpoint21_6Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.connect"]>[0], "responseMode">
-const Endpoint21_6 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_6Input) =>
-  preserveEffect<Endpoint21_6Output>()(
+type Endpoint20_6Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.connect"]>[0], "responseMode">
+const Endpoint20_6 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_6Input) =>
+  preserveEffect<Endpoint20_6Output>()(
     raw["mcp.servers.connect"]<"decoded-only">({
       params: { server: input["server"] },
       query: { workspace: input["workspace"] },
       payload: input["payload"],
-    } as Endpoint21_6Request).pipe(Effect.mapError(mapClientError)),
+    } as Endpoint20_6Request).pipe(Effect.mapError(mapClientError)),
   )
 
-type Endpoint21_7Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.disconnect"]>[0], "responseMode">
-const Endpoint21_7 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_7Input) =>
-  preserveEffect<Endpoint21_7Output>()(
+type Endpoint20_7Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.disconnect"]>[0], "responseMode">
+const Endpoint20_7 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_7Input) =>
+  preserveEffect<Endpoint20_7Output>()(
     raw["mcp.servers.disconnect"]<"decoded-only">({
       params: { server: input["server"] },
       query: { workspace: input["workspace"] },
       payload: input["payload"],
-    } as Endpoint21_7Request).pipe(Effect.mapError(mapClientError)),
+    } as Endpoint20_7Request).pipe(Effect.mapError(mapClientError)),
   )
 
-type Endpoint21_8Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.test"]>[0], "responseMode">
-const Endpoint21_8 = (raw: RawClient["api.mcp"]) => (input: Endpoint21_8Input) =>
-  preserveEffect<Endpoint21_8Output>()(
+type Endpoint20_8Request = Omit<Parameters<RawClient["api.mcp"]["mcp.servers.test"]>[0], "responseMode">
+const Endpoint20_8 = (raw: RawClient["api.mcp"]) => (input: Endpoint20_8Input) =>
+  preserveEffect<Endpoint20_8Output>()(
     raw["mcp.servers.test"]<"decoded-only">({
       params: { server: input["server"] },
       query: { workspace: input["workspace"] },
       payload: input["payload"],
-    } as Endpoint21_8Request).pipe(Effect.mapError(mapClientError)),
+    } as Endpoint20_8Request).pipe(Effect.mapError(mapClientError)),
   )
 
-const adaptGroup21 = (raw: RawClient["api.mcp"]) => ({
+const adaptGroup20 = (raw: RawClient["api.mcp"]) => ({
   servers: {
-    update: Endpoint21_0(raw),
-    list: Endpoint21_2(raw),
-    put: Endpoint21_3(raw),
-    remove: Endpoint21_4(raw),
-    members: Endpoint21_5(raw),
-    connect: Endpoint21_6(raw),
-    disconnect: Endpoint21_7(raw),
-    test: Endpoint21_8(raw),
+    update: Endpoint20_0(raw),
+    list: Endpoint20_2(raw),
+    put: Endpoint20_3(raw),
+    remove: Endpoint20_4(raw),
+    members: Endpoint20_5(raw),
+    connect: Endpoint20_6(raw),
+    disconnect: Endpoint20_7(raw),
+    test: Endpoint20_8(raw),
   },
-  tools: { list: Endpoint21_1(raw) },
+  tools: { list: Endpoint20_1(raw) },
 })
 
-const Endpoint22_0 = (raw: RawClient["api.credential"]) => (input: Endpoint22_0Input) =>
-  preserveEffect<Endpoint22_0Output>()(
-    raw["credential.update"]({
-      params: { credentialID: input["credentialID"] },
-      query: { workspace: input["workspace"] },
-      payload: { label: input["label"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint22_1 = (raw: RawClient["api.credential"]) => (input: Endpoint22_1Input) =>
-  preserveEffect<Endpoint22_1Output>()(
-    raw["credential.activate"]({
-      params: { credentialID: input["credentialID"] },
-      query: { workspace: input["workspace"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint22_2 = (raw: RawClient["api.credential"]) => (input: Endpoint22_2Input) =>
-  preserveEffect<Endpoint22_2Output>()(
-    raw["credential.remove"]({
-      params: { credentialID: input["credentialID"] },
-      query: { workspace: input["workspace"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const adaptGroup22 = (raw: RawClient["api.credential"]) => ({
-  update: Endpoint22_0(raw),
-  activate: Endpoint22_1(raw),
-  remove: Endpoint22_2(raw),
-})
-
-const Endpoint23_0 = (raw: RawClient["api.websearch"]) => (input?: Endpoint23_0Input) =>
-  preserveEffect<Endpoint23_0Output>()(
+const Endpoint21_0 = (raw: RawClient["api.websearch"]) => (input?: Endpoint21_0Input) =>
+  preserveEffect<Endpoint21_0Output>()(
     raw["websearch.providers"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint23_1 = (raw: RawClient["api.websearch"]) => (input: Endpoint23_1Input) =>
-  preserveEffect<Endpoint23_1Output>()(
+const Endpoint21_1 = (raw: RawClient["api.websearch"]) => (input: Endpoint21_1Input) =>
+  preserveEffect<Endpoint21_1Output>()(
     raw["websearch.query"]({
       query: { workspace: input["workspace"] },
       payload: { query: input["query"], providerID: input["providerID"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const adaptGroup23 = (raw: RawClient["api.websearch"]) => ({ providers: Endpoint23_0(raw), query: Endpoint23_1(raw) })
+const adaptGroup21 = (raw: RawClient["api.websearch"]) => ({ providers: Endpoint21_0(raw), query: Endpoint21_1(raw) })
 
-const Endpoint24_0 = (raw: RawClient["api.session"]) => (input: Endpoint24_0Input) =>
-  preserveEffect<Endpoint24_0Output>()(
+const Endpoint22_0 = (raw: RawClient["api.session"]) => (input: Endpoint22_0Input) =>
+  preserveEffect<Endpoint22_0Output>()(
     raw["session.create"]({
       query: { workspace: input["workspace"] },
       payload: { projectID: input["projectID"], agent: input["agent"], model: input["model"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_1 = (raw: RawClient["api.session"]) => (input?: Endpoint24_1Input) =>
-  preserveEffect<Endpoint24_1Output>()(
+const Endpoint22_1 = (raw: RawClient["api.session"]) => (input?: Endpoint22_1Input) =>
+  preserveEffect<Endpoint22_1Output>()(
     raw["session.list"]({
       query: {
         cursor: input?.["cursor"],
@@ -1419,39 +1244,39 @@ const Endpoint24_1 = (raw: RawClient["api.session"]) => (input?: Endpoint24_1Inp
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_2 = (raw: RawClient["api.session"]) => (input?: Endpoint24_2Input) =>
-  preserveEffect<Endpoint24_2Output>()(
+const Endpoint22_2 = (raw: RawClient["api.session"]) => (input?: Endpoint22_2Input) =>
+  preserveEffect<Endpoint22_2Output>()(
     raw["session.active"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_3 = (raw: RawClient["api.session"]) => (input: Endpoint24_3Input) =>
-  preserveEffect<Endpoint24_3Output>()(
+const Endpoint22_3 = (raw: RawClient["api.session"]) => (input: Endpoint22_3Input) =>
+  preserveEffect<Endpoint22_3Output>()(
     raw["session.get"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_4 = (raw: RawClient["api.session"]) => (input: Endpoint24_4Input) =>
-  preserveEffect<Endpoint24_4Output>()(
+const Endpoint22_4 = (raw: RawClient["api.session"]) => (input: Endpoint22_4Input) =>
+  preserveEffect<Endpoint22_4Output>()(
     raw["session.update"]({
       params: { sessionID: input["sessionID"] },
       payload: { title: input["title"], projectID: input["projectID"], archived: input["archived"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_5 = (raw: RawClient["api.session"]) => (input: Endpoint24_5Input) =>
-  preserveEffect<Endpoint24_5Output>()(
+const Endpoint22_5 = (raw: RawClient["api.session"]) => (input: Endpoint22_5Input) =>
+  preserveEffect<Endpoint22_5Output>()(
     raw["session.delete"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_6 = (raw: RawClient["api.session"]) => (input: Endpoint24_6Input) =>
-  preserveEffect<Endpoint24_6Output>()(
+const Endpoint22_6 = (raw: RawClient["api.session"]) => (input: Endpoint22_6Input) =>
+  preserveEffect<Endpoint22_6Output>()(
     raw["session.inbox.list"]({ params: { sessionID: input["sessionID"] } }).pipe(
       Effect.mapError(mapClientError),
       Effect.map((value) => value.data),
     ),
   )
 
-const Endpoint24_7 = (raw: RawClient["api.session"]) => (input: Endpoint24_7Input) =>
-  preserveEffect<Endpoint24_7Output>()(
+const Endpoint22_7 = (raw: RawClient["api.session"]) => (input: Endpoint22_7Input) =>
+  preserveEffect<Endpoint22_7Output>()(
     raw["session.prompt"]({
       params: { sessionID: input["sessionID"] },
       payload: {
@@ -1465,58 +1290,58 @@ const Endpoint24_7 = (raw: RawClient["api.session"]) => (input: Endpoint24_7Inpu
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_8 = (raw: RawClient["api.session"]) => (input: Endpoint24_8Input) =>
-  preserveEffect<Endpoint24_8Output>()(
+const Endpoint22_8 = (raw: RawClient["api.session"]) => (input: Endpoint22_8Input) =>
+  preserveEffect<Endpoint22_8Output>()(
     raw["session.compact"]({ params: { sessionID: input["sessionID"] }, payload: { id: input["id"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-type Endpoint24_9Request = Omit<Parameters<RawClient["api.session"]["session.interrupt"]>[0], "responseMode">
-const Endpoint24_9 = (raw: RawClient["api.session"]) => (input: Endpoint24_9Input) =>
-  preserveEffect<Endpoint24_9Output>()(
+type Endpoint22_9Request = Omit<Parameters<RawClient["api.session"]["session.interrupt"]>[0], "responseMode">
+const Endpoint22_9 = (raw: RawClient["api.session"]) => (input: Endpoint22_9Input) =>
+  preserveEffect<Endpoint22_9Output>()(
     raw["session.interrupt"]<"decoded-only">({
       params: { sessionID: input["sessionID"] },
       payload: input["payload"],
-    } as Endpoint24_9Request).pipe(Effect.mapError(mapClientError)),
+    } as Endpoint22_9Request).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_10 = (raw: RawClient["api.session"]) => (input: Endpoint24_10Input) =>
-  preserveEffect<Endpoint24_10Output>()(
+const Endpoint22_10 = (raw: RawClient["api.session"]) => (input: Endpoint22_10Input) =>
+  preserveEffect<Endpoint22_10Output>()(
     raw["session.background"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_11 = (raw: RawClient["api.session"]) => (input: Endpoint24_11Input) =>
-  preserveEffect<Endpoint24_11Output>()(
+const Endpoint22_11 = (raw: RawClient["api.session"]) => (input: Endpoint22_11Input) =>
+  preserveEffect<Endpoint22_11Output>()(
     raw["session.switchAgent"]({ params: { sessionID: input["sessionID"] }, payload: { agent: input["agent"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint24_12 = (raw: RawClient["api.session"]) => (input: Endpoint24_12Input) =>
-  preserveEffect<Endpoint24_12Output>()(
+const Endpoint22_12 = (raw: RawClient["api.session"]) => (input: Endpoint22_12Input) =>
+  preserveEffect<Endpoint22_12Output>()(
     raw["session.switchModel"]({ params: { sessionID: input["sessionID"] }, payload: { model: input["model"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint24_13 = (raw: RawClient["api.session"]) => (input: Endpoint24_13Input) =>
-  preserveEffect<Endpoint24_13Output>()(
+const Endpoint22_13 = (raw: RawClient["api.session"]) => (input: Endpoint22_13Input) =>
+  preserveEffect<Endpoint22_13Output>()(
     raw["session.rename"]({ params: { sessionID: input["sessionID"] }, payload: { title: input["title"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint24_14 = (raw: RawClient["api.session"]) => (input: Endpoint24_14Input) =>
-  preserveEffect<Endpoint24_14Output>()(
+const Endpoint22_14 = (raw: RawClient["api.session"]) => (input: Endpoint22_14Input) =>
+  preserveEffect<Endpoint22_14Output>()(
     raw["session.command"]({
       params: { sessionID: input["sessionID"] },
       payload: { id: input["id"], command: input["command"], arguments: input["arguments"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_15 = (raw: RawClient["api.session"]) => (input: Endpoint24_15Input) =>
-  preserveEffect<Endpoint24_15Output>()(
+const Endpoint22_15 = (raw: RawClient["api.session"]) => (input: Endpoint22_15Input) =>
+  preserveEffect<Endpoint22_15Output>()(
     raw["session.synthetic"]({
       params: { sessionID: input["sessionID"] },
       payload: {
@@ -1533,76 +1358,76 @@ const Endpoint24_15 = (raw: RawClient["api.session"]) => (input: Endpoint24_15In
     ),
   )
 
-const Endpoint24_16 = (raw: RawClient["api.session"]) => (input: Endpoint24_16Input) =>
-  preserveEffect<Endpoint24_16Output>()(
+const Endpoint22_16 = (raw: RawClient["api.session"]) => (input: Endpoint22_16Input) =>
+  preserveEffect<Endpoint22_16Output>()(
     raw["session.wait"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_17 = (raw: RawClient["api.session"]) => (input: Endpoint24_17Input) =>
-  preserveEffect<Endpoint24_17Output>()(
+const Endpoint22_17 = (raw: RawClient["api.session"]) => (input: Endpoint22_17Input) =>
+  preserveEffect<Endpoint22_17Output>()(
     raw["session.generate"]({ params: { sessionID: input["sessionID"] }, payload: { prompt: input["prompt"] } }).pipe(
       Effect.mapError(mapClientError),
       Effect.map((value) => value.data),
     ),
   )
 
-const Endpoint24_18 = (raw: RawClient["api.session"]) => (input: Endpoint24_18Input) =>
-  preserveEffect<Endpoint24_18Output>()(
+const Endpoint22_18 = (raw: RawClient["api.session"]) => (input: Endpoint22_18Input) =>
+  preserveEffect<Endpoint22_18Output>()(
     raw["session.entry.list"]({ params: { sessionID: input["sessionID"] } }).pipe(
       Effect.mapError(mapClientError),
       Effect.map((value) => value.data),
     ),
   )
 
-const Endpoint24_19 = (raw: RawClient["api.session"]) => (input: Endpoint24_19Input) =>
-  preserveEffect<Endpoint24_19Output>()(
+const Endpoint22_19 = (raw: RawClient["api.session"]) => (input: Endpoint22_19Input) =>
+  preserveEffect<Endpoint22_19Output>()(
     raw["session.entry.put"]({
       params: { sessionID: input["sessionID"], key: input["key"] },
       payload: { value: input["value"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint24_20 = (raw: RawClient["api.session"]) => (input: Endpoint24_20Input) =>
-  preserveEffect<Endpoint24_20Output>()(
+const Endpoint22_20 = (raw: RawClient["api.session"]) => (input: Endpoint22_20Input) =>
+  preserveEffect<Endpoint22_20Output>()(
     raw["session.entry.remove"]({ params: { sessionID: input["sessionID"], key: input["key"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const adaptGroup24 = (raw: RawClient["api.session"]) => ({
-  create: Endpoint24_0(raw),
-  list: Endpoint24_1(raw),
-  active: Endpoint24_2(raw),
-  get: Endpoint24_3(raw),
-  update: Endpoint24_4(raw),
-  delete: Endpoint24_5(raw),
-  inbox: { list: Endpoint24_6(raw) },
-  prompt: Endpoint24_7(raw),
-  compact: Endpoint24_8(raw),
-  interrupt: Endpoint24_9(raw),
-  background: Endpoint24_10(raw),
-  switchAgent: Endpoint24_11(raw),
-  switchModel: Endpoint24_12(raw),
-  rename: Endpoint24_13(raw),
-  command: Endpoint24_14(raw),
-  synthetic: Endpoint24_15(raw),
-  wait: Endpoint24_16(raw),
-  generate: Endpoint24_17(raw),
-  entry: { list: Endpoint24_18(raw), put: Endpoint24_19(raw), remove: Endpoint24_20(raw) },
+const adaptGroup22 = (raw: RawClient["api.session"]) => ({
+  create: Endpoint22_0(raw),
+  list: Endpoint22_1(raw),
+  active: Endpoint22_2(raw),
+  get: Endpoint22_3(raw),
+  update: Endpoint22_4(raw),
+  delete: Endpoint22_5(raw),
+  inbox: { list: Endpoint22_6(raw) },
+  prompt: Endpoint22_7(raw),
+  compact: Endpoint22_8(raw),
+  interrupt: Endpoint22_9(raw),
+  background: Endpoint22_10(raw),
+  switchAgent: Endpoint22_11(raw),
+  switchModel: Endpoint22_12(raw),
+  rename: Endpoint22_13(raw),
+  command: Endpoint22_14(raw),
+  synthetic: Endpoint22_15(raw),
+  wait: Endpoint22_16(raw),
+  generate: Endpoint22_17(raw),
+  entry: { list: Endpoint22_18(raw), put: Endpoint22_19(raw), remove: Endpoint22_20(raw) },
 })
 
-const Endpoint25_0 = (raw: RawClient["api.message"]) => (input: Endpoint25_0Input) =>
-  preserveEffect<Endpoint25_0Output>()(
+const Endpoint23_0 = (raw: RawClient["api.message"]) => (input: Endpoint23_0Input) =>
+  preserveEffect<Endpoint23_0Output>()(
     raw["message.list"]({
       params: { sessionID: input["sessionID"] },
       query: { limit: input["limit"], order: input["order"], cursor: input["cursor"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const adaptGroup25 = (raw: RawClient["api.message"]) => ({ list: Endpoint25_0(raw) })
+const adaptGroup23 = (raw: RawClient["api.message"]) => ({ list: Endpoint23_0(raw) })
 
-const Endpoint26_0 = (raw: RawClient["api.event"]) => (input?: Endpoint26_0Input) =>
-  preserveStream<Endpoint26_0Output>()(
+const Endpoint24_0 = (raw: RawClient["api.event"]) => (input?: Endpoint24_0Input) =>
+  preserveStream<Endpoint24_0Output>()(
     Stream.unwrap(
       raw["event.subscribe"]({ query: { workspace: input?.["workspace"] } }).pipe(
         Effect.mapError(mapClientError),
@@ -1611,22 +1436,22 @@ const Endpoint26_0 = (raw: RawClient["api.event"]) => (input?: Endpoint26_0Input
     ),
   )
 
-const adaptGroup26 = (raw: RawClient["api.event"]) => ({ subscribe: Endpoint26_0(raw) })
+const adaptGroup24 = (raw: RawClient["api.event"]) => ({ subscribe: Endpoint24_0(raw) })
 
-const Endpoint27_0 = (raw: RawClient["api.agent"]) => (input?: Endpoint27_0Input) =>
-  preserveEffect<Endpoint27_0Output>()(
+const Endpoint25_0 = (raw: RawClient["api.agent"]) => (input?: Endpoint25_0Input) =>
+  preserveEffect<Endpoint25_0Output>()(
     raw["agent.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint27_1 = (raw: RawClient["api.agent"]) => (input: Endpoint27_1Input) =>
-  preserveEffect<Endpoint27_1Output>()(
+const Endpoint25_1 = (raw: RawClient["api.agent"]) => (input: Endpoint25_1Input) =>
+  preserveEffect<Endpoint25_1Output>()(
     raw["agent.get"]({ params: { id: input["id"] }, query: { workspace: input["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint27_2 = (raw: RawClient["api.agent"]) => (input: Endpoint27_2Input) =>
-  preserveEffect<Endpoint27_2Output>()(
+const Endpoint25_2 = (raw: RawClient["api.agent"]) => (input: Endpoint25_2Input) =>
+  preserveEffect<Endpoint25_2Output>()(
     raw["agent.create"]({
       query: { workspace: input["workspace"] },
       payload: {
@@ -1645,8 +1470,8 @@ const Endpoint27_2 = (raw: RawClient["api.agent"]) => (input: Endpoint27_2Input)
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint27_3 = (raw: RawClient["api.agent"]) => (input: Endpoint27_3Input) =>
-  preserveEffect<Endpoint27_3Output>()(
+const Endpoint25_3 = (raw: RawClient["api.agent"]) => (input: Endpoint25_3Input) =>
+  preserveEffect<Endpoint25_3Output>()(
     raw["agent.update"]({
       params: { id: input["id"] },
       query: { workspace: input["workspace"] },
@@ -1664,23 +1489,23 @@ const Endpoint27_3 = (raw: RawClient["api.agent"]) => (input: Endpoint27_3Input)
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint27_4 = (raw: RawClient["api.agent"]) => (input: Endpoint27_4Input) =>
-  preserveEffect<Endpoint27_4Output>()(
+const Endpoint25_4 = (raw: RawClient["api.agent"]) => (input: Endpoint25_4Input) =>
+  preserveEffect<Endpoint25_4Output>()(
     raw["agent.delete"]({ params: { id: input["id"] }, query: { workspace: input["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const adaptGroup27 = (raw: RawClient["api.agent"]) => ({
-  list: Endpoint27_0(raw),
-  get: Endpoint27_1(raw),
-  create: Endpoint27_2(raw),
-  update: Endpoint27_3(raw),
-  delete: Endpoint27_4(raw),
+const adaptGroup25 = (raw: RawClient["api.agent"]) => ({
+  list: Endpoint25_0(raw),
+  get: Endpoint25_1(raw),
+  create: Endpoint25_2(raw),
+  update: Endpoint25_3(raw),
+  delete: Endpoint25_4(raw),
 })
 
-const Endpoint28_0 = (raw: RawClient["api.audit"]) => (input?: Endpoint28_0Input) =>
-  preserveEffect<Endpoint28_0Output>()(
+const Endpoint26_0 = (raw: RawClient["api.audit"]) => (input?: Endpoint26_0Input) =>
+  preserveEffect<Endpoint26_0Output>()(
     raw["audit.list"]({
       query: {
         workspace: input?.["workspace"],
@@ -1695,129 +1520,60 @@ const Endpoint28_0 = (raw: RawClient["api.audit"]) => (input?: Endpoint28_0Input
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const adaptGroup28 = (raw: RawClient["api.audit"]) => ({ list: Endpoint28_0(raw) })
+const adaptGroup26 = (raw: RawClient["api.audit"]) => ({ list: Endpoint26_0(raw) })
 
-const Endpoint29_0 = (raw: RawClient["api.service-account"]) => (input?: Endpoint29_0Input) =>
-  preserveEffect<Endpoint29_0Output>()(
-    raw["service-account.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint29_1 = (raw: RawClient["api.service-account"]) => (input: Endpoint29_1Input) =>
-  preserveEffect<Endpoint29_1Output>()(
-    raw["service-account.create"]({
-      query: { workspace: input["workspace"] },
-      payload: { name: input["name"], policy: input["policy"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint29_2 = (raw: RawClient["api.service-account"]) => (input: Endpoint29_2Input) =>
-  preserveEffect<Endpoint29_2Output>()(
-    raw["service-account.get"]({ params: { id: input["id"] }, query: { workspace: input["workspace"] } }).pipe(
-      Effect.mapError(mapClientError),
-    ),
-  )
-
-const Endpoint29_3 = (raw: RawClient["api.service-account"]) => (input: Endpoint29_3Input) =>
-  preserveEffect<Endpoint29_3Output>()(
-    raw["service-account.update"]({
-      params: { id: input["id"] },
-      query: { workspace: input["workspace"] },
-      payload: { name: input["name"], policy: input["policy"], status: input["status"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint29_4 = (raw: RawClient["api.service-account"]) => (input: Endpoint29_4Input) =>
-  preserveEffect<Endpoint29_4Output>()(
-    raw["service-account.remove"]({ params: { id: input["id"] }, query: { workspace: input["workspace"] } }).pipe(
-      Effect.mapError(mapClientError),
-    ),
-  )
-
-const Endpoint29_5 = (raw: RawClient["api.service-account"]) => (input: Endpoint29_5Input) =>
-  preserveEffect<Endpoint29_5Output>()(
-    raw["service-account.key.list"]({ params: { id: input["id"] }, query: { workspace: input["workspace"] } }).pipe(
-      Effect.mapError(mapClientError),
-    ),
-  )
-
-const Endpoint29_6 = (raw: RawClient["api.service-account"]) => (input: Endpoint29_6Input) =>
-  preserveEffect<Endpoint29_6Output>()(
-    raw["service-account.key.create"]({
-      params: { id: input["id"] },
-      query: { workspace: input["workspace"] },
-      payload: { name: input["name"], timeExpires: input["timeExpires"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const Endpoint29_7 = (raw: RawClient["api.service-account"]) => (input: Endpoint29_7Input) =>
-  preserveEffect<Endpoint29_7Output>()(
-    raw["service-account.key.revoke"]({
-      params: { id: input["id"], keyID: input["keyID"] },
-      query: { workspace: input["workspace"] },
-    }).pipe(Effect.mapError(mapClientError)),
-  )
-
-const adaptGroup29 = (raw: RawClient["api.service-account"]) => ({
-  list: Endpoint29_0(raw),
-  create: Endpoint29_1(raw),
-  get: Endpoint29_2(raw),
-  update: Endpoint29_3(raw),
-  remove: Endpoint29_4(raw),
-  key: { list: Endpoint29_5(raw), create: Endpoint29_6(raw), revoke: Endpoint29_7(raw) },
-})
-
-const Endpoint30_0 = (raw: RawClient["api.budget"]) => (input?: Endpoint30_0Input) =>
-  preserveEffect<Endpoint30_0Output>()(
+const Endpoint27_0 = (raw: RawClient["api.budget"]) => (input?: Endpoint27_0Input) =>
+  preserveEffect<Endpoint27_0Output>()(
     raw["budget.status"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint30_1 = (raw: RawClient["api.budget"]) => (input: Endpoint30_1Input) =>
-  preserveEffect<Endpoint30_1Output>()(
+const Endpoint27_1 = (raw: RawClient["api.budget"]) => (input: Endpoint27_1Input) =>
+  preserveEffect<Endpoint27_1Output>()(
     raw["budget.limit"]({
       query: { workspace: input["workspace"] },
       payload: { target: input["target"], amount: input["amount"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const adaptGroup30 = (raw: RawClient["api.budget"]) => ({ status: Endpoint30_0(raw), limit: Endpoint30_1(raw) })
+const adaptGroup27 = (raw: RawClient["api.budget"]) => ({ status: Endpoint27_0(raw), limit: Endpoint27_1(raw) })
 
-const Endpoint31_0 = (raw: RawClient["api.permission"]) => (input?: Endpoint31_0Input) =>
-  preserveEffect<Endpoint31_0Output>()(
+const Endpoint28_0 = (raw: RawClient["api.permission"]) => (input?: Endpoint28_0Input) =>
+  preserveEffect<Endpoint28_0Output>()(
     raw["permission.request.list"]({ query: { workspace: input?.["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint31_1 = (raw: RawClient["api.permission"]) => (input?: Endpoint31_1Input) =>
-  preserveEffect<Endpoint31_1Output>()(
+const Endpoint28_1 = (raw: RawClient["api.permission"]) => (input?: Endpoint28_1Input) =>
+  preserveEffect<Endpoint28_1Output>()(
     raw["permission.saved.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint31_2 = (raw: RawClient["api.permission"]) => (input: Endpoint31_2Input) =>
-  preserveEffect<Endpoint31_2Output>()(
+const Endpoint28_2 = (raw: RawClient["api.permission"]) => (input: Endpoint28_2Input) =>
+  preserveEffect<Endpoint28_2Output>()(
     raw["permission.saved.remove"]({
       params: { savedID: input["savedID"] },
       query: { workspace: input["workspace"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint31_3 = (raw: RawClient["api.permission"]) => (input?: Endpoint31_3Input) =>
-  preserveEffect<Endpoint31_3Output>()(
+const Endpoint28_3 = (raw: RawClient["api.permission"]) => (input?: Endpoint28_3Input) =>
+  preserveEffect<Endpoint28_3Output>()(
     raw["permission.tools.list"]({ query: { workspace: input?.["workspace"], user: input?.["user"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint31_4 = (raw: RawClient["api.permission"]) => (input: Endpoint31_4Input) =>
-  preserveEffect<Endpoint31_4Output>()(
+const Endpoint28_4 = (raw: RawClient["api.permission"]) => (input: Endpoint28_4Input) =>
+  preserveEffect<Endpoint28_4Output>()(
     raw["permission.tools.update"]({
       query: { workspace: input["workspace"] },
       payload: { user: input["user"], tools: input["tools"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint31_5 = (raw: RawClient["api.permission"]) => (input: Endpoint31_5Input) =>
-  preserveEffect<Endpoint31_5Output>()(
+const Endpoint28_5 = (raw: RawClient["api.permission"]) => (input: Endpoint28_5Input) =>
+  preserveEffect<Endpoint28_5Output>()(
     raw["session.permission.create"]({
       params: { sessionID: input["sessionID"] },
       payload: {
@@ -1832,62 +1588,62 @@ const Endpoint31_5 = (raw: RawClient["api.permission"]) => (input: Endpoint31_5I
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint31_6 = (raw: RawClient["api.permission"]) => (input: Endpoint31_6Input) =>
-  preserveEffect<Endpoint31_6Output>()(
+const Endpoint28_6 = (raw: RawClient["api.permission"]) => (input: Endpoint28_6Input) =>
+  preserveEffect<Endpoint28_6Output>()(
     raw["session.permission.list"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint31_7 = (raw: RawClient["api.permission"]) => (input: Endpoint31_7Input) =>
-  preserveEffect<Endpoint31_7Output>()(
+const Endpoint28_7 = (raw: RawClient["api.permission"]) => (input: Endpoint28_7Input) =>
+  preserveEffect<Endpoint28_7Output>()(
     raw["session.permission.get"]({ params: { sessionID: input["sessionID"], requestID: input["requestID"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint31_8 = (raw: RawClient["api.permission"]) => (input: Endpoint31_8Input) =>
-  preserveEffect<Endpoint31_8Output>()(
+const Endpoint28_8 = (raw: RawClient["api.permission"]) => (input: Endpoint28_8Input) =>
+  preserveEffect<Endpoint28_8Output>()(
     raw["session.permission.reply"]({
       params: { sessionID: input["sessionID"], requestID: input["requestID"] },
       payload: { reply: input["reply"], message: input["message"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const adaptGroup31 = (raw: RawClient["api.permission"]) => ({
-  request: { list: Endpoint31_0(raw) },
-  saved: { list: Endpoint31_1(raw), remove: Endpoint31_2(raw) },
-  tools: { list: Endpoint31_3(raw), update: Endpoint31_4(raw) },
-  create: Endpoint31_5(raw),
-  list: Endpoint31_6(raw),
-  get: Endpoint31_7(raw),
-  reply: Endpoint31_8(raw),
+const adaptGroup28 = (raw: RawClient["api.permission"]) => ({
+  request: { list: Endpoint28_0(raw) },
+  saved: { list: Endpoint28_1(raw), remove: Endpoint28_2(raw) },
+  tools: { list: Endpoint28_3(raw), update: Endpoint28_4(raw) },
+  create: Endpoint28_5(raw),
+  list: Endpoint28_6(raw),
+  get: Endpoint28_7(raw),
+  reply: Endpoint28_8(raw),
 })
 
-const Endpoint32_0 = (raw: RawClient["api.form"]) => (input?: Endpoint32_0Input) =>
-  preserveEffect<Endpoint32_0Output>()(
+const Endpoint29_0 = (raw: RawClient["api.form"]) => (input?: Endpoint29_0Input) =>
+  preserveEffect<Endpoint29_0Output>()(
     raw["form.request.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint32_1 = (raw: RawClient["api.form"]) => (input?: Endpoint32_1Input) =>
-  preserveEffect<Endpoint32_1Output>()(
+const Endpoint29_1 = (raw: RawClient["api.form"]) => (input?: Endpoint29_1Input) =>
+  preserveEffect<Endpoint29_1Output>()(
     raw["form.caller.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint32_2 = (raw: RawClient["api.form"]) => (input: Endpoint32_2Input) =>
-  preserveEffect<Endpoint32_2Output>()(
+const Endpoint29_2 = (raw: RawClient["api.form"]) => (input: Endpoint29_2Input) =>
+  preserveEffect<Endpoint29_2Output>()(
     raw["form.caller.get"]({ params: { formID: input["formID"] }, query: { workspace: input["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint32_3 = (raw: RawClient["api.form"]) => (input: Endpoint32_3Input) =>
-  preserveEffect<Endpoint32_3Output>()(
+const Endpoint29_3 = (raw: RawClient["api.form"]) => (input: Endpoint29_3Input) =>
+  preserveEffect<Endpoint29_3Output>()(
     raw["form.caller.state"]({ params: { formID: input["formID"] }, query: { workspace: input["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint32_4 = (raw: RawClient["api.form"]) => (input: Endpoint32_4Input) =>
-  preserveEffect<Endpoint32_4Output>()(
+const Endpoint29_4 = (raw: RawClient["api.form"]) => (input: Endpoint29_4Input) =>
+  preserveEffect<Endpoint29_4Output>()(
     raw["form.caller.reply"]({
       params: { formID: input["formID"] },
       query: { workspace: input["workspace"] },
@@ -1895,70 +1651,314 @@ const Endpoint32_4 = (raw: RawClient["api.form"]) => (input: Endpoint32_4Input) 
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint32_5 = (raw: RawClient["api.form"]) => (input: Endpoint32_5Input) =>
-  preserveEffect<Endpoint32_5Output>()(
+const Endpoint29_5 = (raw: RawClient["api.form"]) => (input: Endpoint29_5Input) =>
+  preserveEffect<Endpoint29_5Output>()(
     raw["form.caller.cancel"]({ params: { formID: input["formID"] }, query: { workspace: input["workspace"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint32_6 = (raw: RawClient["api.form"]) => (input: Endpoint32_6Input) =>
-  preserveEffect<Endpoint32_6Output>()(
+const Endpoint29_6 = (raw: RawClient["api.form"]) => (input: Endpoint29_6Input) =>
+  preserveEffect<Endpoint29_6Output>()(
     raw["session.form.list"]({ params: { sessionID: input["sessionID"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint32_7 = (raw: RawClient["api.form"]) => (input: Endpoint32_7Input) =>
-  preserveEffect<Endpoint32_7Output>()(
+const Endpoint29_7 = (raw: RawClient["api.form"]) => (input: Endpoint29_7Input) =>
+  preserveEffect<Endpoint29_7Output>()(
     raw["session.form.create"]({
       params: { sessionID: input["sessionID"] },
       payload: { id: input["id"], title: input["title"], metadata: input["metadata"], fields: input["fields"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint32_8 = (raw: RawClient["api.form"]) => (input: Endpoint32_8Input) =>
-  preserveEffect<Endpoint32_8Output>()(
+const Endpoint29_8 = (raw: RawClient["api.form"]) => (input: Endpoint29_8Input) =>
+  preserveEffect<Endpoint29_8Output>()(
     raw["session.form.get"]({ params: { sessionID: input["sessionID"], formID: input["formID"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint32_9 = (raw: RawClient["api.form"]) => (input: Endpoint32_9Input) =>
-  preserveEffect<Endpoint32_9Output>()(
+const Endpoint29_9 = (raw: RawClient["api.form"]) => (input: Endpoint29_9Input) =>
+  preserveEffect<Endpoint29_9Output>()(
     raw["session.form.state"]({ params: { sessionID: input["sessionID"], formID: input["formID"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const Endpoint32_10 = (raw: RawClient["api.form"]) => (input: Endpoint32_10Input) =>
-  preserveEffect<Endpoint32_10Output>()(
+const Endpoint29_10 = (raw: RawClient["api.form"]) => (input: Endpoint29_10Input) =>
+  preserveEffect<Endpoint29_10Output>()(
     raw["session.form.reply"]({
       params: { sessionID: input["sessionID"], formID: input["formID"] },
       payload: { answer: input["answer"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const Endpoint32_11 = (raw: RawClient["api.form"]) => (input: Endpoint32_11Input) =>
-  preserveEffect<Endpoint32_11Output>()(
+const Endpoint29_11 = (raw: RawClient["api.form"]) => (input: Endpoint29_11Input) =>
+  preserveEffect<Endpoint29_11Output>()(
     raw["session.form.cancel"]({ params: { sessionID: input["sessionID"], formID: input["formID"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const adaptGroup32 = (raw: RawClient["api.form"]) => ({
-  request: { list: Endpoint32_0(raw) },
+const adaptGroup29 = (raw: RawClient["api.form"]) => ({
+  request: { list: Endpoint29_0(raw) },
   caller: {
-    list: Endpoint32_1(raw),
-    get: Endpoint32_2(raw),
-    state: Endpoint32_3(raw),
-    reply: Endpoint32_4(raw),
-    cancel: Endpoint32_5(raw),
+    list: Endpoint29_1(raw),
+    get: Endpoint29_2(raw),
+    state: Endpoint29_3(raw),
+    reply: Endpoint29_4(raw),
+    cancel: Endpoint29_5(raw),
   },
-  list: Endpoint32_6(raw),
-  create: Endpoint32_7(raw),
-  get: Endpoint32_8(raw),
-  state: Endpoint32_9(raw),
-  reply: Endpoint32_10(raw),
-  cancel: Endpoint32_11(raw),
+  list: Endpoint29_6(raw),
+  create: Endpoint29_7(raw),
+  get: Endpoint29_8(raw),
+  state: Endpoint29_9(raw),
+  reply: Endpoint29_10(raw),
+  cancel: Endpoint29_11(raw),
+})
+
+const Endpoint30_0 = (raw: RawClient["api.integration"]) => (input?: Endpoint30_0Input) =>
+  preserveEffect<Endpoint30_0Output>()(
+    raw["integration.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_1 = (raw: RawClient["api.integration"]) => (input: Endpoint30_1Input) =>
+  preserveEffect<Endpoint30_1Output>()(
+    raw["integration.get"]({
+      params: { integrationID: input["integrationID"] },
+      query: { workspace: input["workspace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_2 = (raw: RawClient["api.integration"]) => (input: Endpoint30_2Input) =>
+  preserveEffect<Endpoint30_2Output>()(
+    raw["integration.connect.key"]({
+      params: { integrationID: input["integrationID"] },
+      query: { workspace: input["workspace"] },
+      payload: {
+        key: input["key"],
+        label: input["label"],
+        scope: input["scope"],
+        answer: input["answer"],
+        configuration: input["configuration"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_3 = (raw: RawClient["api.integration"]) => (input: Endpoint30_3Input) =>
+  preserveEffect<Endpoint30_3Output>()(
+    raw["integration.connect.values"]({
+      params: { integrationID: input["integrationID"] },
+      query: { workspace: input["workspace"] },
+      payload: { values: input["values"], label: input["label"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_4 = (raw: RawClient["api.integration"]) => (input: Endpoint30_4Input) =>
+  preserveEffect<Endpoint30_4Output>()(
+    raw["integration.connect.awsSigV4"]({
+      params: { integrationID: input["integrationID"] },
+      query: { workspace: input["workspace"] },
+      payload: {
+        accessKeyId: input["accessKeyId"],
+        secretAccessKey: input["secretAccessKey"],
+        sessionToken: input["sessionToken"],
+        region: input["region"],
+        label: input["label"],
+        scope: input["scope"],
+        methodID: input["methodID"],
+      },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_5 = (raw: RawClient["api.integration"]) => (input: Endpoint30_5Input) =>
+  preserveEffect<Endpoint30_5Output>()(
+    raw["integration.oauth.client.put"]({
+      params: { integrationID: input["integrationID"], methodID: input["methodID"] },
+      query: { workspace: input["workspace"] },
+      payload: { answer: input["answer"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_6 = (raw: RawClient["api.integration"]) => (input: Endpoint30_6Input) =>
+  preserveEffect<Endpoint30_6Output>()(
+    raw["integration.oauth.client.remove"]({
+      params: { integrationID: input["integrationID"], methodID: input["methodID"] },
+      query: { workspace: input["workspace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_7 = (raw: RawClient["api.integration"]) => (input: Endpoint30_7Input) =>
+  preserveEffect<Endpoint30_7Output>()(
+    raw["integration.oauth.connect"]({
+      params: { integrationID: input["integrationID"] },
+      query: { workspace: input["workspace"] },
+      payload: { methodID: input["methodID"], answer: input["answer"], label: input["label"], scope: input["scope"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_8 = (raw: RawClient["api.integration"]) => (input: Endpoint30_8Input) =>
+  preserveEffect<Endpoint30_8Output>()(
+    raw["integration.oauth.status"]({
+      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+      query: { workspace: input["workspace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_9 = (raw: RawClient["api.integration"]) => (input: Endpoint30_9Input) =>
+  preserveEffect<Endpoint30_9Output>()(
+    raw["integration.oauth.complete"]({
+      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+      query: { workspace: input["workspace"] },
+      payload: { code: input["code"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_10 = (raw: RawClient["api.integration"]) => (input: Endpoint30_10Input) =>
+  preserveEffect<Endpoint30_10Output>()(
+    raw["integration.oauth.cancel"]({
+      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+      query: { workspace: input["workspace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_11 = (raw: RawClient["api.integration"]) => (input: Endpoint30_11Input) =>
+  preserveEffect<Endpoint30_11Output>()(
+    raw["integration.command.connect"]({
+      params: { integrationID: input["integrationID"] },
+      query: { workspace: input["workspace"] },
+      payload: { methodID: input["methodID"], label: input["label"], scope: input["scope"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_12 = (raw: RawClient["api.integration"]) => (input: Endpoint30_12Input) =>
+  preserveEffect<Endpoint30_12Output>()(
+    raw["integration.command.status"]({
+      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+      query: { workspace: input["workspace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint30_13 = (raw: RawClient["api.integration"]) => (input: Endpoint30_13Input) =>
+  preserveEffect<Endpoint30_13Output>()(
+    raw["integration.command.cancel"]({
+      params: { integrationID: input["integrationID"], attemptID: input["attemptID"] },
+      query: { workspace: input["workspace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const adaptGroup30 = (raw: RawClient["api.integration"]) => ({
+  list: Endpoint30_0(raw),
+  get: Endpoint30_1(raw),
+  connect: { key: Endpoint30_2(raw), values: Endpoint30_3(raw), awsSigV4: Endpoint30_4(raw) },
+  oauth: {
+    client: { put: Endpoint30_5(raw), remove: Endpoint30_6(raw) },
+    connect: Endpoint30_7(raw),
+    status: Endpoint30_8(raw),
+    complete: Endpoint30_9(raw),
+    cancel: Endpoint30_10(raw),
+  },
+  command: { connect: Endpoint30_11(raw), status: Endpoint30_12(raw), cancel: Endpoint30_13(raw) },
+})
+
+const Endpoint31_0 = (raw: RawClient["api.credential"]) => (input: Endpoint31_0Input) =>
+  preserveEffect<Endpoint31_0Output>()(
+    raw["credential.update"]({
+      params: { credentialID: input["credentialID"] },
+      query: { workspace: input["workspace"] },
+      payload: { label: input["label"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint31_1 = (raw: RawClient["api.credential"]) => (input: Endpoint31_1Input) =>
+  preserveEffect<Endpoint31_1Output>()(
+    raw["credential.activate"]({
+      params: { credentialID: input["credentialID"] },
+      query: { workspace: input["workspace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint31_2 = (raw: RawClient["api.credential"]) => (input: Endpoint31_2Input) =>
+  preserveEffect<Endpoint31_2Output>()(
+    raw["credential.remove"]({
+      params: { credentialID: input["credentialID"] },
+      query: { workspace: input["workspace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const adaptGroup31 = (raw: RawClient["api.credential"]) => ({
+  update: Endpoint31_0(raw),
+  activate: Endpoint31_1(raw),
+  remove: Endpoint31_2(raw),
+})
+
+const Endpoint32_0 = (raw: RawClient["api.service-account"]) => (input?: Endpoint32_0Input) =>
+  preserveEffect<Endpoint32_0Output>()(
+    raw["service-account.list"]({ query: { workspace: input?.["workspace"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint32_1 = (raw: RawClient["api.service-account"]) => (input: Endpoint32_1Input) =>
+  preserveEffect<Endpoint32_1Output>()(
+    raw["service-account.create"]({
+      query: { workspace: input["workspace"] },
+      payload: { name: input["name"], policy: input["policy"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint32_2 = (raw: RawClient["api.service-account"]) => (input: Endpoint32_2Input) =>
+  preserveEffect<Endpoint32_2Output>()(
+    raw["service-account.get"]({ params: { id: input["id"] }, query: { workspace: input["workspace"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const Endpoint32_3 = (raw: RawClient["api.service-account"]) => (input: Endpoint32_3Input) =>
+  preserveEffect<Endpoint32_3Output>()(
+    raw["service-account.update"]({
+      params: { id: input["id"] },
+      query: { workspace: input["workspace"] },
+      payload: { name: input["name"], policy: input["policy"], status: input["status"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint32_4 = (raw: RawClient["api.service-account"]) => (input: Endpoint32_4Input) =>
+  preserveEffect<Endpoint32_4Output>()(
+    raw["service-account.remove"]({ params: { id: input["id"] }, query: { workspace: input["workspace"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const Endpoint32_5 = (raw: RawClient["api.service-account"]) => (input: Endpoint32_5Input) =>
+  preserveEffect<Endpoint32_5Output>()(
+    raw["service-account.key.list"]({ params: { id: input["id"] }, query: { workspace: input["workspace"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const Endpoint32_6 = (raw: RawClient["api.service-account"]) => (input: Endpoint32_6Input) =>
+  preserveEffect<Endpoint32_6Output>()(
+    raw["service-account.key.create"]({
+      params: { id: input["id"] },
+      query: { workspace: input["workspace"] },
+      payload: { name: input["name"], timeExpires: input["timeExpires"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const Endpoint32_7 = (raw: RawClient["api.service-account"]) => (input: Endpoint32_7Input) =>
+  preserveEffect<Endpoint32_7Output>()(
+    raw["service-account.key.revoke"]({
+      params: { id: input["id"], keyID: input["keyID"] },
+      query: { workspace: input["workspace"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const adaptGroup32 = (raw: RawClient["api.service-account"]) => ({
+  list: Endpoint32_0(raw),
+  create: Endpoint32_1(raw),
+  get: Endpoint32_2(raw),
+  update: Endpoint32_3(raw),
+  remove: Endpoint32_4(raw),
+  key: { list: Endpoint32_5(raw), create: Endpoint32_6(raw), revoke: Endpoint32_7(raw) },
 })
 
 const adaptClient = (raw: RawClient) => ({
@@ -1982,19 +1982,19 @@ const adaptClient = (raw: RawClient) => ({
   usage: adaptGroup17(raw["api.usage"]),
   tool: adaptGroup18(raw["api.tool"]),
   model: adaptGroup19(raw["api.model"]),
-  integration: adaptGroup20(raw["api.integration"]),
-  mcp: adaptGroup21(raw["api.mcp"]),
-  credential: adaptGroup22(raw["api.credential"]),
-  websearch: adaptGroup23(raw["api.websearch"]),
-  session: adaptGroup24(raw["api.session"]),
-  message: adaptGroup25(raw["api.message"]),
-  event: adaptGroup26(raw["api.event"]),
-  agent: adaptGroup27(raw["api.agent"]),
-  "api.audit": adaptGroup28(raw["api.audit"]),
-  serviceAccount: adaptGroup29(raw["api.service-account"]),
-  budget: adaptGroup30(raw["api.budget"]),
-  permission: adaptGroup31(raw["api.permission"]),
-  form: adaptGroup32(raw["api.form"]),
+  mcp: adaptGroup20(raw["api.mcp"]),
+  websearch: adaptGroup21(raw["api.websearch"]),
+  session: adaptGroup22(raw["api.session"]),
+  message: adaptGroup23(raw["api.message"]),
+  event: adaptGroup24(raw["api.event"]),
+  agent: adaptGroup25(raw["api.agent"]),
+  "api.audit": adaptGroup26(raw["api.audit"]),
+  budget: adaptGroup27(raw["api.budget"]),
+  permission: adaptGroup28(raw["api.permission"]),
+  form: adaptGroup29(raw["api.form"]),
+  integration: adaptGroup30(raw["api.integration"]),
+  credential: adaptGroup31(raw["api.credential"]),
+  serviceAccount: adaptGroup32(raw["api.service-account"]),
 })
 
 export const make = (options?: { readonly baseUrl?: URL | string; readonly headers?: Headers.Input }) =>

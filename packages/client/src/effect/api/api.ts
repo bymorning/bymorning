@@ -659,6 +659,8 @@ export type Endpoint7_0Output = {
   readonly clientName: string
   readonly clientID: string & Brand.Brand<"OAuthClient.ID">
   readonly redirectOrigins: ReadonlyArray<string>
+  readonly audience: "gateway" | "api"
+  readonly configured: boolean
 }
 export type ApiOauthRequestGetOperation<E = never> = (input: Endpoint7_0Input) => Effect.Effect<Endpoint7_0Output, E>
 
@@ -3763,8 +3765,3041 @@ export interface ModelApi<E = never> {
   readonly delete: ModelDeleteOperation<E>
 }
 
-export type Endpoint20_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint20_0Output = ReadonlyArray<{
+export type Endpoint20_0Input = {
+  readonly server: string
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly enabled: boolean
+}
+export type Endpoint20_0Output =
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "connected"
+      readonly integrationID?: string
+    }
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "pending"
+      readonly integrationID?: string
+    }
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "disabled"
+      readonly integrationID?: string
+    }
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "failed"
+      readonly error: string
+      readonly integrationID?: string
+    }
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "needs_auth"
+      readonly integrationID: string
+    }
+export type McpServersUpdateOperation<E = never> = (input: Endpoint20_0Input) => Effect.Effect<Endpoint20_0Output, E>
+
+export type Endpoint20_1Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint20_1Output = ReadonlyArray<{
+  readonly server: string
+  readonly name: string
+  readonly action: string
+  readonly description?: string
+}>
+export type McpToolsListOperation<E = never> = (input?: Endpoint20_1Input) => Effect.Effect<Endpoint20_1Output, E>
+
+export type Endpoint20_2Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint20_2Output = ReadonlyArray<
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "connected"
+      readonly integrationID?: string
+    }
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "pending"
+      readonly integrationID?: string
+    }
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "disabled"
+      readonly integrationID?: string
+    }
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "failed"
+      readonly error: string
+      readonly integrationID?: string
+    }
+  | {
+      readonly name: string
+      readonly url?: string
+      readonly enabled: boolean
+      readonly auth?: "oauth" | "values" | "sigv4"
+      readonly status: "needs_auth"
+      readonly integrationID: string
+    }
+>
+export type McpServersListOperation<E = never> = (input?: Endpoint20_2Input) => Effect.Effect<Endpoint20_2Output, E>
+
+export type Endpoint20_3Input = {
+  readonly server: string
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly url: string
+  readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
+  readonly codemode?: boolean
+  readonly disabled?: boolean
+  readonly headers?: { readonly [x: string]: string }
+  readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
+}
+export type Endpoint20_3Output = void
+export type McpServersPutOperation<E = never> = (input: Endpoint20_3Input) => Effect.Effect<Endpoint20_3Output, E>
+
+export type Endpoint20_4Input = { readonly server: string; readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint20_4Output = void
+export type McpServersRemoveOperation<E = never> = (input: Endpoint20_4Input) => Effect.Effect<Endpoint20_4Output, E>
+
+export type Endpoint20_5Input = { readonly server: string; readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint20_5Output = ReadonlyArray<{
+  readonly userID: string
+  readonly email: string
+  readonly connected: boolean
+  readonly updated?: string
+}>
+export type McpServersMembersOperation<E = never> = (input: Endpoint20_5Input) => Effect.Effect<Endpoint20_5Output, E>
+
+export type Endpoint20_6Input = {
+  readonly server: string
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly payload?: undefined | { readonly [x: string]: never }
+}
+export type Endpoint20_6Output = void
+export type McpServersConnectOperation<E = never> = (input: Endpoint20_6Input) => Effect.Effect<Endpoint20_6Output, E>
+
+export type Endpoint20_7Input = {
+  readonly server: string
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly payload?: undefined | { readonly [x: string]: never }
+}
+export type Endpoint20_7Output = void
+export type McpServersDisconnectOperation<E = never> = (
+  input: Endpoint20_7Input,
+) => Effect.Effect<Endpoint20_7Output, E>
+
+export type Endpoint20_8Input = {
+  readonly server: string
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly payload?: undefined | { readonly [x: string]: never }
+}
+export type Endpoint20_8Output = { readonly ok: boolean; readonly error?: string }
+export type McpServersTestOperation<E = never> = (input: Endpoint20_8Input) => Effect.Effect<Endpoint20_8Output, E>
+
+export interface McpApi<E = never> {
+  readonly servers: {
+    readonly update: McpServersUpdateOperation<E>
+    readonly list: McpServersListOperation<E>
+    readonly put: McpServersPutOperation<E>
+    readonly remove: McpServersRemoveOperation<E>
+    readonly members: McpServersMembersOperation<E>
+    readonly connect: McpServersConnectOperation<E>
+    readonly disconnect: McpServersDisconnectOperation<E>
+    readonly test: McpServersTestOperation<E>
+  }
+  readonly tools: { readonly list: McpToolsListOperation<E> }
+}
+
+export type Endpoint21_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint21_0Output = ReadonlyArray<{
+  readonly id: string & Brand.Brand<"WebSearch.ID">
+  readonly name: string
+}>
+export type WebsearchProvidersOperation<E = never> = (input?: Endpoint21_0Input) => Effect.Effect<Endpoint21_0Output, E>
+
+export type Endpoint21_1Input = {
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly query: string
+  readonly providerID?: (string & Brand.Brand<"WebSearch.ID">) | undefined
+}
+export type Endpoint21_1Output = {
+  readonly providerID: string & Brand.Brand<"WebSearch.ID">
+  readonly results: ReadonlyArray<{
+    readonly url: string
+    readonly title?: string | undefined
+    readonly content?: string | undefined
+    readonly time: { readonly published?: number | undefined }
+  }>
+}
+export type WebsearchQueryOperation<E = never> = (input: Endpoint21_1Input) => Effect.Effect<Endpoint21_1Output, E>
+
+export interface WebsearchApi<E = never> {
+  readonly providers: WebsearchProvidersOperation<E>
+  readonly query: WebsearchQueryOperation<E>
+}
+
+export type Endpoint22_0Input = {
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly projectID: string & Brand.Brand<"Project.ID">
+  readonly agent?: string & Brand.Brand<"Agent.ID">
+  readonly model?: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+}
+export type Endpoint22_0Output = {
+  readonly id: string & Brand.Brand<"Session.ID">
+  readonly projectID: string & Brand.Brand<"Project.ID">
+  readonly parentID?: string & Brand.Brand<"Session.ID">
+  readonly title: string
+  readonly archivedAt?: globalThis.Date
+  readonly agent: string & Brand.Brand<"Agent.ID">
+  readonly model: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+  readonly scheduledTaskID?: string & Brand.Brand<"ScheduledTask.ID">
+  readonly createdAt: globalThis.Date
+  readonly updatedAt: globalThis.Date
+}
+export type SessionCreateOperation<E = never> = (input: Endpoint22_0Input) => Effect.Effect<Endpoint22_0Output, E>
+
+export type Endpoint22_1Input = {
+  readonly cursor?: string
+  readonly limit?: number
+  readonly search?: string
+  readonly parentID?: (string & Brand.Brand<"Session.ID">) | null
+  readonly archived?: boolean
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+}
+export type Endpoint22_1Output = {
+  readonly data: ReadonlyArray<{
+    readonly id: string & Brand.Brand<"Session.ID">
+    readonly projectID: string & Brand.Brand<"Project.ID">
+    readonly parentID?: string & Brand.Brand<"Session.ID">
+    readonly title: string
+    readonly archivedAt?: globalThis.Date
+    readonly agent: string & Brand.Brand<"Agent.ID">
+    readonly model: {
+      readonly id: string
+      readonly provider: string & Brand.Brand<"Provider.Name">
+      readonly variant?: string
+    }
+    readonly scheduledTaskID?: string & Brand.Brand<"ScheduledTask.ID">
+    readonly createdAt: globalThis.Date
+    readonly updatedAt: globalThis.Date
+  }>
+  readonly cursor?: string
+}
+export type SessionListOperation<E = never> = (input?: Endpoint22_1Input) => Effect.Effect<Endpoint22_1Output, E>
+
+export type Endpoint22_2Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint22_2Output = { readonly [x: string]: { readonly type: "running" } }
+export type SessionActiveOperation<E = never> = (input?: Endpoint22_2Input) => Effect.Effect<Endpoint22_2Output, E>
+
+export type Endpoint22_3Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
+export type Endpoint22_3Output = {
+  readonly id: string & Brand.Brand<"Session.ID">
+  readonly projectID: string & Brand.Brand<"Project.ID">
+  readonly parentID?: string & Brand.Brand<"Session.ID">
+  readonly title: string
+  readonly archivedAt?: globalThis.Date
+  readonly agent: string & Brand.Brand<"Agent.ID">
+  readonly model: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+  readonly scheduledTaskID?: string & Brand.Brand<"ScheduledTask.ID">
+  readonly createdAt: globalThis.Date
+  readonly updatedAt: globalThis.Date
+  readonly usage: {
+    readonly cost: number
+    readonly costComplete: boolean
+    readonly tokens: {
+      readonly total?: number
+      readonly input: number
+      readonly output: number
+      readonly reasoning: number
+      readonly cache: { readonly read: number; readonly write: number }
+    }
+  }
+}
+export type SessionGetOperation<E = never> = (input: Endpoint22_3Input) => Effect.Effect<Endpoint22_3Output, E>
+
+export type Endpoint22_4Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly title?: string
+  readonly projectID?: string & Brand.Brand<"Project.ID">
+  readonly archived?: boolean
+}
+export type Endpoint22_4Output = {
+  readonly id: string & Brand.Brand<"Session.ID">
+  readonly projectID: string & Brand.Brand<"Project.ID">
+  readonly parentID?: string & Brand.Brand<"Session.ID">
+  readonly title: string
+  readonly archivedAt?: globalThis.Date
+  readonly agent: string & Brand.Brand<"Agent.ID">
+  readonly model: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+  readonly scheduledTaskID?: string & Brand.Brand<"ScheduledTask.ID">
+  readonly createdAt: globalThis.Date
+  readonly updatedAt: globalThis.Date
+}
+export type SessionUpdateOperation<E = never> = (input: Endpoint22_4Input) => Effect.Effect<Endpoint22_4Output, E>
+
+export type Endpoint22_5Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
+export type Endpoint22_5Output = void
+export type SessionDeleteOperation<E = never> = (input: Endpoint22_5Input) => Effect.Effect<Endpoint22_5Output, E>
+
+export type Endpoint22_6Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
+export type Endpoint22_6Output = ReadonlyArray<
+  | {
+      readonly id: string & Brand.Brand<"Message.ID">
+      readonly sessionID: string & Brand.Brand<"Session.ID">
+      readonly admittedSequence: number
+      readonly createdAt: globalThis.Date
+      readonly type: "user"
+      readonly payload: {
+        readonly text: string
+        readonly agents?: ReadonlyArray<{
+          readonly name: string
+          readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+        }>
+        readonly metadata?: { readonly [x: string]: unknown }
+      }
+      readonly delivery: "steer" | "queue"
+    }
+  | {
+      readonly id: string & Brand.Brand<"Message.ID">
+      readonly sessionID: string & Brand.Brand<"Session.ID">
+      readonly admittedSequence: number
+      readonly createdAt: globalThis.Date
+      readonly type: "synthetic"
+      readonly payload: {
+        readonly text: string
+        readonly description?: string
+        readonly metadata?: { readonly [x: string]: Schema.Json }
+      }
+      readonly delivery: "steer" | "queue"
+    }
+  | {
+      readonly id: string & Brand.Brand<"Message.ID">
+      readonly sessionID: string & Brand.Brand<"Session.ID">
+      readonly admittedSequence: number
+      readonly createdAt: globalThis.Date
+      readonly type: "compaction"
+      readonly payload: {}
+      readonly delivery: "steer" | "queue"
+    }
+>
+export type SessionInboxListOperation<E = never> = (input: Endpoint22_6Input) => Effect.Effect<Endpoint22_6Output, E>
+
+export type Endpoint22_7Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly id?: string & Brand.Brand<"Message.ID">
+  readonly text: string
+  readonly agents?: ReadonlyArray<{
+    readonly name: string
+    readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+  }>
+  readonly metadata?: { readonly [x: string]: unknown }
+  readonly delivery?: "steer" | "queue"
+  readonly resume?: boolean
+}
+export type Endpoint22_7Output = {
+  readonly id: string & Brand.Brand<"Message.ID">
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly text: string
+  readonly agents?: ReadonlyArray<{
+    readonly name: string
+    readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+  }>
+  readonly metadata?: { readonly [x: string]: unknown }
+  readonly delivery?: "steer" | "queue"
+  readonly admittedSequence: number
+  readonly createdAt: globalThis.Date
+}
+export type SessionPromptOperation<E = never> = (input: Endpoint22_7Input) => Effect.Effect<Endpoint22_7Output, E>
+
+export type Endpoint22_8Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly id?: string & Brand.Brand<"Message.ID">
+}
+export type Endpoint22_8Output = {
+  readonly id: string & Brand.Brand<"Message.ID">
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly text: string
+  readonly agents?: ReadonlyArray<{
+    readonly name: string
+    readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+  }>
+  readonly metadata?: { readonly [x: string]: unknown }
+  readonly delivery?: "steer" | "queue"
+  readonly admittedSequence: number
+  readonly createdAt: globalThis.Date
+}
+export type SessionCompactOperation<E = never> = (input: Endpoint22_8Input) => Effect.Effect<Endpoint22_8Output, E>
+
+export type Endpoint22_9Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly payload?: undefined | { readonly [x: string]: never }
+}
+export type Endpoint22_9Output = void
+export type SessionInterruptOperation<E = never> = (input: Endpoint22_9Input) => Effect.Effect<Endpoint22_9Output, E>
+
+export type Endpoint22_10Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
+export type Endpoint22_10Output = void
+export type SessionBackgroundOperation<E = never> = (input: Endpoint22_10Input) => Effect.Effect<Endpoint22_10Output, E>
+
+export type Endpoint22_11Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly agent: string & Brand.Brand<"Agent.ID">
+}
+export type Endpoint22_11Output = void
+export type SessionSwitchAgentOperation<E = never> = (
+  input: Endpoint22_11Input,
+) => Effect.Effect<Endpoint22_11Output, E>
+
+export type Endpoint22_12Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly model: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+}
+export type Endpoint22_12Output = void
+export type SessionSwitchModelOperation<E = never> = (
+  input: Endpoint22_12Input,
+) => Effect.Effect<Endpoint22_12Output, E>
+
+export type Endpoint22_13Input = { readonly sessionID: string & Brand.Brand<"Session.ID">; readonly title: string }
+export type Endpoint22_13Output = void
+export type SessionRenameOperation<E = never> = (input: Endpoint22_13Input) => Effect.Effect<Endpoint22_13Output, E>
+
+export type Endpoint22_14Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly id?: string & Brand.Brand<"Message.ID">
+  readonly command: string
+  readonly arguments?: string
+}
+export type Endpoint22_14Output = {
+  readonly id: string & Brand.Brand<"Message.ID">
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly text: string
+  readonly agents?: ReadonlyArray<{
+    readonly name: string
+    readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+  }>
+  readonly metadata?: { readonly [x: string]: unknown }
+  readonly delivery?: "steer" | "queue"
+  readonly admittedSequence: number
+  readonly createdAt: globalThis.Date
+}
+export type SessionCommandOperation<E = never> = (input: Endpoint22_14Input) => Effect.Effect<Endpoint22_14Output, E>
+
+export type Endpoint22_15Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly id?: string & Brand.Brand<"Message.ID">
+  readonly text: string
+  readonly description?: string
+  readonly metadata?: { readonly [x: string]: Schema.Json }
+  readonly delivery?: "steer" | "queue"
+  readonly resume?: boolean
+}
+export type Endpoint22_15Output = {
+  readonly id: string & Brand.Brand<"Message.ID">
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly createdAt: globalThis.Date
+  readonly type: "synthetic"
+  readonly payload: {
+    readonly text: string
+    readonly description?: string
+    readonly metadata?: { readonly [x: string]: Schema.Json }
+  }
+  readonly delivery: "steer" | "queue"
+}
+export type SessionSyntheticOperation<E = never> = (input: Endpoint22_15Input) => Effect.Effect<Endpoint22_15Output, E>
+
+export type Endpoint22_16Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
+export type Endpoint22_16Output = void
+export type SessionWaitOperation<E = never> = (input: Endpoint22_16Input) => Effect.Effect<Endpoint22_16Output, E>
+
+export type Endpoint22_17Input = { readonly sessionID: string & Brand.Brand<"Session.ID">; readonly prompt: string }
+export type Endpoint22_17Output = { readonly text: string }
+export type SessionGenerateOperation<E = never> = (input: Endpoint22_17Input) => Effect.Effect<Endpoint22_17Output, E>
+
+export type Endpoint22_18Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
+export type Endpoint22_18Output = ReadonlyArray<{ readonly key: string; readonly value: Schema.Json }>
+export type SessionEntryListOperation<E = never> = (input: Endpoint22_18Input) => Effect.Effect<Endpoint22_18Output, E>
+
+export type Endpoint22_19Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly key: string
+  readonly value: Schema.Json
+}
+export type Endpoint22_19Output = void
+export type SessionEntryPutOperation<E = never> = (input: Endpoint22_19Input) => Effect.Effect<Endpoint22_19Output, E>
+
+export type Endpoint22_20Input = { readonly sessionID: string & Brand.Brand<"Session.ID">; readonly key: string }
+export type Endpoint22_20Output = void
+export type SessionEntryRemoveOperation<E = never> = (
+  input: Endpoint22_20Input,
+) => Effect.Effect<Endpoint22_20Output, E>
+
+export interface SessionApi<E = never> {
+  readonly create: SessionCreateOperation<E>
+  readonly list: SessionListOperation<E>
+  readonly active: SessionActiveOperation<E>
+  readonly get: SessionGetOperation<E>
+  readonly update: SessionUpdateOperation<E>
+  readonly delete: SessionDeleteOperation<E>
+  readonly inbox: { readonly list: SessionInboxListOperation<E> }
+  readonly prompt: SessionPromptOperation<E>
+  readonly compact: SessionCompactOperation<E>
+  readonly interrupt: SessionInterruptOperation<E>
+  readonly background: SessionBackgroundOperation<E>
+  readonly switchAgent: SessionSwitchAgentOperation<E>
+  readonly switchModel: SessionSwitchModelOperation<E>
+  readonly rename: SessionRenameOperation<E>
+  readonly command: SessionCommandOperation<E>
+  readonly synthetic: SessionSyntheticOperation<E>
+  readonly wait: SessionWaitOperation<E>
+  readonly generate: SessionGenerateOperation<E>
+  readonly entry: {
+    readonly list: SessionEntryListOperation<E>
+    readonly put: SessionEntryPutOperation<E>
+    readonly remove: SessionEntryRemoveOperation<E>
+  }
+}
+
+export type Endpoint23_0Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly limit?: number
+  readonly order?: "asc" | "desc"
+  readonly cursor?: string
+}
+export type Endpoint23_0Output = {
+  readonly data: ReadonlyArray<
+    | {
+        readonly id: string & Brand.Brand<"Message.ID">
+        readonly sessionID: string & Brand.Brand<"Session.ID">
+        readonly sequence: number
+        readonly createdAt: globalThis.Date
+        readonly type: "user"
+        readonly text: string
+        readonly agents?: ReadonlyArray<{
+          readonly name: string
+          readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
+        }>
+        readonly metadata?: { readonly [x: string]: unknown }
+        readonly delivery?: "steer" | "queue"
+        readonly admittedSequence: number
+      }
+    | {
+        readonly id: string & Brand.Brand<"Message.ID">
+        readonly sessionID: string & Brand.Brand<"Session.ID">
+        readonly sequence: number
+        readonly createdAt: globalThis.Date
+        readonly type: "synthetic"
+        readonly text: string
+        readonly description?: string
+        readonly metadata?: { readonly [x: string]: Schema.Json }
+      }
+    | {
+        readonly id: string & Brand.Brand<"Message.ID">
+        readonly sessionID: string & Brand.Brand<"Session.ID">
+        readonly sequence: number
+        readonly createdAt: globalThis.Date
+        readonly type: "system"
+        readonly text: string
+        readonly description?: string
+      }
+    | {
+        readonly id: string & Brand.Brand<"Message.ID">
+        readonly sessionID: string & Brand.Brand<"Session.ID">
+        readonly sequence: number
+        readonly createdAt: globalThis.Date
+        readonly type: "assistant"
+        readonly agent?: string & Brand.Brand<"Agent.ID">
+        readonly model: {
+          readonly id: string
+          readonly provider: string & Brand.Brand<"Provider.Name">
+          readonly variant?: string
+        }
+        readonly requestedModel?: {
+          readonly id: string
+          readonly provider: string & Brand.Brand<"Provider.Name">
+          readonly variant?: string
+        }
+        readonly route?: {
+          readonly cause: "none" | "rule" | "judge" | "pinned" | "fallback"
+          readonly rule?: number
+          readonly tier?: string
+          readonly fallback?: "timeout" | "invalid" | "unavailable" | "error" | "unpinned"
+        }
+        readonly content: ReadonlyArray<
+          | {
+              readonly type: "text"
+              readonly id: string
+              readonly text: string
+              readonly providerExecuted?: boolean
+              readonly providerMetadata?: { readonly [x: string]: Schema.Json }
+            }
+          | {
+              readonly type: "reasoning"
+              readonly id: string
+              readonly text: string
+              readonly providerExecuted?: boolean
+              readonly providerMetadata?: { readonly [x: string]: Schema.Json }
+              readonly time?: { readonly created: globalThis.Date; readonly completed?: globalThis.Date }
+            }
+          | {
+              readonly type: "tool"
+              readonly id: string
+              readonly name: string
+              readonly state:
+                | { readonly status: "streaming"; readonly input: string }
+                | {
+                    readonly status: "running"
+                    readonly input: { readonly [x: string]: Schema.Json }
+                    readonly metadata?: { readonly [x: string]: Schema.Json }
+                  }
+                | {
+                    readonly status: "completed"
+                    readonly input: { readonly [x: string]: Schema.Json }
+                    readonly content: ReadonlyArray<
+                      | { readonly type: "text"; readonly text: string }
+                      | {
+                          readonly type: "file"
+                          readonly uri: string
+                          readonly mime: string
+                          readonly name?: string | undefined
+                        }
+                    >
+                    readonly result?: Schema.Json
+                    readonly metadata?: { readonly [x: string]: Schema.Json }
+                  }
+                | {
+                    readonly status: "error"
+                    readonly input: { readonly [x: string]: Schema.Json }
+                    readonly error:
+                      | { readonly _tag: "SessionError.AbortedError"; readonly message: string }
+                      | {
+                          readonly _tag: "SessionError.ProviderError"
+                          readonly message: string
+                          readonly category?:
+                            | "auth"
+                            | "rate-limit"
+                            | "quota"
+                            | "content-filter"
+                            | "transport"
+                            | "internal"
+                            | "invalid-request"
+                            | "context-overflow"
+                            | "unknown"
+                          readonly status?: number
+                          readonly provider?: string
+                          readonly model?: string
+                          readonly requestID?: string
+                          readonly responseBody?: string
+                          readonly bodyTruncated?: boolean
+                        }
+                      | {
+                          readonly _tag: "SessionError.ToolError"
+                          readonly message: string
+                          readonly metadata?: { readonly [x: string]: Schema.Json }
+                        }
+                      | { readonly _tag: "SessionError.InternalError"; readonly message: string }
+                    readonly metadata?: { readonly [x: string]: Schema.Json }
+                  }
+              readonly providerExecuted?: boolean
+              readonly providerMetadata?: { readonly [x: string]: Schema.Json }
+              readonly time: {
+                readonly created: globalThis.Date
+                readonly ran?: globalThis.Date
+                readonly completed?: globalThis.Date
+              }
+            }
+        >
+        readonly finish?: "length" | "stop" | "tool-calls" | "content-filter" | "error" | "unknown"
+        readonly error?:
+          | { readonly _tag: "SessionError.AbortedError"; readonly message: string }
+          | {
+              readonly _tag: "SessionError.ProviderError"
+              readonly message: string
+              readonly category?:
+                | "auth"
+                | "rate-limit"
+                | "quota"
+                | "content-filter"
+                | "transport"
+                | "internal"
+                | "invalid-request"
+                | "context-overflow"
+                | "unknown"
+              readonly status?: number
+              readonly provider?: string
+              readonly model?: string
+              readonly requestID?: string
+              readonly responseBody?: string
+              readonly bodyTruncated?: boolean
+            }
+          | {
+              readonly _tag: "SessionError.ToolError"
+              readonly message: string
+              readonly metadata?: { readonly [x: string]: Schema.Json }
+            }
+          | { readonly _tag: "SessionError.InternalError"; readonly message: string }
+        readonly time: {
+          readonly created: globalThis.Date
+          readonly streamed?: globalThis.Date
+          readonly completed?: globalThis.Date
+        }
+        readonly retry?: {
+          readonly attempt: number
+          readonly at: globalThis.Date
+          readonly error:
+            | { readonly _tag: "SessionError.AbortedError"; readonly message: string }
+            | {
+                readonly _tag: "SessionError.ProviderError"
+                readonly message: string
+                readonly category?:
+                  | "auth"
+                  | "rate-limit"
+                  | "quota"
+                  | "content-filter"
+                  | "transport"
+                  | "internal"
+                  | "invalid-request"
+                  | "context-overflow"
+                  | "unknown"
+                readonly status?: number
+                readonly provider?: string
+                readonly model?: string
+                readonly requestID?: string
+                readonly responseBody?: string
+                readonly bodyTruncated?: boolean
+              }
+            | {
+                readonly _tag: "SessionError.ToolError"
+                readonly message: string
+                readonly metadata?: { readonly [x: string]: Schema.Json }
+              }
+            | { readonly _tag: "SessionError.InternalError"; readonly message: string }
+        }
+        readonly usage?: {
+          readonly cost: number
+          readonly costComplete: boolean
+          readonly tokens: {
+            readonly total?: number
+            readonly input: number
+            readonly output: number
+            readonly reasoning: number
+            readonly cache: { readonly read: number; readonly write: number }
+          }
+        }
+      }
+    | {
+        readonly id: string & Brand.Brand<"Message.ID">
+        readonly sessionID: string & Brand.Brand<"Session.ID">
+        readonly sequence: number
+        readonly createdAt: globalThis.Date
+        readonly type: "agent-switched"
+        readonly agent: string & Brand.Brand<"Agent.ID">
+      }
+    | {
+        readonly id: string & Brand.Brand<"Message.ID">
+        readonly sessionID: string & Brand.Brand<"Session.ID">
+        readonly sequence: number
+        readonly createdAt: globalThis.Date
+        readonly type: "model-switched"
+        readonly model: {
+          readonly id: string
+          readonly provider: string & Brand.Brand<"Provider.Name">
+          readonly variant?: string
+        }
+      }
+    | {
+        readonly id: string & Brand.Brand<"Message.ID">
+        readonly sessionID: string & Brand.Brand<"Session.ID">
+        readonly sequence: number
+        readonly createdAt: globalThis.Date
+        readonly type: "compaction"
+        readonly reason: "manual" | "auto"
+        readonly status: "running"
+        readonly summary: string
+        readonly recent: string
+      }
+    | {
+        readonly id: string & Brand.Brand<"Message.ID">
+        readonly sessionID: string & Brand.Brand<"Session.ID">
+        readonly sequence: number
+        readonly createdAt: globalThis.Date
+        readonly type: "compaction"
+        readonly reason: "manual" | "auto"
+        readonly status: "completed"
+        readonly summary: string
+        readonly recent: string
+      }
+    | {
+        readonly id: string & Brand.Brand<"Message.ID">
+        readonly sessionID: string & Brand.Brand<"Session.ID">
+        readonly sequence: number
+        readonly createdAt: globalThis.Date
+        readonly type: "compaction"
+        readonly reason: "manual" | "auto"
+        readonly status: "failed"
+        readonly error:
+          | { readonly _tag: "SessionError.AbortedError"; readonly message: string }
+          | {
+              readonly _tag: "SessionError.ProviderError"
+              readonly message: string
+              readonly category?:
+                | "auth"
+                | "rate-limit"
+                | "quota"
+                | "content-filter"
+                | "transport"
+                | "internal"
+                | "invalid-request"
+                | "context-overflow"
+                | "unknown"
+              readonly status?: number
+              readonly provider?: string
+              readonly model?: string
+              readonly requestID?: string
+              readonly responseBody?: string
+              readonly bodyTruncated?: boolean
+            }
+          | {
+              readonly _tag: "SessionError.ToolError"
+              readonly message: string
+              readonly metadata?: { readonly [x: string]: Schema.Json }
+            }
+          | { readonly _tag: "SessionError.InternalError"; readonly message: string }
+      }
+  >
+  readonly cursor: { readonly previous?: string; readonly next?: string }
+}
+export type MessageListOperation<E = never> = (input: Endpoint23_0Input) => Effect.Effect<Endpoint23_0Output, E>
+
+export interface MessageApi<E = never> {
+  readonly list: MessageListOperation<E>
+}
+
+export type Endpoint24_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint24_0Output = WorkspaceEventItem
+export type EventSubscribeOperation<E = never> = (input?: Endpoint24_0Input) => Stream.Stream<Endpoint24_0Output, E>
+
+export interface EventApi<E = never> {
+  readonly subscribe: EventSubscribeOperation<E>
+}
+
+export type Endpoint25_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint25_0Output = ReadonlyArray<{
+  readonly id: string & Brand.Brand<"Agent.ID">
+  readonly name: string & Brand.Brand<"Agent.Name">
+  readonly instructions: string
+  readonly model?: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+  readonly description?: string
+  readonly mode: "subagent" | "primary" | "all"
+  readonly hidden: boolean
+  readonly color?: string
+  readonly steps: number | null
+  readonly permissions: ReadonlyArray<{
+    readonly action: string
+    readonly resource: string
+    readonly effect: "allow" | "deny" | "ask"
+    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
+  }>
+  readonly overridden?: boolean
+}>
+export type AgentListOperation<E = never> = (input?: Endpoint25_0Input) => Effect.Effect<Endpoint25_0Output, E>
+
+export type Endpoint25_1Input = {
+  readonly id: string & Brand.Brand<"Agent.ID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+}
+export type Endpoint25_1Output = {
+  readonly id: string & Brand.Brand<"Agent.ID">
+  readonly name: string & Brand.Brand<"Agent.Name">
+  readonly instructions: string
+  readonly model?: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+  readonly description?: string
+  readonly mode: "subagent" | "primary" | "all"
+  readonly hidden: boolean
+  readonly color?: string
+  readonly steps: number | null
+  readonly permissions: ReadonlyArray<{
+    readonly action: string
+    readonly resource: string
+    readonly effect: "allow" | "deny" | "ask"
+    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
+  }>
+  readonly overridden?: boolean
+}
+export type AgentGetOperation<E = never> = (input: Endpoint25_1Input) => Effect.Effect<Endpoint25_1Output, E>
+
+export type Endpoint25_2Input = {
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly id: string & Brand.Brand<"Agent.ID">
+  readonly name: string & Brand.Brand<"Agent.Name">
+  readonly instructions: string
+  readonly model?: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+  readonly description?: string
+  readonly mode: "subagent" | "primary" | "all"
+  readonly hidden: boolean
+  readonly color?: string
+  readonly steps: number | null
+  readonly permissions: ReadonlyArray<{
+    readonly action: string
+    readonly resource: string
+    readonly effect: "allow" | "deny" | "ask"
+    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
+  }>
+  readonly overridden?: boolean
+}
+export type Endpoint25_2Output = {
+  readonly id: string & Brand.Brand<"Agent.ID">
+  readonly name: string & Brand.Brand<"Agent.Name">
+  readonly instructions: string
+  readonly model?: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+  readonly description?: string
+  readonly mode: "subagent" | "primary" | "all"
+  readonly hidden: boolean
+  readonly color?: string
+  readonly steps: number | null
+  readonly permissions: ReadonlyArray<{
+    readonly action: string
+    readonly resource: string
+    readonly effect: "allow" | "deny" | "ask"
+    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
+  }>
+  readonly overridden?: boolean
+}
+export type AgentCreateOperation<E = never> = (input: Endpoint25_2Input) => Effect.Effect<Endpoint25_2Output, E>
+
+export type Endpoint25_3Input = {
+  readonly id: string & Brand.Brand<"Agent.ID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly name: string & Brand.Brand<"Agent.Name">
+  readonly instructions: string
+  readonly model?: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+  readonly description?: string
+  readonly mode: "subagent" | "primary" | "all"
+  readonly hidden: boolean
+  readonly color?: string
+  readonly steps: number | null
+  readonly permissions: ReadonlyArray<{
+    readonly action: string
+    readonly resource: string
+    readonly effect: "allow" | "deny" | "ask"
+    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
+  }>
+}
+export type Endpoint25_3Output = {
+  readonly id: string & Brand.Brand<"Agent.ID">
+  readonly name: string & Brand.Brand<"Agent.Name">
+  readonly instructions: string
+  readonly model?: {
+    readonly id: string
+    readonly provider: string & Brand.Brand<"Provider.Name">
+    readonly variant?: string
+  }
+  readonly description?: string
+  readonly mode: "subagent" | "primary" | "all"
+  readonly hidden: boolean
+  readonly color?: string
+  readonly steps: number | null
+  readonly permissions: ReadonlyArray<{
+    readonly action: string
+    readonly resource: string
+    readonly effect: "allow" | "deny" | "ask"
+    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
+  }>
+  readonly overridden?: boolean
+}
+export type AgentUpdateOperation<E = never> = (input: Endpoint25_3Input) => Effect.Effect<Endpoint25_3Output, E>
+
+export type Endpoint25_4Input = {
+  readonly id: string & Brand.Brand<"Agent.ID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+}
+export type Endpoint25_4Output = void
+export type AgentDeleteOperation<E = never> = (input: Endpoint25_4Input) => Effect.Effect<Endpoint25_4Output, E>
+
+export interface AgentApi<E = never> {
+  readonly list: AgentListOperation<E>
+  readonly get: AgentGetOperation<E>
+  readonly create: AgentCreateOperation<E>
+  readonly update: AgentUpdateOperation<E>
+  readonly delete: AgentDeleteOperation<E>
+}
+
+export type Endpoint26_0Input = {
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly from?: globalThis.Date
+  readonly to?: globalThis.Date
+  readonly actor?: string & Brand.Brand<"Account.ID">
+  readonly action?:
+    | "auth.login"
+    | "auth.logout"
+    | "auth.session.revoke"
+    | "user.invite"
+    | "user.accept"
+    | "user.role.update"
+    | "user.remove"
+    | "account.suspend"
+    | "account.restore"
+    | "config.update"
+    | "policy.write"
+    | "permission.write"
+    | "key.create"
+    | "key.revoke"
+    | "service-account.create"
+    | "service-account.update"
+    | "service-account.remove"
+    | "auth-provider.create"
+    | "auth-provider.update"
+    | "license.activate"
+    | "installation.admin.grant"
+    | "installation.admin.revoke"
+    | "installation.policy.update"
+    | "setup.complete"
+    | "session.delete"
+    | "share.create"
+    | "share.revoke"
+    | "file.upload"
+    | "file.delete"
+    | "file.move"
+    | "oauth.grant.create"
+    | "oauth.grant.revoke"
+    | "provider.update"
+    | "model.create"
+    | "model.update"
+    | "model.delete"
+    | "mcp.update"
+    | "credential.connect"
+    | "credential.update"
+    | "credential.remove"
+    | "budget.limit"
+  readonly target?: string
+  readonly cursor?: string
+  readonly limit?: number
+}
+export type Endpoint26_0Output = {
+  readonly data: ReadonlyArray<{
+    readonly id: string & Brand.Brand<"Audit.ID">
+    readonly sequence: number
+    readonly occurredAt: globalThis.Date
+    readonly actor:
+      | { readonly type: "account"; readonly accountID: string & Brand.Brand<"Account.ID"> }
+      | {
+          readonly type: "user"
+          readonly accountID: string & Brand.Brand<"Account.ID">
+          readonly userID: string & Brand.Brand<"User.ID">
+          readonly workspaceID: string & Brand.Brand<"Workspace.ID">
+          readonly grantID?: (string & Brand.Brand<"OAuthGrant.ID">) | undefined
+          readonly clientID?: (string & Brand.Brand<"OAuthClient.ID">) | undefined
+        }
+      | {
+          readonly type: "service_account"
+          readonly workspaceID: string & Brand.Brand<"Workspace.ID">
+          readonly serviceAccountID: string & Brand.Brand<"ServiceAccount.ID">
+          readonly keyID: string & Brand.Brand<"ApiKey.ID">
+        }
+      | { readonly type: "system"; readonly workspaceID?: (string & Brand.Brand<"Workspace.ID">) | undefined }
+      | { readonly type: "anonymous"; readonly email?: string | undefined }
+    readonly action:
+      | "auth.login"
+      | "auth.logout"
+      | "auth.session.revoke"
+      | "user.invite"
+      | "user.accept"
+      | "user.role.update"
+      | "user.remove"
+      | "account.suspend"
+      | "account.restore"
+      | "config.update"
+      | "policy.write"
+      | "permission.write"
+      | "key.create"
+      | "key.revoke"
+      | "service-account.create"
+      | "service-account.update"
+      | "service-account.remove"
+      | "auth-provider.create"
+      | "auth-provider.update"
+      | "license.activate"
+      | "installation.admin.grant"
+      | "installation.admin.revoke"
+      | "installation.policy.update"
+      | "setup.complete"
+      | "session.delete"
+      | "share.create"
+      | "share.revoke"
+      | "file.upload"
+      | "file.delete"
+      | "file.move"
+      | "oauth.grant.create"
+      | "oauth.grant.revoke"
+      | "provider.update"
+      | "model.create"
+      | "model.update"
+      | "model.delete"
+      | "mcp.update"
+      | "credential.connect"
+      | "credential.update"
+      | "credential.remove"
+      | "budget.limit"
+    readonly workspaceID?: (string & Brand.Brand<"Workspace.ID">) | undefined
+    readonly target?: string | undefined
+    readonly detail?: { readonly [x: string]: unknown } | undefined
+    readonly outcome: "success" | "failure"
+    readonly context?: { readonly ip?: string | undefined; readonly userAgent?: string | undefined } | undefined
+    readonly chain: string
+  }>
+  readonly cursor?: string
+}
+export type ApiAuditListOperation<E = never> = (input?: Endpoint26_0Input) => Effect.Effect<Endpoint26_0Output, E>
+
+export interface ApiAuditApi<E = never> {
+  readonly list: ApiAuditListOperation<E>
+}
+
+export type Endpoint27_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint27_0Output = {
+  readonly period: { readonly start: globalThis.Date; readonly end: globalThis.Date }
+  readonly standings: ReadonlyArray<{
+    readonly target:
+      | { readonly type: "workspace" }
+      | { readonly type: "user"; readonly userID: string & Brand.Brand<"User.ID"> }
+      | { readonly type: "service_account"; readonly serviceAccountID: string & Brand.Brand<"ServiceAccount.ID"> }
+    readonly holder: string & Brand.Brand<"Budget.Holder">
+    readonly period: { readonly start: globalThis.Date; readonly end: globalThis.Date }
+    readonly spent: number
+    readonly limit?: number
+  }>
+}
+export type BudgetStatusOperation<E = never> = (input?: Endpoint27_0Input) => Effect.Effect<Endpoint27_0Output, E>
+
+export type Endpoint27_1Input = {
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly target:
+    | { readonly type: "workspace" }
+    | { readonly type: "user"; readonly userID: string & Brand.Brand<"User.ID"> }
+    | { readonly type: "service_account"; readonly serviceAccountID: string & Brand.Brand<"ServiceAccount.ID"> }
+  readonly amount?: number
+}
+export type Endpoint27_1Output = {
+  readonly target:
+    | { readonly type: "workspace" }
+    | { readonly type: "user"; readonly userID: string & Brand.Brand<"User.ID"> }
+    | { readonly type: "service_account"; readonly serviceAccountID: string & Brand.Brand<"ServiceAccount.ID"> }
+  readonly holder: string & Brand.Brand<"Budget.Holder">
+  readonly period: { readonly start: globalThis.Date; readonly end: globalThis.Date }
+  readonly spent: number
+  readonly limit?: number
+}
+export type BudgetLimitOperation<E = never> = (input: Endpoint27_1Input) => Effect.Effect<Endpoint27_1Output, E>
+
+export interface BudgetApi<E = never> {
+  readonly status: BudgetStatusOperation<E>
+  readonly limit: BudgetLimitOperation<E>
+}
+
+export type Endpoint28_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint28_0Output = ReadonlyArray<{
+  readonly id: string & Brand.Brand<"Permission.ID">
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly action: string
+  readonly resources: ReadonlyArray<string>
+  readonly save?: ReadonlyArray<string> | undefined
+  readonly metadata?: { readonly [x: string]: Schema.Json }
+  readonly source?:
+    | { readonly type: "tool"; readonly messageID: string & Brand.Brand<"Message.ID">; readonly callID: string }
+    | undefined
+}>
+export type PermissionRequestListOperation<E = never> = (
+  input?: Endpoint28_0Input,
+) => Effect.Effect<Endpoint28_0Output, E>
+
+export type Endpoint28_1Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint28_1Output = ReadonlyArray<{
+  readonly id: string & Brand.Brand<"Permission.SavedID">
+  readonly action: string
+  readonly resource: string
+}>
+export type PermissionSavedListOperation<E = never> = (
+  input?: Endpoint28_1Input,
+) => Effect.Effect<Endpoint28_1Output, E>
+
+export type Endpoint28_2Input = {
+  readonly savedID: string & Brand.Brand<"Permission.SavedID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+}
+export type Endpoint28_2Output = void
+export type PermissionSavedRemoveOperation<E = never> = (
+  input: Endpoint28_2Input,
+) => Effect.Effect<Endpoint28_2Output, E>
+
+export type Endpoint28_3Input = {
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly user?: string & Brand.Brand<"User.ID">
+}
+export type Endpoint28_3Output = ReadonlyArray<{
+  readonly name: string
+  readonly action: string
+  readonly description: string
+  readonly effect: "allow" | "deny" | "ask"
+}>
+export type PermissionToolsListOperation<E = never> = (
+  input?: Endpoint28_3Input,
+) => Effect.Effect<Endpoint28_3Output, E>
+
+export type Endpoint28_4Input = {
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly user?: string & Brand.Brand<"User.ID">
+  readonly tools: ReadonlyArray<{ readonly action: string; readonly effect: "allow" | "deny" | "ask" }>
+}
+export type Endpoint28_4Output = ReadonlyArray<{
+  readonly name: string
+  readonly action: string
+  readonly description: string
+  readonly effect: "allow" | "deny" | "ask"
+}>
+export type PermissionToolsUpdateOperation<E = never> = (
+  input: Endpoint28_4Input,
+) => Effect.Effect<Endpoint28_4Output, E>
+
+export type Endpoint28_5Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly id?: (string & Brand.Brand<"Permission.ID">) | undefined
+  readonly action: string
+  readonly resources: ReadonlyArray<string>
+  readonly save?: ReadonlyArray<string> | undefined
+  readonly metadata?: { readonly [x: string]: Schema.Json }
+  readonly source?:
+    | { readonly type: "tool"; readonly messageID: string & Brand.Brand<"Message.ID">; readonly callID: string }
+    | undefined
+  readonly agent?: (string & Brand.Brand<"Agent.ID">) | undefined
+}
+export type Endpoint28_5Output = {
+  readonly id: string & Brand.Brand<"Permission.ID">
+  readonly effect: "allow" | "deny" | "ask"
+}
+export type PermissionCreateOperation<E = never> = (input: Endpoint28_5Input) => Effect.Effect<Endpoint28_5Output, E>
+
+export type Endpoint28_6Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
+export type Endpoint28_6Output = ReadonlyArray<{
+  readonly id: string & Brand.Brand<"Permission.ID">
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly action: string
+  readonly resources: ReadonlyArray<string>
+  readonly save?: ReadonlyArray<string> | undefined
+  readonly metadata?: { readonly [x: string]: Schema.Json }
+  readonly source?:
+    | { readonly type: "tool"; readonly messageID: string & Brand.Brand<"Message.ID">; readonly callID: string }
+    | undefined
+}>
+export type PermissionListOperation<E = never> = (input: Endpoint28_6Input) => Effect.Effect<Endpoint28_6Output, E>
+
+export type Endpoint28_7Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly requestID: string & Brand.Brand<"Permission.ID">
+}
+export type Endpoint28_7Output = {
+  readonly id: string & Brand.Brand<"Permission.ID">
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly action: string
+  readonly resources: ReadonlyArray<string>
+  readonly save?: ReadonlyArray<string> | undefined
+  readonly metadata?: { readonly [x: string]: Schema.Json }
+  readonly source?:
+    | { readonly type: "tool"; readonly messageID: string & Brand.Brand<"Message.ID">; readonly callID: string }
+    | undefined
+}
+export type PermissionGetOperation<E = never> = (input: Endpoint28_7Input) => Effect.Effect<Endpoint28_7Output, E>
+
+export type Endpoint28_8Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly requestID: string & Brand.Brand<"Permission.ID">
+  readonly reply: "once" | "always" | "reject"
+  readonly message?: string | undefined
+}
+export type Endpoint28_8Output = void
+export type PermissionReplyOperation<E = never> = (input: Endpoint28_8Input) => Effect.Effect<Endpoint28_8Output, E>
+
+export interface PermissionApi<E = never> {
+  readonly request: { readonly list: PermissionRequestListOperation<E> }
+  readonly saved: { readonly list: PermissionSavedListOperation<E>; readonly remove: PermissionSavedRemoveOperation<E> }
+  readonly tools: { readonly list: PermissionToolsListOperation<E>; readonly update: PermissionToolsUpdateOperation<E> }
+  readonly create: PermissionCreateOperation<E>
+  readonly list: PermissionListOperation<E>
+  readonly get: PermissionGetOperation<E>
+  readonly reply: PermissionReplyOperation<E>
+}
+
+export type Endpoint29_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint29_0Output = ReadonlyArray<{
+  readonly id: string & Brand.Brand<"Form.ID">
+  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
+  readonly title: string
+  readonly metadata?: { readonly [x: string]: unknown } | undefined
+  readonly fields: readonly [
+    (
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    ),
+    ...Array<
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    >,
+  ]
+}>
+export type FormRequestListOperation<E = never> = (input?: Endpoint29_0Input) => Effect.Effect<Endpoint29_0Output, E>
+
+export type Endpoint29_1Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint29_1Output = ReadonlyArray<{
+  readonly id: string & Brand.Brand<"Form.ID">
+  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
+  readonly title: string
+  readonly metadata?: { readonly [x: string]: unknown } | undefined
+  readonly fields: readonly [
+    (
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    ),
+    ...Array<
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    >,
+  ]
+}>
+export type FormCallerListOperation<E = never> = (input?: Endpoint29_1Input) => Effect.Effect<Endpoint29_1Output, E>
+
+export type Endpoint29_2Input = {
+  readonly formID: string & Brand.Brand<"Form.ID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+}
+export type Endpoint29_2Output = {
+  readonly id: string & Brand.Brand<"Form.ID">
+  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
+  readonly title: string
+  readonly metadata?: { readonly [x: string]: unknown } | undefined
+  readonly fields: readonly [
+    (
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    ),
+    ...Array<
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    >,
+  ]
+}
+export type FormCallerGetOperation<E = never> = (input: Endpoint29_2Input) => Effect.Effect<Endpoint29_2Output, E>
+
+export type Endpoint29_3Input = {
+  readonly formID: string & Brand.Brand<"Form.ID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+}
+export type Endpoint29_3Output =
+  | { readonly status: "pending" }
+  | {
+      readonly status: "answered"
+      readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
+    }
+  | { readonly status: "cancelled" }
+export type FormCallerStateOperation<E = never> = (input: Endpoint29_3Input) => Effect.Effect<Endpoint29_3Output, E>
+
+export type Endpoint29_4Input = {
+  readonly formID: string & Brand.Brand<"Form.ID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+  readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
+}
+export type Endpoint29_4Output = void
+export type FormCallerReplyOperation<E = never> = (input: Endpoint29_4Input) => Effect.Effect<Endpoint29_4Output, E>
+
+export type Endpoint29_5Input = {
+  readonly formID: string & Brand.Brand<"Form.ID">
+  readonly workspace?: string & Brand.Brand<"Workspace.ID">
+}
+export type Endpoint29_5Output = void
+export type FormCallerCancelOperation<E = never> = (input: Endpoint29_5Input) => Effect.Effect<Endpoint29_5Output, E>
+
+export type Endpoint29_6Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
+export type Endpoint29_6Output = ReadonlyArray<{
+  readonly id: string & Brand.Brand<"Form.ID">
+  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
+  readonly title: string
+  readonly metadata?: { readonly [x: string]: unknown } | undefined
+  readonly fields: readonly [
+    (
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    ),
+    ...Array<
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    >,
+  ]
+}>
+export type FormListOperation<E = never> = (input: Endpoint29_6Input) => Effect.Effect<Endpoint29_6Output, E>
+
+export type Endpoint29_7Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly id?: string & Brand.Brand<"Form.ID">
+  readonly title: string
+  readonly metadata?: { readonly [x: string]: Schema.Json }
+  readonly fields: readonly [
+    (
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    ),
+    ...Array<
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    >,
+  ]
+}
+export type Endpoint29_7Output = {
+  readonly id: string & Brand.Brand<"Form.ID">
+  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
+  readonly title: string
+  readonly metadata?: { readonly [x: string]: unknown } | undefined
+  readonly fields: readonly [
+    (
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    ),
+    ...Array<
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    >,
+  ]
+}
+export type FormCreateOperation<E = never> = (input: Endpoint29_7Input) => Effect.Effect<Endpoint29_7Output, E>
+
+export type Endpoint29_8Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly formID: string & Brand.Brand<"Form.ID">
+}
+export type Endpoint29_8Output = {
+  readonly id: string & Brand.Brand<"Form.ID">
+  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
+  readonly title: string
+  readonly metadata?: { readonly [x: string]: unknown } | undefined
+  readonly fields: readonly [
+    (
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    ),
+    ...Array<
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "string"
+          readonly secret?: boolean | undefined
+          readonly multiline?: boolean | undefined
+          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
+          readonly minLength?: number | undefined
+          readonly maxLength?: number | undefined
+          readonly pattern?: string | undefined
+          readonly placeholder?: string | undefined
+          readonly default?: string | undefined
+          readonly options?:
+            | ReadonlyArray<{
+                readonly value: string
+                readonly label: string
+                readonly description?: string | undefined
+              }>
+            | undefined
+          readonly custom?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "number"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "integer"
+          readonly minimum?: number | undefined
+          readonly maximum?: number | undefined
+          readonly default?: number | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "boolean"
+          readonly default?: boolean | undefined
+        }
+      | {
+          readonly key: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+          readonly required?: boolean | undefined
+          readonly when?:
+            | ReadonlyArray<{
+                readonly key: string
+                readonly op: "eq" | "neq"
+                readonly value: string | number | boolean
+              }>
+            | undefined
+          readonly type: "multiselect"
+          readonly options: ReadonlyArray<{
+            readonly value: string
+            readonly label: string
+            readonly description?: string | undefined
+          }>
+          readonly minItems?: number | undefined
+          readonly maxItems?: number | undefined
+          readonly custom?: boolean | undefined
+          readonly default?: ReadonlyArray<string> | undefined
+        }
+      | {
+          readonly key: string
+          readonly type: "external"
+          readonly url: string
+          readonly title?: string | undefined
+          readonly description?: string | undefined
+        }
+    >,
+  ]
+}
+export type FormGetOperation<E = never> = (input: Endpoint29_8Input) => Effect.Effect<Endpoint29_8Output, E>
+
+export type Endpoint29_9Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly formID: string & Brand.Brand<"Form.ID">
+}
+export type Endpoint29_9Output =
+  | { readonly status: "pending" }
+  | {
+      readonly status: "answered"
+      readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
+    }
+  | { readonly status: "cancelled" }
+export type FormStateOperation<E = never> = (input: Endpoint29_9Input) => Effect.Effect<Endpoint29_9Output, E>
+
+export type Endpoint29_10Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly formID: string & Brand.Brand<"Form.ID">
+  readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
+}
+export type Endpoint29_10Output = void
+export type FormReplyOperation<E = never> = (input: Endpoint29_10Input) => Effect.Effect<Endpoint29_10Output, E>
+
+export type Endpoint29_11Input = {
+  readonly sessionID: string & Brand.Brand<"Session.ID">
+  readonly formID: string & Brand.Brand<"Form.ID">
+}
+export type Endpoint29_11Output = void
+export type FormCancelOperation<E = never> = (input: Endpoint29_11Input) => Effect.Effect<Endpoint29_11Output, E>
+
+export interface FormApi<E = never> {
+  readonly request: { readonly list: FormRequestListOperation<E> }
+  readonly caller: {
+    readonly list: FormCallerListOperation<E>
+    readonly get: FormCallerGetOperation<E>
+    readonly state: FormCallerStateOperation<E>
+    readonly reply: FormCallerReplyOperation<E>
+    readonly cancel: FormCallerCancelOperation<E>
+  }
+  readonly list: FormListOperation<E>
+  readonly create: FormCreateOperation<E>
+  readonly get: FormGetOperation<E>
+  readonly state: FormStateOperation<E>
+  readonly reply: FormReplyOperation<E>
+  readonly cancel: FormCancelOperation<E>
+}
+
+export type Endpoint30_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint30_0Output = ReadonlyArray<{
   readonly id: string & Brand.Brand<"Integration.ID">
   readonly name: string
   readonly connectionPolicy?: "member-only" | "member-or-workspace"
@@ -4544,13 +7579,13 @@ export type Endpoint20_0Output = ReadonlyArray<{
       }
   >
 }>
-export type IntegrationListOperation<E = never> = (input?: Endpoint20_0Input) => Effect.Effect<Endpoint20_0Output, E>
+export type IntegrationListOperation<E = never> = (input?: Endpoint30_0Input) => Effect.Effect<Endpoint30_0Output, E>
 
-export type Endpoint20_1Input = {
+export type Endpoint30_1Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint20_1Output =
+export type Endpoint30_1Output =
   | {
       readonly id: string & Brand.Brand<"Integration.ID">
       readonly name: string
@@ -5332,9 +8367,9 @@ export type Endpoint20_1Output =
       >
     }
   | undefined
-export type IntegrationGetOperation<E = never> = (input: Endpoint20_1Input) => Effect.Effect<Endpoint20_1Output, E>
+export type IntegrationGetOperation<E = never> = (input: Endpoint30_1Input) => Effect.Effect<Endpoint30_1Output, E>
 
-export type Endpoint20_2Input = {
+export type Endpoint30_2Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly key: string
@@ -5344,23 +8379,23 @@ export type Endpoint20_2Input = {
   readonly configuration?:
     { readonly type: "aws-region"; readonly region: string & Brand.Brand<"AwsRegion"> } | undefined
 }
-export type Endpoint20_2Output = void
+export type Endpoint30_2Output = void
 export type IntegrationConnectKeyOperation<E = never> = (
-  input: Endpoint20_2Input,
-) => Effect.Effect<Endpoint20_2Output, E>
+  input: Endpoint30_2Input,
+) => Effect.Effect<Endpoint30_2Output, E>
 
-export type Endpoint20_3Input = {
+export type Endpoint30_3Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly values: { readonly [x: string]: string }
   readonly label?: string | undefined
 }
-export type Endpoint20_3Output = void
+export type Endpoint30_3Output = void
 export type IntegrationConnectValuesOperation<E = never> = (
-  input: Endpoint20_3Input,
-) => Effect.Effect<Endpoint20_3Output, E>
+  input: Endpoint30_3Input,
+) => Effect.Effect<Endpoint30_3Output, E>
 
-export type Endpoint20_4Input = {
+export type Endpoint30_4Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly accessKeyId: string
@@ -5371,33 +8406,33 @@ export type Endpoint20_4Input = {
   readonly scope?: ("member" | "workspace") | undefined
   readonly methodID?: (string & Brand.Brand<"Integration.MethodID">) | undefined
 }
-export type Endpoint20_4Output = void
+export type Endpoint30_4Output = void
 export type IntegrationConnectAwsSigV4Operation<E = never> = (
-  input: Endpoint20_4Input,
-) => Effect.Effect<Endpoint20_4Output, E>
+  input: Endpoint30_4Input,
+) => Effect.Effect<Endpoint30_4Output, E>
 
-export type Endpoint20_5Input = {
+export type Endpoint30_5Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly methodID: string & Brand.Brand<"Integration.MethodID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
 }
-export type Endpoint20_5Output = void
+export type Endpoint30_5Output = void
 export type IntegrationOauthClientPutOperation<E = never> = (
-  input: Endpoint20_5Input,
-) => Effect.Effect<Endpoint20_5Output, E>
+  input: Endpoint30_5Input,
+) => Effect.Effect<Endpoint30_5Output, E>
 
-export type Endpoint20_6Input = {
+export type Endpoint30_6Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly methodID: string & Brand.Brand<"Integration.MethodID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint20_6Output = void
+export type Endpoint30_6Output = void
 export type IntegrationOauthClientRemoveOperation<E = never> = (
-  input: Endpoint20_6Input,
-) => Effect.Effect<Endpoint20_6Output, E>
+  input: Endpoint30_6Input,
+) => Effect.Effect<Endpoint30_6Output, E>
 
-export type Endpoint20_7Input = {
+export type Endpoint30_7Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly methodID: string & Brand.Brand<"Integration.MethodID">
@@ -5405,7 +8440,7 @@ export type Endpoint20_7Input = {
   readonly label?: string | undefined
   readonly scope?: ("member" | "workspace") | undefined
 }
-export type Endpoint20_7Output = {
+export type Endpoint30_7Output = {
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly url: string
   readonly instructions: string
@@ -5413,15 +8448,15 @@ export type Endpoint20_7Output = {
   readonly time: { readonly created: number; readonly expires: number }
 }
 export type IntegrationOauthConnectOperation<E = never> = (
-  input: Endpoint20_7Input,
-) => Effect.Effect<Endpoint20_7Output, E>
+  input: Endpoint30_7Input,
+) => Effect.Effect<Endpoint30_7Output, E>
 
-export type Endpoint20_8Input = {
+export type Endpoint30_8Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint20_8Output =
+export type Endpoint30_8Output =
   | { readonly status: "pending"; readonly time: { readonly created: number; readonly expires: number } }
   | { readonly status: "complete"; readonly time: { readonly created: number; readonly expires: number } }
   | {
@@ -5431,51 +8466,51 @@ export type Endpoint20_8Output =
     }
   | { readonly status: "expired"; readonly time: { readonly created: number; readonly expires: number } }
 export type IntegrationOauthStatusOperation<E = never> = (
-  input: Endpoint20_8Input,
-) => Effect.Effect<Endpoint20_8Output, E>
+  input: Endpoint30_8Input,
+) => Effect.Effect<Endpoint30_8Output, E>
 
-export type Endpoint20_9Input = {
+export type Endpoint30_9Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly code?: string | undefined
 }
-export type Endpoint20_9Output = void
+export type Endpoint30_9Output = void
 export type IntegrationOauthCompleteOperation<E = never> = (
-  input: Endpoint20_9Input,
-) => Effect.Effect<Endpoint20_9Output, E>
+  input: Endpoint30_9Input,
+) => Effect.Effect<Endpoint30_9Output, E>
 
-export type Endpoint20_10Input = {
+export type Endpoint30_10Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint20_10Output = void
+export type Endpoint30_10Output = void
 export type IntegrationOauthCancelOperation<E = never> = (
-  input: Endpoint20_10Input,
-) => Effect.Effect<Endpoint20_10Output, E>
+  input: Endpoint30_10Input,
+) => Effect.Effect<Endpoint30_10Output, E>
 
-export type Endpoint20_11Input = {
+export type Endpoint30_11Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly methodID: string & Brand.Brand<"Integration.MethodID">
   readonly label?: string | undefined
   readonly scope?: ("member" | "workspace") | undefined
 }
-export type Endpoint20_11Output = {
+export type Endpoint30_11Output = {
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly time: { readonly created: number; readonly expires: number }
 }
 export type IntegrationCommandConnectOperation<E = never> = (
-  input: Endpoint20_11Input,
-) => Effect.Effect<Endpoint20_11Output, E>
+  input: Endpoint30_11Input,
+) => Effect.Effect<Endpoint30_11Output, E>
 
-export type Endpoint20_12Input = {
+export type Endpoint30_12Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint20_12Output =
+export type Endpoint30_12Output =
   | {
       readonly status: "pending"
       readonly message?: string | undefined
@@ -5489,18 +8524,18 @@ export type Endpoint20_12Output =
     }
   | { readonly status: "expired"; readonly time: { readonly created: number; readonly expires: number } }
 export type IntegrationCommandStatusOperation<E = never> = (
-  input: Endpoint20_12Input,
-) => Effect.Effect<Endpoint20_12Output, E>
+  input: Endpoint30_12Input,
+) => Effect.Effect<Endpoint30_12Output, E>
 
-export type Endpoint20_13Input = {
+export type Endpoint30_13Input = {
   readonly integrationID: string & Brand.Brand<"Integration.ID">
   readonly attemptID: string & Brand.Brand<"Integration.AttemptID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint20_13Output = void
+export type Endpoint30_13Output = void
 export type IntegrationCommandCancelOperation<E = never> = (
-  input: Endpoint20_13Input,
-) => Effect.Effect<Endpoint20_13Output, E>
+  input: Endpoint30_13Input,
+) => Effect.Effect<Endpoint30_13Output, E>
 
 export interface IntegrationApi<E = never> {
   readonly list: IntegrationListOperation<E>
@@ -5527,197 +8562,27 @@ export interface IntegrationApi<E = never> {
   }
 }
 
-export type Endpoint21_0Input = {
-  readonly server: string
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly enabled: boolean
-}
-export type Endpoint21_0Output =
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "connected"
-      readonly integrationID?: string
-    }
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "pending"
-      readonly integrationID?: string
-    }
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "disabled"
-      readonly integrationID?: string
-    }
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "failed"
-      readonly error: string
-      readonly integrationID?: string
-    }
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "needs_auth"
-      readonly integrationID: string
-    }
-export type McpServersUpdateOperation<E = never> = (input: Endpoint21_0Input) => Effect.Effect<Endpoint21_0Output, E>
-
-export type Endpoint21_1Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint21_1Output = ReadonlyArray<{
-  readonly server: string
-  readonly name: string
-  readonly action: string
-  readonly description?: string
-}>
-export type McpToolsListOperation<E = never> = (input?: Endpoint21_1Input) => Effect.Effect<Endpoint21_1Output, E>
-
-export type Endpoint21_2Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint21_2Output = ReadonlyArray<
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "connected"
-      readonly integrationID?: string
-    }
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "pending"
-      readonly integrationID?: string
-    }
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "disabled"
-      readonly integrationID?: string
-    }
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "failed"
-      readonly error: string
-      readonly integrationID?: string
-    }
-  | {
-      readonly name: string
-      readonly url?: string
-      readonly enabled: boolean
-      readonly auth?: "oauth" | "values" | "sigv4"
-      readonly status: "needs_auth"
-      readonly integrationID: string
-    }
->
-export type McpServersListOperation<E = never> = (input?: Endpoint21_2Input) => Effect.Effect<Endpoint21_2Output, E>
-
-export type Endpoint21_3Input = {
-  readonly server: string
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly url: string
-  readonly oauth?: false | { readonly client_id?: string; readonly scope?: string }
-  readonly codemode?: boolean
-  readonly disabled?: boolean
-  readonly headers?: { readonly [x: string]: string }
-  readonly sigv4?: { readonly service: string; readonly region?: string & Brand.Brand<"AwsRegion"> }
-}
-export type Endpoint21_3Output = void
-export type McpServersPutOperation<E = never> = (input: Endpoint21_3Input) => Effect.Effect<Endpoint21_3Output, E>
-
-export type Endpoint21_4Input = { readonly server: string; readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint21_4Output = void
-export type McpServersRemoveOperation<E = never> = (input: Endpoint21_4Input) => Effect.Effect<Endpoint21_4Output, E>
-
-export type Endpoint21_5Input = { readonly server: string; readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint21_5Output = ReadonlyArray<{
-  readonly userID: string
-  readonly email: string
-  readonly connected: boolean
-  readonly updated?: string
-}>
-export type McpServersMembersOperation<E = never> = (input: Endpoint21_5Input) => Effect.Effect<Endpoint21_5Output, E>
-
-export type Endpoint21_6Input = {
-  readonly server: string
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly payload?: undefined | { readonly [x: string]: never }
-}
-export type Endpoint21_6Output = void
-export type McpServersConnectOperation<E = never> = (input: Endpoint21_6Input) => Effect.Effect<Endpoint21_6Output, E>
-
-export type Endpoint21_7Input = {
-  readonly server: string
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly payload?: undefined | { readonly [x: string]: never }
-}
-export type Endpoint21_7Output = void
-export type McpServersDisconnectOperation<E = never> = (
-  input: Endpoint21_7Input,
-) => Effect.Effect<Endpoint21_7Output, E>
-
-export type Endpoint21_8Input = {
-  readonly server: string
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly payload?: undefined | { readonly [x: string]: never }
-}
-export type Endpoint21_8Output = { readonly ok: boolean; readonly error?: string }
-export type McpServersTestOperation<E = never> = (input: Endpoint21_8Input) => Effect.Effect<Endpoint21_8Output, E>
-
-export interface McpApi<E = never> {
-  readonly servers: {
-    readonly update: McpServersUpdateOperation<E>
-    readonly list: McpServersListOperation<E>
-    readonly put: McpServersPutOperation<E>
-    readonly remove: McpServersRemoveOperation<E>
-    readonly members: McpServersMembersOperation<E>
-    readonly connect: McpServersConnectOperation<E>
-    readonly disconnect: McpServersDisconnectOperation<E>
-    readonly test: McpServersTestOperation<E>
-  }
-  readonly tools: { readonly list: McpToolsListOperation<E> }
-}
-
-export type Endpoint22_0Input = {
+export type Endpoint31_0Input = {
   readonly credentialID: string & Brand.Brand<"Credential.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly label: string
 }
-export type Endpoint22_0Output = void
-export type CredentialUpdateOperation<E = never> = (input: Endpoint22_0Input) => Effect.Effect<Endpoint22_0Output, E>
+export type Endpoint31_0Output = void
+export type CredentialUpdateOperation<E = never> = (input: Endpoint31_0Input) => Effect.Effect<Endpoint31_0Output, E>
 
-export type Endpoint22_1Input = {
+export type Endpoint31_1Input = {
   readonly credentialID: string & Brand.Brand<"Credential.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint22_1Output = void
-export type CredentialActivateOperation<E = never> = (input: Endpoint22_1Input) => Effect.Effect<Endpoint22_1Output, E>
+export type Endpoint31_1Output = void
+export type CredentialActivateOperation<E = never> = (input: Endpoint31_1Input) => Effect.Effect<Endpoint31_1Output, E>
 
-export type Endpoint22_2Input = {
+export type Endpoint31_2Input = {
   readonly credentialID: string & Brand.Brand<"Credential.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint22_2Output = void
-export type CredentialRemoveOperation<E = never> = (input: Endpoint22_2Input) => Effect.Effect<Endpoint22_2Output, E>
+export type Endpoint31_2Output = void
+export type CredentialRemoveOperation<E = never> = (input: Endpoint31_2Input) => Effect.Effect<Endpoint31_2Output, E>
 
 export interface CredentialApi<E = never> {
   readonly update: CredentialUpdateOperation<E>
@@ -5725,990 +8590,8 @@ export interface CredentialApi<E = never> {
   readonly remove: CredentialRemoveOperation<E>
 }
 
-export type Endpoint23_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint23_0Output = ReadonlyArray<{
-  readonly id: string & Brand.Brand<"WebSearch.ID">
-  readonly name: string
-}>
-export type WebsearchProvidersOperation<E = never> = (input?: Endpoint23_0Input) => Effect.Effect<Endpoint23_0Output, E>
-
-export type Endpoint23_1Input = {
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly query: string
-  readonly providerID?: (string & Brand.Brand<"WebSearch.ID">) | undefined
-}
-export type Endpoint23_1Output = {
-  readonly providerID: string & Brand.Brand<"WebSearch.ID">
-  readonly results: ReadonlyArray<{
-    readonly url: string
-    readonly title?: string | undefined
-    readonly content?: string | undefined
-    readonly time: { readonly published?: number | undefined }
-  }>
-}
-export type WebsearchQueryOperation<E = never> = (input: Endpoint23_1Input) => Effect.Effect<Endpoint23_1Output, E>
-
-export interface WebsearchApi<E = never> {
-  readonly providers: WebsearchProvidersOperation<E>
-  readonly query: WebsearchQueryOperation<E>
-}
-
-export type Endpoint24_0Input = {
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly projectID: string & Brand.Brand<"Project.ID">
-  readonly agent?: string & Brand.Brand<"Agent.ID">
-  readonly model?: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-}
-export type Endpoint24_0Output = {
-  readonly id: string & Brand.Brand<"Session.ID">
-  readonly projectID: string & Brand.Brand<"Project.ID">
-  readonly parentID?: string & Brand.Brand<"Session.ID">
-  readonly title: string
-  readonly archivedAt?: globalThis.Date
-  readonly agent: string & Brand.Brand<"Agent.ID">
-  readonly model: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-  readonly scheduledTaskID?: string & Brand.Brand<"ScheduledTask.ID">
-  readonly createdAt: globalThis.Date
-  readonly updatedAt: globalThis.Date
-}
-export type SessionCreateOperation<E = never> = (input: Endpoint24_0Input) => Effect.Effect<Endpoint24_0Output, E>
-
-export type Endpoint24_1Input = {
-  readonly cursor?: string
-  readonly limit?: number
-  readonly search?: string
-  readonly parentID?: (string & Brand.Brand<"Session.ID">) | null
-  readonly archived?: boolean
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-}
-export type Endpoint24_1Output = {
-  readonly data: ReadonlyArray<{
-    readonly id: string & Brand.Brand<"Session.ID">
-    readonly projectID: string & Brand.Brand<"Project.ID">
-    readonly parentID?: string & Brand.Brand<"Session.ID">
-    readonly title: string
-    readonly archivedAt?: globalThis.Date
-    readonly agent: string & Brand.Brand<"Agent.ID">
-    readonly model: {
-      readonly id: string
-      readonly provider: string & Brand.Brand<"Provider.Name">
-      readonly variant?: string
-    }
-    readonly scheduledTaskID?: string & Brand.Brand<"ScheduledTask.ID">
-    readonly createdAt: globalThis.Date
-    readonly updatedAt: globalThis.Date
-  }>
-  readonly cursor?: string
-}
-export type SessionListOperation<E = never> = (input?: Endpoint24_1Input) => Effect.Effect<Endpoint24_1Output, E>
-
-export type Endpoint24_2Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint24_2Output = { readonly [x: string]: { readonly type: "running" } }
-export type SessionActiveOperation<E = never> = (input?: Endpoint24_2Input) => Effect.Effect<Endpoint24_2Output, E>
-
-export type Endpoint24_3Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
-export type Endpoint24_3Output = {
-  readonly id: string & Brand.Brand<"Session.ID">
-  readonly projectID: string & Brand.Brand<"Project.ID">
-  readonly parentID?: string & Brand.Brand<"Session.ID">
-  readonly title: string
-  readonly archivedAt?: globalThis.Date
-  readonly agent: string & Brand.Brand<"Agent.ID">
-  readonly model: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-  readonly scheduledTaskID?: string & Brand.Brand<"ScheduledTask.ID">
-  readonly createdAt: globalThis.Date
-  readonly updatedAt: globalThis.Date
-  readonly usage: {
-    readonly cost: number
-    readonly costComplete: boolean
-    readonly tokens: {
-      readonly total?: number
-      readonly input: number
-      readonly output: number
-      readonly reasoning: number
-      readonly cache: { readonly read: number; readonly write: number }
-    }
-  }
-}
-export type SessionGetOperation<E = never> = (input: Endpoint24_3Input) => Effect.Effect<Endpoint24_3Output, E>
-
-export type Endpoint24_4Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly title?: string
-  readonly projectID?: string & Brand.Brand<"Project.ID">
-  readonly archived?: boolean
-}
-export type Endpoint24_4Output = {
-  readonly id: string & Brand.Brand<"Session.ID">
-  readonly projectID: string & Brand.Brand<"Project.ID">
-  readonly parentID?: string & Brand.Brand<"Session.ID">
-  readonly title: string
-  readonly archivedAt?: globalThis.Date
-  readonly agent: string & Brand.Brand<"Agent.ID">
-  readonly model: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-  readonly scheduledTaskID?: string & Brand.Brand<"ScheduledTask.ID">
-  readonly createdAt: globalThis.Date
-  readonly updatedAt: globalThis.Date
-}
-export type SessionUpdateOperation<E = never> = (input: Endpoint24_4Input) => Effect.Effect<Endpoint24_4Output, E>
-
-export type Endpoint24_5Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
-export type Endpoint24_5Output = void
-export type SessionDeleteOperation<E = never> = (input: Endpoint24_5Input) => Effect.Effect<Endpoint24_5Output, E>
-
-export type Endpoint24_6Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
-export type Endpoint24_6Output = ReadonlyArray<
-  | {
-      readonly id: string & Brand.Brand<"Message.ID">
-      readonly sessionID: string & Brand.Brand<"Session.ID">
-      readonly admittedSequence: number
-      readonly createdAt: globalThis.Date
-      readonly type: "user"
-      readonly payload: {
-        readonly text: string
-        readonly agents?: ReadonlyArray<{
-          readonly name: string
-          readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
-        }>
-        readonly metadata?: { readonly [x: string]: unknown }
-      }
-      readonly delivery: "steer" | "queue"
-    }
-  | {
-      readonly id: string & Brand.Brand<"Message.ID">
-      readonly sessionID: string & Brand.Brand<"Session.ID">
-      readonly admittedSequence: number
-      readonly createdAt: globalThis.Date
-      readonly type: "synthetic"
-      readonly payload: {
-        readonly text: string
-        readonly description?: string
-        readonly metadata?: { readonly [x: string]: Schema.Json }
-      }
-      readonly delivery: "steer" | "queue"
-    }
-  | {
-      readonly id: string & Brand.Brand<"Message.ID">
-      readonly sessionID: string & Brand.Brand<"Session.ID">
-      readonly admittedSequence: number
-      readonly createdAt: globalThis.Date
-      readonly type: "compaction"
-      readonly payload: {}
-      readonly delivery: "steer" | "queue"
-    }
->
-export type SessionInboxListOperation<E = never> = (input: Endpoint24_6Input) => Effect.Effect<Endpoint24_6Output, E>
-
-export type Endpoint24_7Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly id?: string & Brand.Brand<"Message.ID">
-  readonly text: string
-  readonly agents?: ReadonlyArray<{
-    readonly name: string
-    readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
-  }>
-  readonly metadata?: { readonly [x: string]: unknown }
-  readonly delivery?: "steer" | "queue"
-  readonly resume?: boolean
-}
-export type Endpoint24_7Output = {
-  readonly id: string & Brand.Brand<"Message.ID">
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly text: string
-  readonly agents?: ReadonlyArray<{
-    readonly name: string
-    readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
-  }>
-  readonly metadata?: { readonly [x: string]: unknown }
-  readonly delivery?: "steer" | "queue"
-  readonly admittedSequence: number
-  readonly createdAt: globalThis.Date
-}
-export type SessionPromptOperation<E = never> = (input: Endpoint24_7Input) => Effect.Effect<Endpoint24_7Output, E>
-
-export type Endpoint24_8Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly id?: string & Brand.Brand<"Message.ID">
-}
-export type Endpoint24_8Output = {
-  readonly id: string & Brand.Brand<"Message.ID">
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly text: string
-  readonly agents?: ReadonlyArray<{
-    readonly name: string
-    readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
-  }>
-  readonly metadata?: { readonly [x: string]: unknown }
-  readonly delivery?: "steer" | "queue"
-  readonly admittedSequence: number
-  readonly createdAt: globalThis.Date
-}
-export type SessionCompactOperation<E = never> = (input: Endpoint24_8Input) => Effect.Effect<Endpoint24_8Output, E>
-
-export type Endpoint24_9Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly payload?: undefined | { readonly [x: string]: never }
-}
-export type Endpoint24_9Output = void
-export type SessionInterruptOperation<E = never> = (input: Endpoint24_9Input) => Effect.Effect<Endpoint24_9Output, E>
-
-export type Endpoint24_10Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
-export type Endpoint24_10Output = void
-export type SessionBackgroundOperation<E = never> = (input: Endpoint24_10Input) => Effect.Effect<Endpoint24_10Output, E>
-
-export type Endpoint24_11Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly agent: string & Brand.Brand<"Agent.ID">
-}
-export type Endpoint24_11Output = void
-export type SessionSwitchAgentOperation<E = never> = (
-  input: Endpoint24_11Input,
-) => Effect.Effect<Endpoint24_11Output, E>
-
-export type Endpoint24_12Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly model: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-}
-export type Endpoint24_12Output = void
-export type SessionSwitchModelOperation<E = never> = (
-  input: Endpoint24_12Input,
-) => Effect.Effect<Endpoint24_12Output, E>
-
-export type Endpoint24_13Input = { readonly sessionID: string & Brand.Brand<"Session.ID">; readonly title: string }
-export type Endpoint24_13Output = void
-export type SessionRenameOperation<E = never> = (input: Endpoint24_13Input) => Effect.Effect<Endpoint24_13Output, E>
-
-export type Endpoint24_14Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly id?: string & Brand.Brand<"Message.ID">
-  readonly command: string
-  readonly arguments?: string
-}
-export type Endpoint24_14Output = {
-  readonly id: string & Brand.Brand<"Message.ID">
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly text: string
-  readonly agents?: ReadonlyArray<{
-    readonly name: string
-    readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
-  }>
-  readonly metadata?: { readonly [x: string]: unknown }
-  readonly delivery?: "steer" | "queue"
-  readonly admittedSequence: number
-  readonly createdAt: globalThis.Date
-}
-export type SessionCommandOperation<E = never> = (input: Endpoint24_14Input) => Effect.Effect<Endpoint24_14Output, E>
-
-export type Endpoint24_15Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly id?: string & Brand.Brand<"Message.ID">
-  readonly text: string
-  readonly description?: string
-  readonly metadata?: { readonly [x: string]: Schema.Json }
-  readonly delivery?: "steer" | "queue"
-  readonly resume?: boolean
-}
-export type Endpoint24_15Output = {
-  readonly id: string & Brand.Brand<"Message.ID">
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly createdAt: globalThis.Date
-  readonly type: "synthetic"
-  readonly payload: {
-    readonly text: string
-    readonly description?: string
-    readonly metadata?: { readonly [x: string]: Schema.Json }
-  }
-  readonly delivery: "steer" | "queue"
-}
-export type SessionSyntheticOperation<E = never> = (input: Endpoint24_15Input) => Effect.Effect<Endpoint24_15Output, E>
-
-export type Endpoint24_16Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
-export type Endpoint24_16Output = void
-export type SessionWaitOperation<E = never> = (input: Endpoint24_16Input) => Effect.Effect<Endpoint24_16Output, E>
-
-export type Endpoint24_17Input = { readonly sessionID: string & Brand.Brand<"Session.ID">; readonly prompt: string }
-export type Endpoint24_17Output = { readonly text: string }
-export type SessionGenerateOperation<E = never> = (input: Endpoint24_17Input) => Effect.Effect<Endpoint24_17Output, E>
-
-export type Endpoint24_18Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
-export type Endpoint24_18Output = ReadonlyArray<{ readonly key: string; readonly value: Schema.Json }>
-export type SessionEntryListOperation<E = never> = (input: Endpoint24_18Input) => Effect.Effect<Endpoint24_18Output, E>
-
-export type Endpoint24_19Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly key: string
-  readonly value: Schema.Json
-}
-export type Endpoint24_19Output = void
-export type SessionEntryPutOperation<E = never> = (input: Endpoint24_19Input) => Effect.Effect<Endpoint24_19Output, E>
-
-export type Endpoint24_20Input = { readonly sessionID: string & Brand.Brand<"Session.ID">; readonly key: string }
-export type Endpoint24_20Output = void
-export type SessionEntryRemoveOperation<E = never> = (
-  input: Endpoint24_20Input,
-) => Effect.Effect<Endpoint24_20Output, E>
-
-export interface SessionApi<E = never> {
-  readonly create: SessionCreateOperation<E>
-  readonly list: SessionListOperation<E>
-  readonly active: SessionActiveOperation<E>
-  readonly get: SessionGetOperation<E>
-  readonly update: SessionUpdateOperation<E>
-  readonly delete: SessionDeleteOperation<E>
-  readonly inbox: { readonly list: SessionInboxListOperation<E> }
-  readonly prompt: SessionPromptOperation<E>
-  readonly compact: SessionCompactOperation<E>
-  readonly interrupt: SessionInterruptOperation<E>
-  readonly background: SessionBackgroundOperation<E>
-  readonly switchAgent: SessionSwitchAgentOperation<E>
-  readonly switchModel: SessionSwitchModelOperation<E>
-  readonly rename: SessionRenameOperation<E>
-  readonly command: SessionCommandOperation<E>
-  readonly synthetic: SessionSyntheticOperation<E>
-  readonly wait: SessionWaitOperation<E>
-  readonly generate: SessionGenerateOperation<E>
-  readonly entry: {
-    readonly list: SessionEntryListOperation<E>
-    readonly put: SessionEntryPutOperation<E>
-    readonly remove: SessionEntryRemoveOperation<E>
-  }
-}
-
-export type Endpoint25_0Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly limit?: number
-  readonly order?: "asc" | "desc"
-  readonly cursor?: string
-}
-export type Endpoint25_0Output = {
-  readonly data: ReadonlyArray<
-    | {
-        readonly id: string & Brand.Brand<"Message.ID">
-        readonly sessionID: string & Brand.Brand<"Session.ID">
-        readonly sequence: number
-        readonly createdAt: globalThis.Date
-        readonly type: "user"
-        readonly text: string
-        readonly agents?: ReadonlyArray<{
-          readonly name: string
-          readonly mention?: { readonly start: number; readonly end: number; readonly text: string }
-        }>
-        readonly metadata?: { readonly [x: string]: unknown }
-        readonly delivery?: "steer" | "queue"
-        readonly admittedSequence: number
-      }
-    | {
-        readonly id: string & Brand.Brand<"Message.ID">
-        readonly sessionID: string & Brand.Brand<"Session.ID">
-        readonly sequence: number
-        readonly createdAt: globalThis.Date
-        readonly type: "synthetic"
-        readonly text: string
-        readonly description?: string
-        readonly metadata?: { readonly [x: string]: Schema.Json }
-      }
-    | {
-        readonly id: string & Brand.Brand<"Message.ID">
-        readonly sessionID: string & Brand.Brand<"Session.ID">
-        readonly sequence: number
-        readonly createdAt: globalThis.Date
-        readonly type: "system"
-        readonly text: string
-        readonly description?: string
-      }
-    | {
-        readonly id: string & Brand.Brand<"Message.ID">
-        readonly sessionID: string & Brand.Brand<"Session.ID">
-        readonly sequence: number
-        readonly createdAt: globalThis.Date
-        readonly type: "assistant"
-        readonly agent?: string & Brand.Brand<"Agent.ID">
-        readonly model: {
-          readonly id: string
-          readonly provider: string & Brand.Brand<"Provider.Name">
-          readonly variant?: string
-        }
-        readonly requestedModel?: {
-          readonly id: string
-          readonly provider: string & Brand.Brand<"Provider.Name">
-          readonly variant?: string
-        }
-        readonly route?: {
-          readonly cause: "none" | "rule" | "judge" | "pinned" | "fallback"
-          readonly rule?: number
-          readonly tier?: string
-          readonly fallback?: "timeout" | "invalid" | "unavailable" | "error" | "unpinned"
-        }
-        readonly content: ReadonlyArray<
-          | {
-              readonly type: "text"
-              readonly id: string
-              readonly text: string
-              readonly providerExecuted?: boolean
-              readonly providerMetadata?: { readonly [x: string]: Schema.Json }
-            }
-          | {
-              readonly type: "reasoning"
-              readonly id: string
-              readonly text: string
-              readonly providerExecuted?: boolean
-              readonly providerMetadata?: { readonly [x: string]: Schema.Json }
-              readonly time?: { readonly created: globalThis.Date; readonly completed?: globalThis.Date }
-            }
-          | {
-              readonly type: "tool"
-              readonly id: string
-              readonly name: string
-              readonly state:
-                | { readonly status: "streaming"; readonly input: string }
-                | {
-                    readonly status: "running"
-                    readonly input: { readonly [x: string]: Schema.Json }
-                    readonly metadata?: { readonly [x: string]: Schema.Json }
-                  }
-                | {
-                    readonly status: "completed"
-                    readonly input: { readonly [x: string]: Schema.Json }
-                    readonly content: ReadonlyArray<
-                      | { readonly type: "text"; readonly text: string }
-                      | {
-                          readonly type: "file"
-                          readonly uri: string
-                          readonly mime: string
-                          readonly name?: string | undefined
-                        }
-                    >
-                    readonly result?: Schema.Json
-                    readonly metadata?: { readonly [x: string]: Schema.Json }
-                  }
-                | {
-                    readonly status: "error"
-                    readonly input: { readonly [x: string]: Schema.Json }
-                    readonly error:
-                      | { readonly _tag: "SessionError.AbortedError"; readonly message: string }
-                      | {
-                          readonly _tag: "SessionError.ProviderError"
-                          readonly message: string
-                          readonly category?:
-                            | "auth"
-                            | "rate-limit"
-                            | "quota"
-                            | "content-filter"
-                            | "transport"
-                            | "internal"
-                            | "invalid-request"
-                            | "context-overflow"
-                            | "unknown"
-                          readonly status?: number
-                          readonly provider?: string
-                          readonly model?: string
-                          readonly requestID?: string
-                          readonly responseBody?: string
-                          readonly bodyTruncated?: boolean
-                        }
-                      | {
-                          readonly _tag: "SessionError.ToolError"
-                          readonly message: string
-                          readonly metadata?: { readonly [x: string]: Schema.Json }
-                        }
-                      | { readonly _tag: "SessionError.InternalError"; readonly message: string }
-                    readonly metadata?: { readonly [x: string]: Schema.Json }
-                  }
-              readonly providerExecuted?: boolean
-              readonly providerMetadata?: { readonly [x: string]: Schema.Json }
-              readonly time: {
-                readonly created: globalThis.Date
-                readonly ran?: globalThis.Date
-                readonly completed?: globalThis.Date
-              }
-            }
-        >
-        readonly finish?: "length" | "stop" | "tool-calls" | "content-filter" | "error" | "unknown"
-        readonly error?:
-          | { readonly _tag: "SessionError.AbortedError"; readonly message: string }
-          | {
-              readonly _tag: "SessionError.ProviderError"
-              readonly message: string
-              readonly category?:
-                | "auth"
-                | "rate-limit"
-                | "quota"
-                | "content-filter"
-                | "transport"
-                | "internal"
-                | "invalid-request"
-                | "context-overflow"
-                | "unknown"
-              readonly status?: number
-              readonly provider?: string
-              readonly model?: string
-              readonly requestID?: string
-              readonly responseBody?: string
-              readonly bodyTruncated?: boolean
-            }
-          | {
-              readonly _tag: "SessionError.ToolError"
-              readonly message: string
-              readonly metadata?: { readonly [x: string]: Schema.Json }
-            }
-          | { readonly _tag: "SessionError.InternalError"; readonly message: string }
-        readonly time: {
-          readonly created: globalThis.Date
-          readonly streamed?: globalThis.Date
-          readonly completed?: globalThis.Date
-        }
-        readonly retry?: {
-          readonly attempt: number
-          readonly at: globalThis.Date
-          readonly error:
-            | { readonly _tag: "SessionError.AbortedError"; readonly message: string }
-            | {
-                readonly _tag: "SessionError.ProviderError"
-                readonly message: string
-                readonly category?:
-                  | "auth"
-                  | "rate-limit"
-                  | "quota"
-                  | "content-filter"
-                  | "transport"
-                  | "internal"
-                  | "invalid-request"
-                  | "context-overflow"
-                  | "unknown"
-                readonly status?: number
-                readonly provider?: string
-                readonly model?: string
-                readonly requestID?: string
-                readonly responseBody?: string
-                readonly bodyTruncated?: boolean
-              }
-            | {
-                readonly _tag: "SessionError.ToolError"
-                readonly message: string
-                readonly metadata?: { readonly [x: string]: Schema.Json }
-              }
-            | { readonly _tag: "SessionError.InternalError"; readonly message: string }
-        }
-        readonly usage?: {
-          readonly cost: number
-          readonly costComplete: boolean
-          readonly tokens: {
-            readonly total?: number
-            readonly input: number
-            readonly output: number
-            readonly reasoning: number
-            readonly cache: { readonly read: number; readonly write: number }
-          }
-        }
-      }
-    | {
-        readonly id: string & Brand.Brand<"Message.ID">
-        readonly sessionID: string & Brand.Brand<"Session.ID">
-        readonly sequence: number
-        readonly createdAt: globalThis.Date
-        readonly type: "agent-switched"
-        readonly agent: string & Brand.Brand<"Agent.ID">
-      }
-    | {
-        readonly id: string & Brand.Brand<"Message.ID">
-        readonly sessionID: string & Brand.Brand<"Session.ID">
-        readonly sequence: number
-        readonly createdAt: globalThis.Date
-        readonly type: "model-switched"
-        readonly model: {
-          readonly id: string
-          readonly provider: string & Brand.Brand<"Provider.Name">
-          readonly variant?: string
-        }
-      }
-    | {
-        readonly id: string & Brand.Brand<"Message.ID">
-        readonly sessionID: string & Brand.Brand<"Session.ID">
-        readonly sequence: number
-        readonly createdAt: globalThis.Date
-        readonly type: "compaction"
-        readonly reason: "manual" | "auto"
-        readonly status: "running"
-        readonly summary: string
-        readonly recent: string
-      }
-    | {
-        readonly id: string & Brand.Brand<"Message.ID">
-        readonly sessionID: string & Brand.Brand<"Session.ID">
-        readonly sequence: number
-        readonly createdAt: globalThis.Date
-        readonly type: "compaction"
-        readonly reason: "manual" | "auto"
-        readonly status: "completed"
-        readonly summary: string
-        readonly recent: string
-      }
-    | {
-        readonly id: string & Brand.Brand<"Message.ID">
-        readonly sessionID: string & Brand.Brand<"Session.ID">
-        readonly sequence: number
-        readonly createdAt: globalThis.Date
-        readonly type: "compaction"
-        readonly reason: "manual" | "auto"
-        readonly status: "failed"
-        readonly error:
-          | { readonly _tag: "SessionError.AbortedError"; readonly message: string }
-          | {
-              readonly _tag: "SessionError.ProviderError"
-              readonly message: string
-              readonly category?:
-                | "auth"
-                | "rate-limit"
-                | "quota"
-                | "content-filter"
-                | "transport"
-                | "internal"
-                | "invalid-request"
-                | "context-overflow"
-                | "unknown"
-              readonly status?: number
-              readonly provider?: string
-              readonly model?: string
-              readonly requestID?: string
-              readonly responseBody?: string
-              readonly bodyTruncated?: boolean
-            }
-          | {
-              readonly _tag: "SessionError.ToolError"
-              readonly message: string
-              readonly metadata?: { readonly [x: string]: Schema.Json }
-            }
-          | { readonly _tag: "SessionError.InternalError"; readonly message: string }
-      }
-  >
-  readonly cursor: { readonly previous?: string; readonly next?: string }
-}
-export type MessageListOperation<E = never> = (input: Endpoint25_0Input) => Effect.Effect<Endpoint25_0Output, E>
-
-export interface MessageApi<E = never> {
-  readonly list: MessageListOperation<E>
-}
-
-export type Endpoint26_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint26_0Output = WorkspaceEventItem
-export type EventSubscribeOperation<E = never> = (input?: Endpoint26_0Input) => Stream.Stream<Endpoint26_0Output, E>
-
-export interface EventApi<E = never> {
-  readonly subscribe: EventSubscribeOperation<E>
-}
-
-export type Endpoint27_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint27_0Output = ReadonlyArray<{
-  readonly id: string & Brand.Brand<"Agent.ID">
-  readonly name: string & Brand.Brand<"Agent.Name">
-  readonly instructions: string
-  readonly model?: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-  readonly description?: string
-  readonly mode: "subagent" | "primary" | "all"
-  readonly hidden: boolean
-  readonly color?: string
-  readonly steps: number | null
-  readonly permissions: ReadonlyArray<{
-    readonly action: string
-    readonly resource: string
-    readonly effect: "allow" | "deny" | "ask"
-    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
-  }>
-  readonly overridden?: boolean
-}>
-export type AgentListOperation<E = never> = (input?: Endpoint27_0Input) => Effect.Effect<Endpoint27_0Output, E>
-
-export type Endpoint27_1Input = {
-  readonly id: string & Brand.Brand<"Agent.ID">
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-}
-export type Endpoint27_1Output = {
-  readonly id: string & Brand.Brand<"Agent.ID">
-  readonly name: string & Brand.Brand<"Agent.Name">
-  readonly instructions: string
-  readonly model?: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-  readonly description?: string
-  readonly mode: "subagent" | "primary" | "all"
-  readonly hidden: boolean
-  readonly color?: string
-  readonly steps: number | null
-  readonly permissions: ReadonlyArray<{
-    readonly action: string
-    readonly resource: string
-    readonly effect: "allow" | "deny" | "ask"
-    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
-  }>
-  readonly overridden?: boolean
-}
-export type AgentGetOperation<E = never> = (input: Endpoint27_1Input) => Effect.Effect<Endpoint27_1Output, E>
-
-export type Endpoint27_2Input = {
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly id: string & Brand.Brand<"Agent.ID">
-  readonly name: string & Brand.Brand<"Agent.Name">
-  readonly instructions: string
-  readonly model?: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-  readonly description?: string
-  readonly mode: "subagent" | "primary" | "all"
-  readonly hidden: boolean
-  readonly color?: string
-  readonly steps: number | null
-  readonly permissions: ReadonlyArray<{
-    readonly action: string
-    readonly resource: string
-    readonly effect: "allow" | "deny" | "ask"
-    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
-  }>
-  readonly overridden?: boolean
-}
-export type Endpoint27_2Output = {
-  readonly id: string & Brand.Brand<"Agent.ID">
-  readonly name: string & Brand.Brand<"Agent.Name">
-  readonly instructions: string
-  readonly model?: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-  readonly description?: string
-  readonly mode: "subagent" | "primary" | "all"
-  readonly hidden: boolean
-  readonly color?: string
-  readonly steps: number | null
-  readonly permissions: ReadonlyArray<{
-    readonly action: string
-    readonly resource: string
-    readonly effect: "allow" | "deny" | "ask"
-    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
-  }>
-  readonly overridden?: boolean
-}
-export type AgentCreateOperation<E = never> = (input: Endpoint27_2Input) => Effect.Effect<Endpoint27_2Output, E>
-
-export type Endpoint27_3Input = {
-  readonly id: string & Brand.Brand<"Agent.ID">
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly name: string & Brand.Brand<"Agent.Name">
-  readonly instructions: string
-  readonly model?: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-  readonly description?: string
-  readonly mode: "subagent" | "primary" | "all"
-  readonly hidden: boolean
-  readonly color?: string
-  readonly steps: number | null
-  readonly permissions: ReadonlyArray<{
-    readonly action: string
-    readonly resource: string
-    readonly effect: "allow" | "deny" | "ask"
-    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
-  }>
-}
-export type Endpoint27_3Output = {
-  readonly id: string & Brand.Brand<"Agent.ID">
-  readonly name: string & Brand.Brand<"Agent.Name">
-  readonly instructions: string
-  readonly model?: {
-    readonly id: string
-    readonly provider: string & Brand.Brand<"Provider.Name">
-    readonly variant?: string
-  }
-  readonly description?: string
-  readonly mode: "subagent" | "primary" | "all"
-  readonly hidden: boolean
-  readonly color?: string
-  readonly steps: number | null
-  readonly permissions: ReadonlyArray<{
-    readonly action: string
-    readonly resource: string
-    readonly effect: "allow" | "deny" | "ask"
-    readonly user?: (string & Brand.Brand<"User.ID">) | undefined
-  }>
-  readonly overridden?: boolean
-}
-export type AgentUpdateOperation<E = never> = (input: Endpoint27_3Input) => Effect.Effect<Endpoint27_3Output, E>
-
-export type Endpoint27_4Input = {
-  readonly id: string & Brand.Brand<"Agent.ID">
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-}
-export type Endpoint27_4Output = void
-export type AgentDeleteOperation<E = never> = (input: Endpoint27_4Input) => Effect.Effect<Endpoint27_4Output, E>
-
-export interface AgentApi<E = never> {
-  readonly list: AgentListOperation<E>
-  readonly get: AgentGetOperation<E>
-  readonly create: AgentCreateOperation<E>
-  readonly update: AgentUpdateOperation<E>
-  readonly delete: AgentDeleteOperation<E>
-}
-
-export type Endpoint28_0Input = {
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly from?: globalThis.Date
-  readonly to?: globalThis.Date
-  readonly actor?: string & Brand.Brand<"Account.ID">
-  readonly action?:
-    | "auth.login"
-    | "auth.logout"
-    | "auth.session.revoke"
-    | "user.invite"
-    | "user.accept"
-    | "user.role.update"
-    | "user.remove"
-    | "account.suspend"
-    | "account.restore"
-    | "config.update"
-    | "policy.write"
-    | "permission.write"
-    | "key.create"
-    | "key.revoke"
-    | "service-account.create"
-    | "service-account.update"
-    | "service-account.remove"
-    | "auth-provider.create"
-    | "auth-provider.update"
-    | "license.activate"
-    | "installation.admin.grant"
-    | "installation.admin.revoke"
-    | "installation.policy.update"
-    | "setup.complete"
-    | "session.delete"
-    | "share.create"
-    | "share.revoke"
-    | "file.upload"
-    | "file.delete"
-    | "file.move"
-    | "oauth.grant.create"
-    | "oauth.grant.revoke"
-    | "provider.update"
-    | "model.create"
-    | "model.update"
-    | "model.delete"
-    | "mcp.update"
-    | "credential.connect"
-    | "credential.update"
-    | "credential.remove"
-    | "budget.limit"
-  readonly target?: string
-  readonly cursor?: string
-  readonly limit?: number
-}
-export type Endpoint28_0Output = {
-  readonly data: ReadonlyArray<{
-    readonly id: string & Brand.Brand<"Audit.ID">
-    readonly sequence: number
-    readonly occurredAt: globalThis.Date
-    readonly actor:
-      | { readonly type: "account"; readonly accountID: string & Brand.Brand<"Account.ID"> }
-      | {
-          readonly type: "user"
-          readonly accountID: string & Brand.Brand<"Account.ID">
-          readonly userID: string & Brand.Brand<"User.ID">
-          readonly workspaceID: string & Brand.Brand<"Workspace.ID">
-        }
-      | {
-          readonly type: "service_account"
-          readonly workspaceID: string & Brand.Brand<"Workspace.ID">
-          readonly serviceAccountID: string & Brand.Brand<"ServiceAccount.ID">
-          readonly keyID: string & Brand.Brand<"ApiKey.ID">
-        }
-      | { readonly type: "system"; readonly workspaceID?: (string & Brand.Brand<"Workspace.ID">) | undefined }
-      | { readonly type: "anonymous"; readonly email?: string | undefined }
-    readonly action:
-      | "auth.login"
-      | "auth.logout"
-      | "auth.session.revoke"
-      | "user.invite"
-      | "user.accept"
-      | "user.role.update"
-      | "user.remove"
-      | "account.suspend"
-      | "account.restore"
-      | "config.update"
-      | "policy.write"
-      | "permission.write"
-      | "key.create"
-      | "key.revoke"
-      | "service-account.create"
-      | "service-account.update"
-      | "service-account.remove"
-      | "auth-provider.create"
-      | "auth-provider.update"
-      | "license.activate"
-      | "installation.admin.grant"
-      | "installation.admin.revoke"
-      | "installation.policy.update"
-      | "setup.complete"
-      | "session.delete"
-      | "share.create"
-      | "share.revoke"
-      | "file.upload"
-      | "file.delete"
-      | "file.move"
-      | "oauth.grant.create"
-      | "oauth.grant.revoke"
-      | "provider.update"
-      | "model.create"
-      | "model.update"
-      | "model.delete"
-      | "mcp.update"
-      | "credential.connect"
-      | "credential.update"
-      | "credential.remove"
-      | "budget.limit"
-    readonly workspaceID?: (string & Brand.Brand<"Workspace.ID">) | undefined
-    readonly target?: string | undefined
-    readonly detail?: { readonly [x: string]: unknown } | undefined
-    readonly outcome: "success" | "failure"
-    readonly context?: { readonly ip?: string | undefined; readonly userAgent?: string | undefined } | undefined
-    readonly chain: string
-  }>
-  readonly cursor?: string
-}
-export type ApiAuditListOperation<E = never> = (input?: Endpoint28_0Input) => Effect.Effect<Endpoint28_0Output, E>
-
-export interface ApiAuditApi<E = never> {
-  readonly list: ApiAuditListOperation<E>
-}
-
-export type Endpoint29_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint29_0Output = ReadonlyArray<{
+export type Endpoint32_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
+export type Endpoint32_0Output = ReadonlyArray<{
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly workspaceID: string & Brand.Brand<"Workspace.ID">
   readonly name: string
@@ -6722,9 +8605,9 @@ export type Endpoint29_0Output = ReadonlyArray<{
   readonly timeUpdated: globalThis.Date
   readonly keyCount: number
 }>
-export type ServiceAccountListOperation<E = never> = (input?: Endpoint29_0Input) => Effect.Effect<Endpoint29_0Output, E>
+export type ServiceAccountListOperation<E = never> = (input?: Endpoint32_0Input) => Effect.Effect<Endpoint32_0Output, E>
 
-export type Endpoint29_1Input = {
+export type Endpoint32_1Input = {
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly name: string
   readonly policy?: {
@@ -6733,7 +8616,7 @@ export type Endpoint29_1Input = {
     readonly tpm?: number | undefined
   }
 }
-export type Endpoint29_1Output = {
+export type Endpoint32_1Output = {
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly workspaceID: string & Brand.Brand<"Workspace.ID">
   readonly name: string
@@ -6747,14 +8630,14 @@ export type Endpoint29_1Output = {
   readonly timeUpdated: globalThis.Date
 }
 export type ServiceAccountCreateOperation<E = never> = (
-  input: Endpoint29_1Input,
-) => Effect.Effect<Endpoint29_1Output, E>
+  input: Endpoint32_1Input,
+) => Effect.Effect<Endpoint32_1Output, E>
 
-export type Endpoint29_2Input = {
+export type Endpoint32_2Input = {
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint29_2Output = {
+export type Endpoint32_2Output = {
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly workspaceID: string & Brand.Brand<"Workspace.ID">
   readonly name: string
@@ -6767,9 +8650,9 @@ export type Endpoint29_2Output = {
   readonly timeCreated: globalThis.Date
   readonly timeUpdated: globalThis.Date
 }
-export type ServiceAccountGetOperation<E = never> = (input: Endpoint29_2Input) => Effect.Effect<Endpoint29_2Output, E>
+export type ServiceAccountGetOperation<E = never> = (input: Endpoint32_2Input) => Effect.Effect<Endpoint32_2Output, E>
 
-export type Endpoint29_3Input = {
+export type Endpoint32_3Input = {
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly name?: string
@@ -6780,7 +8663,7 @@ export type Endpoint29_3Input = {
   }
   readonly status?: "active" | "suspended"
 }
-export type Endpoint29_3Output = {
+export type Endpoint32_3Output = {
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly workspaceID: string & Brand.Brand<"Workspace.ID">
   readonly name: string
@@ -6794,23 +8677,23 @@ export type Endpoint29_3Output = {
   readonly timeUpdated: globalThis.Date
 }
 export type ServiceAccountUpdateOperation<E = never> = (
-  input: Endpoint29_3Input,
-) => Effect.Effect<Endpoint29_3Output, E>
+  input: Endpoint32_3Input,
+) => Effect.Effect<Endpoint32_3Output, E>
 
-export type Endpoint29_4Input = {
+export type Endpoint32_4Input = {
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint29_4Output = void
+export type Endpoint32_4Output = void
 export type ServiceAccountRemoveOperation<E = never> = (
-  input: Endpoint29_4Input,
-) => Effect.Effect<Endpoint29_4Output, E>
+  input: Endpoint32_4Input,
+) => Effect.Effect<Endpoint32_4Output, E>
 
-export type Endpoint29_5Input = {
+export type Endpoint32_5Input = {
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint29_5Output = ReadonlyArray<{
+export type Endpoint32_5Output = ReadonlyArray<{
   readonly id: string & Brand.Brand<"ApiKey.ID">
   readonly workspaceID: string & Brand.Brand<"Workspace.ID">
   readonly serviceAccountID: string & Brand.Brand<"ServiceAccount.ID">
@@ -6822,16 +8705,16 @@ export type Endpoint29_5Output = ReadonlyArray<{
   readonly timeRevoked?: globalThis.Date | undefined
 }>
 export type ServiceAccountKeyListOperation<E = never> = (
-  input: Endpoint29_5Input,
-) => Effect.Effect<Endpoint29_5Output, E>
+  input: Endpoint32_5Input,
+) => Effect.Effect<Endpoint32_5Output, E>
 
-export type Endpoint29_6Input = {
+export type Endpoint32_6Input = {
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
   readonly name: string
   readonly timeExpires?: globalThis.Date
 }
-export type Endpoint29_6Output = {
+export type Endpoint32_6Output = {
   readonly key: {
     readonly id: string & Brand.Brand<"ApiKey.ID">
     readonly workspaceID: string & Brand.Brand<"Workspace.ID">
@@ -6846,18 +8729,18 @@ export type Endpoint29_6Output = {
   readonly secret: string & Brand.Brand<"ApiKey.Secret">
 }
 export type ServiceAccountKeyCreateOperation<E = never> = (
-  input: Endpoint29_6Input,
-) => Effect.Effect<Endpoint29_6Output, E>
+  input: Endpoint32_6Input,
+) => Effect.Effect<Endpoint32_6Output, E>
 
-export type Endpoint29_7Input = {
+export type Endpoint32_7Input = {
   readonly id: string & Brand.Brand<"ServiceAccount.ID">
   readonly keyID: string & Brand.Brand<"ApiKey.ID">
   readonly workspace?: string & Brand.Brand<"Workspace.ID">
 }
-export type Endpoint29_7Output = void
+export type Endpoint32_7Output = void
 export type ServiceAccountKeyRevokeOperation<E = never> = (
-  input: Endpoint29_7Input,
-) => Effect.Effect<Endpoint29_7Output, E>
+  input: Endpoint32_7Input,
+) => Effect.Effect<Endpoint32_7Output, E>
 
 export interface ServiceAccountApi<E = never> {
   readonly list: ServiceAccountListOperation<E>
@@ -6870,1885 +8753,6 @@ export interface ServiceAccountApi<E = never> {
     readonly create: ServiceAccountKeyCreateOperation<E>
     readonly revoke: ServiceAccountKeyRevokeOperation<E>
   }
-}
-
-export type Endpoint30_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint30_0Output = {
-  readonly period: { readonly start: globalThis.Date; readonly end: globalThis.Date }
-  readonly standings: ReadonlyArray<{
-    readonly target:
-      | { readonly type: "workspace" }
-      | { readonly type: "user"; readonly userID: string & Brand.Brand<"User.ID"> }
-      | { readonly type: "service_account"; readonly serviceAccountID: string & Brand.Brand<"ServiceAccount.ID"> }
-    readonly holder: string & Brand.Brand<"Budget.Holder">
-    readonly period: { readonly start: globalThis.Date; readonly end: globalThis.Date }
-    readonly spent: number
-    readonly limit?: number
-  }>
-}
-export type BudgetStatusOperation<E = never> = (input?: Endpoint30_0Input) => Effect.Effect<Endpoint30_0Output, E>
-
-export type Endpoint30_1Input = {
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly target:
-    | { readonly type: "workspace" }
-    | { readonly type: "user"; readonly userID: string & Brand.Brand<"User.ID"> }
-    | { readonly type: "service_account"; readonly serviceAccountID: string & Brand.Brand<"ServiceAccount.ID"> }
-  readonly amount?: number
-}
-export type Endpoint30_1Output = {
-  readonly target:
-    | { readonly type: "workspace" }
-    | { readonly type: "user"; readonly userID: string & Brand.Brand<"User.ID"> }
-    | { readonly type: "service_account"; readonly serviceAccountID: string & Brand.Brand<"ServiceAccount.ID"> }
-  readonly holder: string & Brand.Brand<"Budget.Holder">
-  readonly period: { readonly start: globalThis.Date; readonly end: globalThis.Date }
-  readonly spent: number
-  readonly limit?: number
-}
-export type BudgetLimitOperation<E = never> = (input: Endpoint30_1Input) => Effect.Effect<Endpoint30_1Output, E>
-
-export interface BudgetApi<E = never> {
-  readonly status: BudgetStatusOperation<E>
-  readonly limit: BudgetLimitOperation<E>
-}
-
-export type Endpoint31_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint31_0Output = ReadonlyArray<{
-  readonly id: string & Brand.Brand<"Permission.ID">
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly action: string
-  readonly resources: ReadonlyArray<string>
-  readonly save?: ReadonlyArray<string> | undefined
-  readonly metadata?: { readonly [x: string]: Schema.Json }
-  readonly source?:
-    | { readonly type: "tool"; readonly messageID: string & Brand.Brand<"Message.ID">; readonly callID: string }
-    | undefined
-}>
-export type PermissionRequestListOperation<E = never> = (
-  input?: Endpoint31_0Input,
-) => Effect.Effect<Endpoint31_0Output, E>
-
-export type Endpoint31_1Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint31_1Output = ReadonlyArray<{
-  readonly id: string & Brand.Brand<"Permission.SavedID">
-  readonly action: string
-  readonly resource: string
-}>
-export type PermissionSavedListOperation<E = never> = (
-  input?: Endpoint31_1Input,
-) => Effect.Effect<Endpoint31_1Output, E>
-
-export type Endpoint31_2Input = {
-  readonly savedID: string & Brand.Brand<"Permission.SavedID">
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-}
-export type Endpoint31_2Output = void
-export type PermissionSavedRemoveOperation<E = never> = (
-  input: Endpoint31_2Input,
-) => Effect.Effect<Endpoint31_2Output, E>
-
-export type Endpoint31_3Input = {
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly user?: string & Brand.Brand<"User.ID">
-}
-export type Endpoint31_3Output = ReadonlyArray<{
-  readonly name: string
-  readonly action: string
-  readonly description: string
-  readonly effect: "allow" | "deny" | "ask"
-}>
-export type PermissionToolsListOperation<E = never> = (
-  input?: Endpoint31_3Input,
-) => Effect.Effect<Endpoint31_3Output, E>
-
-export type Endpoint31_4Input = {
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly user?: string & Brand.Brand<"User.ID">
-  readonly tools: ReadonlyArray<{ readonly action: string; readonly effect: "allow" | "deny" | "ask" }>
-}
-export type Endpoint31_4Output = ReadonlyArray<{
-  readonly name: string
-  readonly action: string
-  readonly description: string
-  readonly effect: "allow" | "deny" | "ask"
-}>
-export type PermissionToolsUpdateOperation<E = never> = (
-  input: Endpoint31_4Input,
-) => Effect.Effect<Endpoint31_4Output, E>
-
-export type Endpoint31_5Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly id?: (string & Brand.Brand<"Permission.ID">) | undefined
-  readonly action: string
-  readonly resources: ReadonlyArray<string>
-  readonly save?: ReadonlyArray<string> | undefined
-  readonly metadata?: { readonly [x: string]: Schema.Json }
-  readonly source?:
-    | { readonly type: "tool"; readonly messageID: string & Brand.Brand<"Message.ID">; readonly callID: string }
-    | undefined
-  readonly agent?: (string & Brand.Brand<"Agent.ID">) | undefined
-}
-export type Endpoint31_5Output = {
-  readonly id: string & Brand.Brand<"Permission.ID">
-  readonly effect: "allow" | "deny" | "ask"
-}
-export type PermissionCreateOperation<E = never> = (input: Endpoint31_5Input) => Effect.Effect<Endpoint31_5Output, E>
-
-export type Endpoint31_6Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
-export type Endpoint31_6Output = ReadonlyArray<{
-  readonly id: string & Brand.Brand<"Permission.ID">
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly action: string
-  readonly resources: ReadonlyArray<string>
-  readonly save?: ReadonlyArray<string> | undefined
-  readonly metadata?: { readonly [x: string]: Schema.Json }
-  readonly source?:
-    | { readonly type: "tool"; readonly messageID: string & Brand.Brand<"Message.ID">; readonly callID: string }
-    | undefined
-}>
-export type PermissionListOperation<E = never> = (input: Endpoint31_6Input) => Effect.Effect<Endpoint31_6Output, E>
-
-export type Endpoint31_7Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly requestID: string & Brand.Brand<"Permission.ID">
-}
-export type Endpoint31_7Output = {
-  readonly id: string & Brand.Brand<"Permission.ID">
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly action: string
-  readonly resources: ReadonlyArray<string>
-  readonly save?: ReadonlyArray<string> | undefined
-  readonly metadata?: { readonly [x: string]: Schema.Json }
-  readonly source?:
-    | { readonly type: "tool"; readonly messageID: string & Brand.Brand<"Message.ID">; readonly callID: string }
-    | undefined
-}
-export type PermissionGetOperation<E = never> = (input: Endpoint31_7Input) => Effect.Effect<Endpoint31_7Output, E>
-
-export type Endpoint31_8Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly requestID: string & Brand.Brand<"Permission.ID">
-  readonly reply: "once" | "always" | "reject"
-  readonly message?: string | undefined
-}
-export type Endpoint31_8Output = void
-export type PermissionReplyOperation<E = never> = (input: Endpoint31_8Input) => Effect.Effect<Endpoint31_8Output, E>
-
-export interface PermissionApi<E = never> {
-  readonly request: { readonly list: PermissionRequestListOperation<E> }
-  readonly saved: { readonly list: PermissionSavedListOperation<E>; readonly remove: PermissionSavedRemoveOperation<E> }
-  readonly tools: { readonly list: PermissionToolsListOperation<E>; readonly update: PermissionToolsUpdateOperation<E> }
-  readonly create: PermissionCreateOperation<E>
-  readonly list: PermissionListOperation<E>
-  readonly get: PermissionGetOperation<E>
-  readonly reply: PermissionReplyOperation<E>
-}
-
-export type Endpoint32_0Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint32_0Output = ReadonlyArray<{
-  readonly id: string & Brand.Brand<"Form.ID">
-  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
-  readonly title: string
-  readonly metadata?: { readonly [x: string]: unknown } | undefined
-  readonly fields: readonly [
-    (
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    ),
-    ...Array<
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    >,
-  ]
-}>
-export type FormRequestListOperation<E = never> = (input?: Endpoint32_0Input) => Effect.Effect<Endpoint32_0Output, E>
-
-export type Endpoint32_1Input = { readonly workspace?: string & Brand.Brand<"Workspace.ID"> }
-export type Endpoint32_1Output = ReadonlyArray<{
-  readonly id: string & Brand.Brand<"Form.ID">
-  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
-  readonly title: string
-  readonly metadata?: { readonly [x: string]: unknown } | undefined
-  readonly fields: readonly [
-    (
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    ),
-    ...Array<
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    >,
-  ]
-}>
-export type FormCallerListOperation<E = never> = (input?: Endpoint32_1Input) => Effect.Effect<Endpoint32_1Output, E>
-
-export type Endpoint32_2Input = {
-  readonly formID: string & Brand.Brand<"Form.ID">
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-}
-export type Endpoint32_2Output = {
-  readonly id: string & Brand.Brand<"Form.ID">
-  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
-  readonly title: string
-  readonly metadata?: { readonly [x: string]: unknown } | undefined
-  readonly fields: readonly [
-    (
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    ),
-    ...Array<
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    >,
-  ]
-}
-export type FormCallerGetOperation<E = never> = (input: Endpoint32_2Input) => Effect.Effect<Endpoint32_2Output, E>
-
-export type Endpoint32_3Input = {
-  readonly formID: string & Brand.Brand<"Form.ID">
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-}
-export type Endpoint32_3Output =
-  | { readonly status: "pending" }
-  | {
-      readonly status: "answered"
-      readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
-    }
-  | { readonly status: "cancelled" }
-export type FormCallerStateOperation<E = never> = (input: Endpoint32_3Input) => Effect.Effect<Endpoint32_3Output, E>
-
-export type Endpoint32_4Input = {
-  readonly formID: string & Brand.Brand<"Form.ID">
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-  readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
-}
-export type Endpoint32_4Output = void
-export type FormCallerReplyOperation<E = never> = (input: Endpoint32_4Input) => Effect.Effect<Endpoint32_4Output, E>
-
-export type Endpoint32_5Input = {
-  readonly formID: string & Brand.Brand<"Form.ID">
-  readonly workspace?: string & Brand.Brand<"Workspace.ID">
-}
-export type Endpoint32_5Output = void
-export type FormCallerCancelOperation<E = never> = (input: Endpoint32_5Input) => Effect.Effect<Endpoint32_5Output, E>
-
-export type Endpoint32_6Input = { readonly sessionID: string & Brand.Brand<"Session.ID"> }
-export type Endpoint32_6Output = ReadonlyArray<{
-  readonly id: string & Brand.Brand<"Form.ID">
-  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
-  readonly title: string
-  readonly metadata?: { readonly [x: string]: unknown } | undefined
-  readonly fields: readonly [
-    (
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    ),
-    ...Array<
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    >,
-  ]
-}>
-export type FormListOperation<E = never> = (input: Endpoint32_6Input) => Effect.Effect<Endpoint32_6Output, E>
-
-export type Endpoint32_7Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly id?: string & Brand.Brand<"Form.ID">
-  readonly title: string
-  readonly metadata?: { readonly [x: string]: Schema.Json }
-  readonly fields: readonly [
-    (
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    ),
-    ...Array<
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    >,
-  ]
-}
-export type Endpoint32_7Output = {
-  readonly id: string & Brand.Brand<"Form.ID">
-  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
-  readonly title: string
-  readonly metadata?: { readonly [x: string]: unknown } | undefined
-  readonly fields: readonly [
-    (
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    ),
-    ...Array<
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    >,
-  ]
-}
-export type FormCreateOperation<E = never> = (input: Endpoint32_7Input) => Effect.Effect<Endpoint32_7Output, E>
-
-export type Endpoint32_8Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly formID: string & Brand.Brand<"Form.ID">
-}
-export type Endpoint32_8Output = {
-  readonly id: string & Brand.Brand<"Form.ID">
-  readonly sessionID?: (string & Brand.Brand<"Session.ID">) | undefined
-  readonly title: string
-  readonly metadata?: { readonly [x: string]: unknown } | undefined
-  readonly fields: readonly [
-    (
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    ),
-    ...Array<
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "string"
-          readonly secret?: boolean | undefined
-          readonly multiline?: boolean | undefined
-          readonly format?: "email" | "uri" | "date" | "date-time" | undefined
-          readonly minLength?: number | undefined
-          readonly maxLength?: number | undefined
-          readonly pattern?: string | undefined
-          readonly placeholder?: string | undefined
-          readonly default?: string | undefined
-          readonly options?:
-            | ReadonlyArray<{
-                readonly value: string
-                readonly label: string
-                readonly description?: string | undefined
-              }>
-            | undefined
-          readonly custom?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "number"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "integer"
-          readonly minimum?: number | undefined
-          readonly maximum?: number | undefined
-          readonly default?: number | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "boolean"
-          readonly default?: boolean | undefined
-        }
-      | {
-          readonly key: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-          readonly required?: boolean | undefined
-          readonly when?:
-            | ReadonlyArray<{
-                readonly key: string
-                readonly op: "eq" | "neq"
-                readonly value: string | number | boolean
-              }>
-            | undefined
-          readonly type: "multiselect"
-          readonly options: ReadonlyArray<{
-            readonly value: string
-            readonly label: string
-            readonly description?: string | undefined
-          }>
-          readonly minItems?: number | undefined
-          readonly maxItems?: number | undefined
-          readonly custom?: boolean | undefined
-          readonly default?: ReadonlyArray<string> | undefined
-        }
-      | {
-          readonly key: string
-          readonly type: "external"
-          readonly url: string
-          readonly title?: string | undefined
-          readonly description?: string | undefined
-        }
-    >,
-  ]
-}
-export type FormGetOperation<E = never> = (input: Endpoint32_8Input) => Effect.Effect<Endpoint32_8Output, E>
-
-export type Endpoint32_9Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly formID: string & Brand.Brand<"Form.ID">
-}
-export type Endpoint32_9Output =
-  | { readonly status: "pending" }
-  | {
-      readonly status: "answered"
-      readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
-    }
-  | { readonly status: "cancelled" }
-export type FormStateOperation<E = never> = (input: Endpoint32_9Input) => Effect.Effect<Endpoint32_9Output, E>
-
-export type Endpoint32_10Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly formID: string & Brand.Brand<"Form.ID">
-  readonly answer: { readonly [x: string]: string | number | boolean | ReadonlyArray<string> }
-}
-export type Endpoint32_10Output = void
-export type FormReplyOperation<E = never> = (input: Endpoint32_10Input) => Effect.Effect<Endpoint32_10Output, E>
-
-export type Endpoint32_11Input = {
-  readonly sessionID: string & Brand.Brand<"Session.ID">
-  readonly formID: string & Brand.Brand<"Form.ID">
-}
-export type Endpoint32_11Output = void
-export type FormCancelOperation<E = never> = (input: Endpoint32_11Input) => Effect.Effect<Endpoint32_11Output, E>
-
-export interface FormApi<E = never> {
-  readonly request: { readonly list: FormRequestListOperation<E> }
-  readonly caller: {
-    readonly list: FormCallerListOperation<E>
-    readonly get: FormCallerGetOperation<E>
-    readonly state: FormCallerStateOperation<E>
-    readonly reply: FormCallerReplyOperation<E>
-    readonly cancel: FormCallerCancelOperation<E>
-  }
-  readonly list: FormListOperation<E>
-  readonly create: FormCreateOperation<E>
-  readonly get: FormGetOperation<E>
-  readonly state: FormStateOperation<E>
-  readonly reply: FormReplyOperation<E>
-  readonly cancel: FormCancelOperation<E>
 }
 
 export interface ClientApi<E = never> {
@@ -8772,17 +8776,17 @@ export interface ClientApi<E = never> {
   readonly usage: UsageApi<E>
   readonly tool: ToolApi<E>
   readonly model: ModelApi<E>
-  readonly integration: IntegrationApi<E>
   readonly mcp: McpApi<E>
-  readonly credential: CredentialApi<E>
   readonly websearch: WebsearchApi<E>
   readonly session: SessionApi<E>
   readonly message: MessageApi<E>
   readonly event: EventApi<E>
   readonly agent: AgentApi<E>
   readonly "api.audit": ApiAuditApi<E>
-  readonly serviceAccount: ServiceAccountApi<E>
   readonly budget: BudgetApi<E>
   readonly permission: PermissionApi<E>
   readonly form: FormApi<E>
+  readonly integration: IntegrationApi<E>
+  readonly credential: CredentialApi<E>
+  readonly serviceAccount: ServiceAccountApi<E>
 }

@@ -1,4 +1,5 @@
 import { AuthProvider } from "@bymorning/schema/auth-provider"
+import { OAuthClient } from "@bymorning/schema/oauth-client"
 import { Config, ConfigProvider, Effect, Option, Schema } from "effect"
 
 const origin = (protocols: ReadonlyArray<string>) =>
@@ -76,13 +77,31 @@ const auth = Config.all({
   }),
 )
 
-/** Deployment origin and optional Auth Provider seed owned by the Server composition root. */
+/**
+ * The installation's Configured Clients: a JSON array of `{ "id": "ocl_...", "name": "...", "redirectUris": [...] }`.
+ * Unset means none, and boot demotes any client configured before.
+ */
+const oauthClients = Config.schema(
+  Schema.fromJsonString(
+    Schema.Array(OAuthClient.Configured).check(
+      Schema.makeFilter((clients) => {
+        const duplicate = clients.find((client, index) => clients.findIndex(({ id }) => id === client.id) !== index)
+        return duplicate === undefined ? true : `Configured Client ID ${duplicate.id} is declared more than once`
+      }),
+    ),
+  ),
+  "OAUTH_CLIENTS",
+).pipe(Config.withDefault([]))
+
+/** Deployment origin, optional Auth Provider seed, and Configured Clients owned by the Server composition root. */
 export const serverConfig = Config.all({
   appOrigin: Config.schema(origin(["http:", "https:"]), "APP_ORIGIN"),
   auth,
+  oauthClients,
 }).pipe(
-  Config.map(({ appOrigin, auth }): {
+  Config.map(({ appOrigin, auth, oauthClients }): {
     readonly appOrigin: URL
     readonly auth?: AuthProvider.Seed
-  } => (Option.isSome(auth) ? { appOrigin, auth: auth.value } : { appOrigin })),
+    readonly oauthClients: ReadonlyArray<OAuthClient.Configured>
+  } => (Option.isSome(auth) ? { appOrigin, auth: auth.value, oauthClients } : { appOrigin, oauthClients })),
 )
