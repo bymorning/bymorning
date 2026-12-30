@@ -18,7 +18,7 @@ export const empty = Installation.empty
 /** Effective account provisioning behavior: invite-only unless explicitly opened. */
 export const provisioning = Installation.provisioning
 /** Whether the Installation Policy admits a Workspace's inbound MCP approvals mode. */
-export const admitsInboundApprovals = Installation.admitsInboundApprovals
+export const admitsApprovals = Installation.admitsApprovals
 
 /** The Account exists but the requested Installation grant or state transition does not. */
 export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Installation.NotFoundError", {

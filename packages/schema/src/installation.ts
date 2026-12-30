@@ -94,7 +94,7 @@ export const inboundApprovals = (
 }
 
 /** Whether the Installation's limit admits a Workspace choice of inbound MCP approvals. */
-export const admitsInboundApprovals = (policy: Pick<Policy, "mcp">, approvals: ConfigMCP.InboundApprovals): boolean =>
+export const admitsApprovals = (policy: Pick<Policy, "mcp">, approvals: ConfigMCP.InboundApprovals): boolean =>
   inboundApprovals(approvals, policy.mcp?.approvals) === approvals
 
 /**

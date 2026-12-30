@@ -33,7 +33,7 @@ export const McpSettingsHandler = HttpApiBuilder.group(Api, "api.mcp", (handlers
       Effect.gen(function* () {
         const actor = yield* requireAdmin
         const limit = (yield* Installation.Service.use((installation) => installation.policy.get)).mcp?.approvals
-        if (!Installation.admitsInboundApprovals({ mcp: { approvals: limit } }, payload.approvals))
+        if (!Installation.admitsApprovals({ mcp: { approvals: limit } }, payload.approvals))
           return yield* new InputError({
             error: `The Installation Policy allows inbound MCP approvals up to ${limit}`,
           })
