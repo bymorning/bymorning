@@ -16,12 +16,21 @@ import { Plugin } from "@bymorning/core/plugin"
 import { ModelResolver } from "@bymorning/core/model-resolver"
 import { Provider } from "@bymorning/core/provider"
 import { KV } from "@bymorning/core/kv"
+import { Limiter } from "@bymorning/core/limiter"
 import { Routing } from "@bymorning/core/routing"
 import { Catalog } from "./llm-gateway/catalog.js"
 import { Exchange } from "./llm-gateway/exchange.js"
-import { modelFailure, type Failure, NotFoundError, type StreamError, UnavailableError } from "./llm-gateway/failure.js"
+import {
+  DeniedError,
+  modelFailure,
+  type Failure,
+  NotFoundError,
+  type StreamError,
+  UnavailableError,
+} from "./llm-gateway/failure.js"
 import { Lease } from "./llm-gateway/lease.js"
 import { adapters, reparse, type Rendered } from "./llm-gateway/protocol.js"
+import { jsonHeaders } from "./llm-gateway/protocol/body.js"
 import { Translation } from "./llm-gateway/translation/input.js"
 import * as Route from "./llm-gateway/route.js"
 
@@ -57,6 +66,17 @@ export interface InvokeInput extends ListInput {
   ) => Effect.Effect<{ readonly settle: (amount: number) => Effect.Effect<void, unknown> }, unknown, Scope.Scope>
 }
 
+/**
+ * One Anthropic Messages token count. It runs no inference, so it is neither reserved nor recorded,
+ * but `model.request` hooks run on it and each caller has a fixed count rate (`Limiter.countLimit`).
+ */
+export interface CountInput {
+  readonly request: HttpServerRequest.HttpServerRequest
+  readonly workspaceID: Workspace.ID
+  /** The caller principal authenticated at the edge; its count rate is limited. */
+  readonly principal: Principal
+}
+
 /** A sample request an administrator routes without running the chosen Model. */
 export interface PreviewInput {
   readonly workspaceID: Workspace.ID
@@ -80,6 +100,12 @@ export interface Reply {
 export interface Interface {
   readonly list: (input: ListInput) => Effect.Effect<Reply, never, Scope.Scope>
   readonly invoke: (input: InvokeInput) => Effect.Effect<Reply, never, Scope.Scope>
+  /**
+   * Count the input tokens of an Anthropic Messages request: for Claude on Amazon Bedrock through
+   * the configured Claude transport, or the Provider's own endpoint for a native Anthropic route.
+   * Other Models, and Auto names, answer 404, which Claude Code treats as an absent endpoint.
+   */
+  readonly count: (input: CountInput) => Effect.Effect<Reply, never, Scope.Scope>
   /**
    * Route a sample participant ask as LLM Gateway would, including a real judge inference, without
    * running the chosen Model. The judge is charged and recorded like any Gateway judge.
@@ -105,6 +131,7 @@ export const layer = Layer.effect(
     const crypto = yield* SecureRandom.SecureRandom
     const exchange = yield* Exchange.Service
     const retained = yield* Lease.Service
+    const limiter = yield* Limiter.Service
     // Routing pins judged Tiers across a caller's Tool steps in the shared KV; graphs without KV never pin.
     const kv = yield* Effect.serviceOption(KV.Service)
     const routingLayer = Option.isSome(kv)
@@ -168,6 +195,75 @@ export const layer = Layer.effect(
                 }),
           })
         }).pipe(Effect.provide(routingLayer), Effect.provideContext(runtime))
+      }),
+      count: Effect.fn("LLMGateway.count")(function* (input) {
+        const protocol = "anthropic-messages"
+        return yield* Effect.gen(function* () {
+          // The cheap per-caller check runs first, so a flood of counts is refused before any parsing or lookup.
+          yield* limiter.count({ workspaceID: input.workspaceID, principal: input.principal }).pipe(
+            Effect.mapError((error) =>
+              error._tag === "Limiter.StoreError"
+                ? new UnavailableError({ reason: "Inference limit store is unavailable" })
+                : new DeniedError({
+                    reason: "rate",
+                    ...(error.retryAfter === undefined ? {} : { retryAfter: error.retryAfter }),
+                  }),
+            ),
+          )
+          const original = yield* adapters[protocol].parse(input.request)
+          return yield* withRuntime(
+            input.workspaceID,
+            Effect.gen(function* () {
+              // A count sends the conversation to the Provider, so Plugins that filter or deny requests see it too.
+              const hooks = yield* Plugin.Hooks.Service
+              const draft = yield* hooks
+                .trigger("gateway", "model.request", {
+                  protocol,
+                  requestedModel: original.model,
+                  stream: false,
+                  model: original.model,
+                  body: original.body,
+                })
+                .pipe(Effect.mapError(modelFailure))
+              const request = yield* reparse(original, draft)
+              if (request.model.startsWith(`${Routing.auto}/`)) return uncountable
+              const catalog = yield* Catalog.Service
+              const resolver = yield* ModelResolver.Service
+              const resolved = yield* catalog.resolve(request.model, protocol)
+              const execution = resolved.execution
+              const target =
+                execution.routing.type === "aws-bedrock"
+                  ? execution.selection.info.apiID.includes("anthropic.claude-")
+                    ? {
+                        type: "bedrock" as const,
+                        destination: yield* resolver
+                          .prepare({ execution, headers: {} })
+                          .pipe(Effect.mapError(() => new UnavailableError({ reason: "Provider execution unavailable" }))),
+                        transport: ModelResolver.claudeTransport(),
+                        mantle: ProviderSchema.bedrockMantleAPI(execution.routing.region),
+                      }
+                    : undefined
+                  : yield* resolver.native(execution).pipe(
+                      Effect.map((destination) =>
+                        compatible(protocol, destination.format) ? { type: "native" as const, destination } : undefined,
+                      ),
+                      Effect.orElseSucceed(() => undefined),
+                    )
+              if (target === undefined) return uncountable
+              const requestID = yield* crypto.uuidV4().pipe(
+                Effect.mapError(() => new UnavailableError({ reason: "Request ID unavailable" })),
+              )
+              const counted = yield* exchange.count({
+                body: request.body,
+                headers: input.request.headers,
+                target,
+                endpointID: resolved.endpoint.id,
+                requestID,
+              })
+              return counted ?? uncountable
+            }),
+          )
+        }).pipe(Effect.catch((failure) => Effect.succeed(rendered(protocol, failure))))
       }),
       invoke: Effect.fn("LLMGateway.invoke")(function* (input) {
         const adapter = adapters[input.protocol]
@@ -357,13 +453,20 @@ export const layer = Layer.effect(
 export const node = makeGlobalNode({
   service: Service,
   layer,
-  deps: [Lease.node, LayerNodePlatform.httpClient, LayerNodePlatform.crypto, KV.node],
+  deps: [Lease.node, LayerNodePlatform.httpClient, LayerNodePlatform.crypto, KV.node, Limiter.node],
 })
 
 const json = (rendered: Rendered): Reply => ({
   status: rendered.status,
   headers: rendered.headers,
   body: Stream.make(new TextEncoder().encode(JSON.stringify(rendered.body))),
+})
+
+/** The reply for a Model whose tokens the gateway cannot count; Claude Code then estimates them. */
+const uncountable: Reply = json({
+  status: 404,
+  headers: jsonHeaders(404),
+  body: { type: "error", error: { type: "not_found_error", message: "Token counting is not available for this model" } },
 })
 
 const compatible = (protocol: Protocol, format: ProviderSchema.Format) =>

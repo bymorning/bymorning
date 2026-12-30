@@ -175,6 +175,40 @@ export const prepare = (caller: Json, requested: string | undefined): Prepared =
 export const url = (baseURL: string, apiID: string, stream: boolean) =>
   `${baseURL.replace(/\/$/, "")}/model/${encodeURIComponent(apiID)}/${stream ? "invoke-with-response-stream" : "invoke"}`
 
+/**
+ * CountTokens request for a prepared body. Bedrock checks the body as InvokeModel would, which
+ * requires `max_tokens`; count_tokens callers send none, so the smallest valid value is added.
+ * The body is a blob member, which the Bedrock JSON protocol carries as base64.
+ */
+export const countRequest = (body: Json) => {
+  const thinking = body.thinking
+  const budget =
+    isRecord(thinking) && thinking.type === "enabled" && typeof thinking.budget_tokens === "number"
+      ? thinking.budget_tokens
+      : 0
+  const invoke = body.max_tokens === undefined ? { ...body, max_tokens: budget + 1 } : body
+  return { input: { invokeModel: { body: Buffer.from(JSON.stringify(invoke)).toString("base64") } } }
+}
+
+/** The Anthropic count_tokens reply for a Bedrock CountTokens reply, or undefined when it has no count. */
+export const countReply = (text: string): { readonly input_tokens: number } | undefined => {
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (isRecord(parsed) && Number.isSafeInteger(parsed.inputTokens) && (parsed.inputTokens as number) >= 0)
+      return { input_tokens: parsed.inputTokens as number }
+  } catch {
+    // Not JSON: no count.
+  }
+  return undefined
+}
+
+/**
+ * Whether a CountTokens refusal means the model cannot be counted at all. CountTokens counts only
+ * some Claude models in a Region and refuses the rest with this validation message.
+ */
+export const uncountable = (status: number, text: string) =>
+  status === 400 && /doesn't support counting tokens/i.test(messageOf(text))
+
 /** Anthropic error type for an HTTP status, as the Messages API reports it. */
 export const errorType = (code: number) =>
   code === 400

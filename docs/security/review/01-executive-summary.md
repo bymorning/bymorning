@@ -131,7 +131,7 @@ from the cloud provider.
    is encrypted but not authenticated, and the task security group admits
    port 3210 only from the load balancer.
 4. Bedrock Mantle IAM scope. The AWS installer grants
-   `bedrock-mantle:CreateInference` on the account's `project/default` Mantle
+   `bedrock-mantle:CreateInference` and `CountTokens` on the account's `project/default` Mantle
    project, the only project Mantle supports. Bedrock model invocation is
    limited to the explicit `bedrock_model_arns` list, wildcards are refused,
    and neither grant exists when the list is empty.

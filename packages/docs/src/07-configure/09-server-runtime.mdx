@@ -88,7 +88,7 @@ Partial groups do not create an environment Connection. When both groups are com
 - AWS determines Model access and regional availability. A failed selected Connection does not fall back to another identity.
 - Set `BEDROCK_CLAUDE_TRANSPORT` to `mantle` or `invoke` to choose where Anthropic Messages requests for Claude go. It defaults to `invoke`, because Bedrock model invocation logging does not capture Mantle calls; the server refuses to start with any other value. See [Bedrock](/configure/models#bedrock).
 
-Grant `bedrock:InvokeModelWithResponseStream` for Converse inference (the Gateway calls `ConverseStream`, which IAM authorizes under that action), `bedrock-mantle:CreateInference` for Mantle, and `bedrock:InvokeModel` for Claude through InvokeModel. The bundled AWS task declaration includes all three.
+Grant `bedrock:InvokeModelWithResponseStream` for Converse inference (the Gateway calls `ConverseStream`, which IAM authorizes under that action), `bedrock-mantle:CreateInference` for Mantle, and `bedrock:InvokeModel` for Claude through InvokeModel. Token counts for Claude need `bedrock-mantle:CountTokens` on `mantle`, or `bedrock:CountTokens` on the foundation-model ARN on `invoke`. The bundled AWS task declaration includes all of these.
 
 ### Vertex
 

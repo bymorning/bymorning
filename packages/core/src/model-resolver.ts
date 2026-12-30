@@ -9,6 +9,7 @@ import { ProviderSchema } from "@bymorning/schema/provider"
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect"
 import { HttpClientRequest } from "effect/http"
 import { Catalog } from "./catalog.js"
+import { bedrockFoundation } from "./catalog/region.js"
 import { Integration } from "./integration.js"
 import { Model } from "./model.js"
 import { Provider } from "./provider.js"
@@ -93,6 +94,12 @@ export const claudeTransport = (): ClaudeTransport =>
 
 /** Bedrock Mantle's Anthropic Messages path. */
 export const mantlePath = "/anthropic/v1/messages"
+
+/** Bedrock Mantle's Anthropic token count path. */
+export const mantleCount = "/anthropic/v1/messages/count_tokens"
+
+/** Bedrock Runtime CountTokens path. CountTokens refuses inference profile IDs, so it names the foundation model. */
+export const countPath = (apiID: string) => `/model/${encodeURIComponent(bedrockFoundation(apiID))}/count-tokens`
 
 /**
  * Endpoint override for in-process-signed Bedrock model traffic, which never
@@ -242,9 +249,12 @@ export const layer = Layer.effect(
               plannedOrigin: urls.planned.origin,
               paths:
                 selected.route.protocol === "bedrock-converse"
-                  ? ["converse-stream", "invoke", "invoke-with-response-stream"].map(
-                      (action) => `/model/${encodeURIComponent(selection.info.apiID)}/${action}`,
-                    )
+                  ? [
+                      ...["converse-stream", "invoke", "invoke-with-response-stream"].map(
+                        (action) => `/model/${encodeURIComponent(selection.info.apiID)}/${action}`,
+                      ),
+                      countPath(selection.info.apiID),
+                    ]
                   : ["/v1/responses"],
               service: selected.route.protocol === "bedrock-converse" ? "bedrock" : "bedrock-mantle",
               // Anthropic Messages for Claude can also go to Mantle, which has its own origin.
@@ -252,7 +262,7 @@ export const layer = Layer.effect(
                 ? {
                     mantle: {
                       origin: ProviderSchema.bedrockMantleAPI(plan.routing.region),
-                      paths: [mantlePath],
+                      paths: [mantlePath, mantleCount],
                     },
                   }
                 : {}),

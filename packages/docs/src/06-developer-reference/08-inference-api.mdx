@@ -103,6 +103,19 @@ curl -X POST "https://<gateway>/inference/anthropic/v1/messages" \
   }'
 ```
 
+### Count tokens
+
+`POST /inference/anthropic/v1/messages/count_tokens`
+
+Takes the Messages body without `max_tokens` and answers `{ "input_tokens": N }`, as the Anthropic API does. Claude Code uses it to size its context.
+
+- Claude through the Anthropic Provider is counted by Anthropic, and Claude on Amazon Bedrock by Bedrock (see [Bedrock](/configure/models#bedrock)).
+- Other Models, Auto names, and Bedrock Claude Models that Bedrock cannot count answer `404` with `not_found_error`. Claude Code then estimates the count itself.
+- A count runs no inference. It reserves no spend, records no usage, and does not count toward RPM or TPM.
+- `model.request` Plugin hooks run before the count, as for Messages, so a Plugin can rewrite or deny the request. The count is for the request as the hooks leave it.
+- Each caller can make 60 counts per minute in each Workspace. More answer `429` with `rate_limit_error` and `retry-after`.
+- Authentication and Model admission are the same as for Messages.
+
 ### GenerateContent
 
 `POST /inference/google/v1beta/models/{model}:generateContent`
@@ -289,7 +302,7 @@ In VS Code, set the same variables on the Claude Code extension:
 [Spend Limits](/configure/workspace-configuration#spend) and Workspace [RPM, TPM, and Model allow-list](/configure/workspace-configuration#gateway) apply to Claude Code traffic. Spend appears on [Gateway usage](/gateway/usage).
 
 <Callout type="warning" title="Claude Code capabilities the Gateway does not implement">
-  Claude Code can call optional Anthropic endpoints the Inference API does not serve. `/context` then uses a character estimate because `POST /v1/messages/count_tokens` is absent. Fast mode and the WebFetch domain safety check still call `api.anthropic.com` directly.
+  Fast mode and the WebFetch domain safety check still call `api.anthropic.com` directly. For a Model the Gateway cannot count, `/context` uses a character estimate (see [Count tokens](#count-tokens)).
 </Callout>
 
 Connect Anthropic, or Claude on Amazon Bedrock, as the destination for Claude Code. Claude on Bedrock receives Claude Code's requests without translation; Models reached through translation are not a Claude Code compatibility target. If Claude Code returns `400` with `Extra inputs are not permitted`, set `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1` in the same `env` block so Claude Code omits pre-release body fields.

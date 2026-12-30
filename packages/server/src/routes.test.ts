@@ -1116,6 +1116,7 @@ const gatewayReply = () => ({
 })
 let gatewayInvoke: LLMGateway.Interface["invoke"]
 gatewayInvoke = () => Effect.succeed(gatewayReply())
+let gatewayCounts = 0
 const llmGatewayNode = makeGlobalNode({
   service: LLMGateway.Service,
   deps: [],
@@ -1124,6 +1125,7 @@ const llmGatewayNode = makeGlobalNode({
     LLMGateway.Service.of({
       list: () => Effect.sync(() => gatewayLists++).pipe(Effect.as(gatewayReply())),
       invoke: (input) => gatewayInvoke(input),
+      count: () => Effect.sync(() => gatewayCounts++).pipe(Effect.as(gatewayReply())),
       preview: () => Effect.die(new Error("Routing preview is not exercised by route tests")),
     }),
   ),
@@ -1643,6 +1645,26 @@ describe("HTTP authentication admission", () => {
       expect(response.status).toBe(429)
       expect(response.headers.get("retry-after")).toBe("2")
       expect(await response.json()).toMatchObject({ error: { type: "rate_limit_error", code: null } })
+    }))
+
+  it("counts Anthropic tokens behind Gateway authentication without reserving spend", () =>
+    withServer(async (baseURL) => {
+      gatewayCounts = 0
+      budgetReserve = () =>
+        Effect.fail(new Budget.ExceededError({ holder: Actor.holder.workspace(workspaceID), retryAfter: 1500 }))
+      const count = (authorization: string) =>
+        fetch(`${baseURL}/inference/anthropic/v1/messages/count_tokens`, {
+          method: "POST",
+          headers: { authorization, "content-type": "application/json" },
+          body: JSON.stringify({ model: "public-model", messages: [] }),
+        })
+
+      expect((await count("Bearer invalid")).status).toBe(401)
+      const counted = await count("Bearer valid")
+      expect(counted.status).toBe(200)
+      expect(await counted.json()).toEqual({ ok: true })
+      expect(gatewayCounts).toBe(1)
+      expect(budgetReserves).toBe(0)
     }))
 
   it("cancels GatewayApi work when the client disconnects before response headers", () =>

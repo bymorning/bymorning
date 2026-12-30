@@ -23,9 +23,11 @@ export interface Step {
   /**
    * `invoke` is InvokeModel for Claude, which streams Anthropic events inside event-stream frames (text only).
    * `messages` is Bedrock Mantle's Anthropic Messages API, which streams the same events as SSE (text only).
+   * `count` is Bedrock Runtime CountTokens and `messages-count` is Mantle's Anthropic token count; both
+   * answer 24 input tokens, or with `uncountable` CountTokens refuses the model.
    */
-  readonly transport: "converse" | "mantle" | "invoke" | "messages"
-  readonly response: "text" | "tool" | "error" | "truncated" | "exception" | "cancel"
+  readonly transport: "converse" | "mantle" | "invoke" | "messages" | "count" | "messages-count"
+  readonly response: "text" | "tool" | "error" | "truncated" | "exception" | "cancel" | "uncountable"
 }
 
 class ScriptError extends Schema.TaggedError<ScriptError>()("TestBedrock.ScriptError", { cause: Schema.Defect() }) {}
@@ -56,6 +58,17 @@ export const make = Effect.fn("TestBedrock.make")(function* () {
     if (script.step.response === "error") {
       yield* Deferred.succeed(script.done, undefined)
       return HttpServerResponse.jsonUnsafe({ message: "secret upstream diagnostic" }, { status: 403 })
+    }
+    if (script.step.transport === "count" || script.step.transport === "messages-count") {
+      yield* Deferred.succeed(script.done, undefined)
+      if (script.step.response === "uncountable")
+        return HttpServerResponse.jsonUnsafe(
+          { message: "The provided model doesn't support counting tokens." },
+          { status: 400, headers: { "x-amzn-errortype": "ValidationException" } },
+        )
+      return HttpServerResponse.jsonUnsafe(
+        script.step.transport === "count" ? { inputTokens: 24 } : { input_tokens: 24 },
+      )
     }
     const events =
       script.step.transport === "converse"

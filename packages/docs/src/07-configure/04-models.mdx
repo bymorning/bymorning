@@ -176,7 +176,7 @@ ByMorning discovers complete environment groups automatically. Set Bedrock activ
 - When both environment groups are complete, the bearer group wins.
 - A failed selected identity never falls back to another identity.
 - Deployment credentials are resolved afresh for each signed request. Set `AWS_REGION` or `AWS_DEFAULT_REGION` to choose their region; the default is `us-east-1`.
-- The task role needs `bedrock:InvokeModelWithResponseStream` for Converse (the Gateway calls `ConverseStream`; `Converse` and `ConverseStream` are not IAM action names), `bedrock-mantle:CreateInference` for Mantle, and `bedrock:InvokeModel` for Claude through InvokeModel. The bundled AWS stacks grant all three.
+- The task role needs `bedrock:InvokeModelWithResponseStream` for Converse (the Gateway calls `ConverseStream`; `Converse` and `ConverseStream` are not IAM action names), `bedrock-mantle:CreateInference` for Mantle, and `bedrock:InvokeModel` for Claude through InvokeModel. Token counts need `bedrock-mantle:CountTokens` on `mantle`, or `bedrock:CountTokens` on the foundation-model ARN on `invoke`. The bundled AWS stacks grant all of these.
 
 ### Vertex
 
@@ -223,6 +223,8 @@ Each log record names the ByMorning task role as the caller. So that the record 
 Mantle takes no request metadata. If the invocation log is your audit record, keep Claude on `invoke`, the default, and do not enable Models that ByMorning serves through Mantle.
 
 The email is personal data. Bedrock writes it to the invocation log of the AWS account that the Connection's credentials belong to, which can be another account than the deployment's. Apply the same handling and retention to that log as to ByMorning's database.
+
+Token counts (`/inference/anthropic/v1/messages/count_tokens`) take the same endpoint. On `mantle` they go to Mantle's token count. On `invoke` they go to Bedrock CountTokens, which counts only some Claude Models in each Region; the Gateway answers `404` for the others, and Claude Code estimates instead.
 
 The rest of this section applies to translated requests: every other request format, and Models other than Claude.
 

@@ -78,18 +78,19 @@ locals {
     ],
     length(var.bedrock_model_arns) == 0 ? [] : [
       {
-        Sid       = "BedrockModels"
-        Effect    = "Allow"
-        Resource  = var.bedrock_model_arns
-        Action    = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
+        Sid      = "BedrockModels"
+        Effect   = "Allow"
+        Resource = var.bedrock_model_arns
+        # CountTokens names the foundation model, never the inference profile.
+        Action    = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:CountTokens"]
         Condition = null
       },
-      # Bedrock Mantle (the OpenAI-compatible endpoint) supports only the default project.
+      # Bedrock Mantle (the OpenAI-compatible and Anthropic Messages endpoints) supports only the default project.
       {
         Sid       = "BedrockMantle"
         Effect    = "Allow"
         Resource  = ["arn:${local.partition}:bedrock-mantle:${local.region}:${local.account}:project/default"]
-        Action    = ["bedrock-mantle:CreateInference"]
+        Action    = ["bedrock-mantle:CreateInference", "bedrock-mantle:CountTokens"]
         Condition = null
       },
     ],

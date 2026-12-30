@@ -73,6 +73,14 @@ application carries the version from the root `package.json`
   Service Account, the member's account email, and the Session for Session steps. Bedrock writes it to the record's
   `requestMetadata` field. A value Bedrock cannot store, such as an email with an apostrophe, is left out. Bedrock
   Mantle takes no request metadata and is not in the invocation log.
+- LLM Gateway `POST /inference/anthropic/v1/messages/count_tokens` (#80), so Claude Code shows exact context usage
+  and compacts on time. Claude on Amazon Bedrock is counted through `BEDROCK_CLAUDE_TRANSPORT`: Bedrock Mantle's
+  token count on `mantle`, or Bedrock CountTokens on `invoke`, both against the foundation model. Native Anthropic
+  routes are counted by the Provider. Counts run the `model.request` Plugin hooks, reserve no spend, and record no
+  usage; each caller gets 60 counts per minute in each Workspace, and more answer 429. Other Models, Auto names, and
+  Claude Models that CountTokens cannot count answer 404, and Claude Code estimates as before. Amazon Bedrock
+  deployments need `bedrock-mantle:CountTokens` on the Mantle project, or `bedrock:CountTokens` on the
+  foundation-model ARN; the AWS installer and the SST stack now grant both.
 - The Installation Policy and Workspace configuration can limit web search to listed provider IDs (#68). Set
   `websearch: { allow: [...] }` in the Installation Policy, or `allow` beside `provider` in a Workspace's `websearch`
   section. The effective allowlist is the intersection of both. Providers outside it are hidden from

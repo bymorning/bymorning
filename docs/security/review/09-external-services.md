@@ -54,8 +54,8 @@ PII, so that log needs the handling in §3.4. Mantle calls carry none.
 
 | Endpoint (AWS installer) | Used by | Purpose |
 | ------------------------ | ------- | ------- |
-| `bedrock-runtime-fips.<region>.amazonaws.com` (`bedrock-runtime` without FIPS) | Task | Converse inference for Bedrock Models; InvokeModel for Anthropic Messages requests to Claude |
-| `bedrock-mantle.<region>.api.aws` | Task | Mantle inference, for Models the catalog serves through Mantle, and Anthropic Messages requests to Claude when `BEDROCK_CLAUDE_TRANSPORT` is `mantle` (default `invoke`) |
+| `bedrock-runtime-fips.<region>.amazonaws.com` (`bedrock-runtime` without FIPS) | Task | Converse inference for Bedrock Models; InvokeModel and CountTokens for Anthropic Messages requests to Claude |
+| `bedrock-mantle.<region>.api.aws` | Task | Mantle inference, for Models the catalog serves through Mantle, and Anthropic Messages requests and token counts for Claude when `BEDROCK_CLAUDE_TRANSPORT` is `mantle` (default `invoke`) |
 | `bedrock-agentcore-fips.<region>.amazonaws.com` (`bedrock-agentcore` without FIPS) | Task | Code Interpreter session start, invoke, get, and stop, when `code_interpreter` is on |
 | `<gateway-id>.gateway.bedrock-agentcore.<region>.amazonaws.com` (no FIPS hostname exists) | Task | AgentCore Web Search queries through the module's gateway, when `web_search` is on |
 | `s3-fips.<region>.amazonaws.com` and bucket hostnames | Task | Storage bucket objects |
