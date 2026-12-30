@@ -18,8 +18,8 @@ invitation, purge, and usage suites run through the application test harness
 against a real server and PostgreSQL database. Route, header, CORS,
 rate-limiting, and setup-token suites run at the server route and middleware
 layer. The SSRF guard, cipher, FIPS-endpoint, outbound MCP SigV4, and LLM Gateway web search checks are unit suites, with
-the cipher migration also exercised against a real PostgreSQL. SEC-FIPSEP-06
-runs through the application test harness. The
+the cipher migration also exercised against a real PostgreSQL; the FIPS-endpoint check for InvokeModel and
+CountTokens runs through the application test harness. The
 configuration-profile suite runs against the host's startup path with the
 bundled installation documents. The login banner, browser security headers,
 and session lock run in Chromium against the real UI build.
